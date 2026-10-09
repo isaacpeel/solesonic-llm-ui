@@ -1,19 +1,12 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import log from 'loglevel';
 import chatModelService, {MODEL_LIST_UNAVAILABLE_CODE, UNKNOWN_MODEL_CODE} from '../service/ChatModelService.js';
-import {LLM_KEY_MISSING_CODE} from '../service/LlmKeyService.js';
-import {modelLabel} from '../util/modelLabels.js';
 
 export const PICKER_ERROR_UNAVAILABLE = 'unavailable';
 export const PICKER_ERROR_UNKNOWN_MODEL = 'unknown';
 export const PICKER_ERROR_FAILED = 'failed';
-export const PICKER_ERROR_NO_ACCESS = 'no-access';
 
 function pickerErrorFor(caughtError) {
-    if (caughtError?.code === LLM_KEY_MISSING_CODE) {
-        return PICKER_ERROR_NO_ACCESS;
-    }
-
     if (caughtError?.code === UNKNOWN_MODEL_CODE) {
         return PICKER_ERROR_UNKNOWN_MODEL;
     }
@@ -29,7 +22,7 @@ function defaultModelNotice(prefix, defaultModel) {
     return defaultModel ? `${prefix}, ${defaultModel}.` : `${prefix}.`;
 }
 
-function useChatModel({chatId, onChatNotFound, currentModel}) {
+function useChatModel({chatId, onChatNotFound}) {
     const [pickerOpen, setPickerOpen] = useState(false);
     const [options, setOptions] = useState(null);
     const [loadingOptions, setLoadingOptions] = useState(false);
@@ -38,20 +31,11 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
     const [pendingModel, setPendingModel] = useState(null);
     const [modelNotice, setModelNotice] = useState(null);
     const [trackedChatId, setTrackedChatId] = useState(chatId);
-    const [trackedModel, setTrackedModel] = useState(currentModel);
-    const [selectedModel, setSelectedModel] = useState(currentModel);
-    const [defaultModel, setDefaultModel] = useState(null);
-    // The last list fetched, kept across chats (it is the user's, not the chat's) so labels survive a closed picker.
-    const [knownModels, setKnownModels] = useState([]);
-
-    const labelFor = useCallback((modelId) => modelLabel(knownModels, modelId), [knownModels]);
 
     const chatIdRef = useRef(chatId);
     const requestGenerationRef = useRef(0);
 
-    const chatChanged = trackedChatId !== chatId;
-
-    if (chatChanged) {
+    if (trackedChatId !== chatId) {
         setTrackedChatId(chatId);
         setPickerOpen(false);
         setOptions(null);
@@ -60,44 +44,10 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
         setPickerError(null);
         setPendingModel(null);
         setModelNotice(null);
-        setSelectedModel(currentModel);
-    }
-
-    if (trackedModel !== currentModel) {
-        setTrackedModel(currentModel);
-        setSelectedModel(currentModel);
-
-        if (!chatChanged && trackedModel !== undefined && currentModel !== undefined) {
-            setOptions((previousOptions) => (previousOptions ? {...previousOptions, selectedModel: currentModel} : previousOptions));
-            setModelNotice(currentModel ? `Model set to ${labelFor(currentModel)}.` : 'Using the default model.');
-        }
     }
 
     useEffect(() => {
         chatIdRef.current = chatId;
-    }, [chatId]);
-
-    useEffect(() => {
-        let active = true;
-
-        chatModelService.options(chatId)
-            .then((fetchedOptions) => {
-                if (!active || chatIdRef.current !== chatId) {
-                    return;
-                }
-
-                setDefaultModel(fetchedOptions?.defaultModel ?? null);
-                setKnownModels(fetchedOptions?.models ?? []);
-
-                if (chatId) {
-                    setSelectedModel(fetchedOptions?.selectedModel ?? null);
-                }
-            })
-            .catch(() => undefined);
-
-        return () => {
-            active = false;
-        };
     }, [chatId]);
 
     const isCurrentRequest = useCallback((generation, requestChatId) => {
@@ -122,12 +72,6 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
 
             if (isCurrentRequest(generation, requestChatId)) {
                 setOptions(fetchedOptions);
-                setDefaultModel(fetchedOptions?.defaultModel ?? null);
-                setKnownModels(fetchedOptions?.models ?? []);
-
-                if (requestChatId) {
-                    setSelectedModel(fetchedOptions?.selectedModel ?? null);
-                }
             }
         } catch (caughtError) {
             if (!isCurrentRequest(generation, requestChatId)) {
@@ -158,7 +102,7 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
         void loadOptions(chatIdRef.current);
     }, [loadOptions]);
 
-    const applyToChat = useCallback(async (requestChatId, applyRequest, successNotice, appliedModel) => {
+    const applyToChat = useCallback(async (requestChatId, applyRequest, successNotice) => {
         const generation = requestGenerationRef.current;
         setSavingModel(true);
         setPickerError(null);
@@ -167,15 +111,12 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
             await applyRequest();
 
             if (requestChatId === chatIdRef.current) {
-                setSelectedModel(appliedModel);
                 setModelNotice(successNotice);
                 closePicker();
             }
-
-            return true;
         } catch (caughtError) {
             if (!isCurrentRequest(generation, requestChatId)) {
-                return false;
+                return;
             }
 
             setSavingModel(false);
@@ -183,7 +124,7 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
             if (caughtError?.status === 404) {
                 closePicker();
                 onChatNotFound?.();
-                return false;
+                return;
             }
 
             log.error('[useChatModel] Failed to change the chat model:', caughtError);
@@ -193,52 +134,43 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
             if (nextPickerError === PICKER_ERROR_UNKNOWN_MODEL) {
                 void loadOptions(requestChatId);
             }
-
-            return false;
         }
     }, [closePicker, isCurrentRequest, loadOptions, onChatNotFound]);
-
-    const refreshOptions = useCallback(() => {
-        setPickerError(null);
-        void loadOptions(chatIdRef.current);
-    }, [loadOptions]);
 
     const choose = useCallback(async (modelId) => {
         const requestChatId = chatIdRef.current;
 
         if (!requestChatId) {
             setPendingModel(modelId);
-            setModelNotice(`Your first message will use ${labelFor(modelId)}.`);
+            setModelNotice(`Your first message will use ${modelId}.`);
             closePicker();
-            return true;
+            return;
         }
 
-        return await applyToChat(
+        await applyToChat(
             requestChatId,
             () => chatModelService.select(requestChatId, modelId),
-            `Model set to ${labelFor(modelId)}.`,
-            modelId,
+            `Model set to ${modelId}.`,
         );
-    }, [applyToChat, closePicker, labelFor]);
+    }, [applyToChat, closePicker]);
 
     const resetToDefault = useCallback(async () => {
         const requestChatId = chatIdRef.current;
-        const defaultModelName = labelFor(options?.defaultModel ?? defaultModel);
+        const defaultModel = options?.defaultModel;
 
         if (!requestChatId) {
             setPendingModel(null);
-            setModelNotice(defaultModelNotice('Your first message will use the default model', defaultModelName));
+            setModelNotice(defaultModelNotice('Your first message will use the default model', defaultModel));
             closePicker();
-            return true;
+            return;
         }
 
-        return await applyToChat(
+        await applyToChat(
             requestChatId,
             () => chatModelService.reset(requestChatId),
-            defaultModelNotice('Using the default model', defaultModelName),
-            null,
+            defaultModelNotice('Using the default model', defaultModel),
         );
-    }, [applyToChat, closePicker, options, defaultModel, labelFor]);
+    }, [applyToChat, closePicker, options]);
 
     const rejectPendingModel = useCallback(() => {
         setPendingModel(null);
@@ -253,18 +185,8 @@ function useChatModel({chatId, onChatNotFound, currentModel}) {
         setModelNotice(null);
     }, []);
 
-    const displayModel = pendingModel
-        ?? (chatId && selectedModel === undefined ? undefined : selectedModel ?? defaultModel ?? undefined);
-    const displayLabel = displayModel === undefined ? undefined : labelFor(displayModel);
-
     return {
         pickerOpen,
-        selectedModel,
-        defaultModel,
-        displayModel,
-        displayLabel,
-        labelFor,
-        refreshOptions,
         options,
         loadingOptions,
         savingModel,

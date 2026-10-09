@@ -2,26 +2,18 @@ import {useEffect, useId, useRef, useState} from 'react';
 import './ModelPicker.css';
 import {
     PICKER_ERROR_FAILED,
-    PICKER_ERROR_NO_ACCESS,
     PICKER_ERROR_UNAVAILABLE,
     PICKER_ERROR_UNKNOWN_MODEL,
 } from '../../hooks/useChatModel.js';
-import {NO_MODEL_ACCESS_MESSAGE} from '../../service/LlmKeyService.js';
-import useIsMobile from '../../hooks/useIsMobile.js';
-import {visibleModels} from '../../util/modelLabels.js';
 
-function ModelPicker({options, loading, saving, error, pendingModel, onChoose, onRetry, onClose}) {
+const RESET_ROW = 'reset';
+const MODEL_ROW = 'model';
+
+function ModelPicker({options, loading, saving, error, pendingModel, onChoose, onResetToDefault, onRetry, onClose}) {
     const [filterText, setFilterText] = useState('');
     const [activeIndex, setActiveIndex] = useState(-1);
     const containerRef = useRef(null);
     const listId = useId();
-    const isMobile = useIsMobile();
-
-    useEffect(() => {
-        if (isMobile) {
-            document.activeElement?.blur?.();
-        }
-    }, [isMobile]);
 
     useEffect(() => {
         const handleDocumentMouseDown = (event) => {
@@ -30,39 +22,32 @@ function ModelPicker({options, loading, saving, error, pendingModel, onChoose, o
             }
         };
 
-        /*
-         * Deferred so the mousedown that opened the picker (a tap on the /model row) has finished
-         * propagating; attached synchronously, that same event reaches document and closes it.
-         */
-        const listenerTimeoutId = setTimeout(() => {
-            document.addEventListener('mousedown', handleDocumentMouseDown);
-        }, 0);
+        document.addEventListener('mousedown', handleDocumentMouseDown);
 
-        return () => {
-            clearTimeout(listenerTimeoutId);
-            document.removeEventListener('mousedown', handleDocumentMouseDown);
-        };
+        return () => document.removeEventListener('mousedown', handleDocumentMouseDown);
     }, [onClose]);
 
-    const models = visibleModels(options?.models);
+    const models = options?.models ?? [];
     const defaultModel = options?.defaultModel ?? null;
     const selection = options?.selectedModel ?? pendingModel ?? null;
     const currentModel = selection ?? defaultModel;
     const normalizedFilter = filterText.trim().toLowerCase();
 
-    const filteredModels = models.filter((model) => model.id.toLowerCase().includes(normalizedFilter)
-        || (model.displayName ?? '').toLowerCase().includes(normalizedFilter));
-    const rows = filteredModels.map((model) => ({key: model.id, model}));
+    const filteredModels = models.filter((model) => model.id.toLowerCase().includes(normalizedFilter));
+    const showResetRow = !!selection && !!defaultModel && normalizedFilter.length === 0;
 
-    const isCurrent = (model) => !!currentModel && model.id.toLowerCase() === currentModel.toLowerCase();
+    const rows = [
+        ...(showResetRow ? [{type: RESET_ROW, key: RESET_ROW}] : []),
+        ...filteredModels.map((model) => ({type: MODEL_ROW, key: model.id, model})),
+    ];
 
     const pickRow = (row) => {
         if (!row || saving) {
             return;
         }
 
-        if (isCurrent(row.model)) {
-            onClose();
+        if (row.type === RESET_ROW) {
+            onResetToDefault();
             return;
         }
 
@@ -112,14 +97,6 @@ function ModelPicker({options, loading, saving, error, pendingModel, onChoose, o
             return <div className="model-picker-message">Loading models…</div>;
         }
 
-        if (error === PICKER_ERROR_NO_ACCESS) {
-            return (
-                <div className="model-picker-message model-picker-message--error" role="alert">
-                    {NO_MODEL_ACCESS_MESSAGE}
-                </div>
-            );
-        }
-
         if (error === PICKER_ERROR_UNAVAILABLE) {
             return (
                 <div className="model-picker-message model-picker-message--error" role="alert">
@@ -143,7 +120,7 @@ function ModelPicker({options, loading, saving, error, pendingModel, onChoose, o
             <ul className="model-picker-list" role="listbox" id={listId} aria-label="Models">
                 {rows.map((row, index) => {
                     const isActive = index === activeIndex;
-                    const itemClassName = `model-picker-item${isActive ? ' model-picker-item--active' : ''}`;
+                    const itemClassName = `model-picker-item${row.type === RESET_ROW ? ' model-picker-item--reset' : ''}${isActive ? ' model-picker-item--active' : ''}`;
 
                     return (
                         <li
@@ -157,14 +134,23 @@ function ModelPicker({options, loading, saving, error, pendingModel, onChoose, o
                                 pickRow(row);
                             }}
                         >
-                            <span className="model-picker-item-heading">
-                                <span className="model-picker-item-name">{row.model.displayName || row.model.id}</span>
-                                {isCurrent(row.model) && (
-                                    <span className="model-picker-badge model-picker-badge--current">Current</span>
-                                )}
-                            </span>
-                            {row.model.ownedBy && (
-                                <span className="model-picker-item-owner">{row.model.ownedBy}</span>
+                            {row.type === RESET_ROW ? (
+                                <span className="model-picker-item-name">Use default ({defaultModel})</span>
+                            ) : (
+                                <>
+                                    <span className="model-picker-item-heading">
+                                        <span className="model-picker-item-name">{row.model.id}</span>
+                                        {row.model.id === currentModel && (
+                                            <span className="model-picker-badge model-picker-badge--current">Current</span>
+                                        )}
+                                        {row.model.id === defaultModel && (
+                                            <span className="model-picker-badge model-picker-badge--default">Default</span>
+                                        )}
+                                    </span>
+                                    {row.model.ownedBy && (
+                                        <span className="model-picker-item-owner">{row.model.ownedBy}</span>
+                                    )}
+                                </>
                             )}
                         </li>
                     );
@@ -181,11 +167,17 @@ function ModelPicker({options, loading, saving, error, pendingModel, onChoose, o
                 placeholder="Filter models…"
                 aria-label="Filter models"
                 aria-controls={listId}
-                autoFocus={!isMobile}
+                autoFocus
                 value={filterText}
                 onChange={handleFilterChange}
                 onKeyDown={handleFilterKeyDown}
             />
+
+            {options?.activeAgent && (
+                <div className="model-picker-agent">
+                    This chat is routed to <code>{options.activeAgent}</code>; the model applies once another command releases it.
+                </div>
+            )}
 
             {error === PICKER_ERROR_UNKNOWN_MODEL && (
                 <div className="model-picker-message model-picker-message--error" role="alert">

@@ -1,15 +1,13 @@
 import authService from '../service/AuthService.js';
 
 export class ApiError extends Error {
-    constructor({ message, status, method, uri, code, serverMessage, usernames }) {
+    constructor({ message, status, method, uri, code }) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.method = method;
         this.uri = uri;
         this.code = code;
-        this.serverMessage = serverMessage;
-        this.usernames = usernames;
     }
 }
 
@@ -17,15 +15,13 @@ export async function readApiErrorBody(response) {
     try {
         const errorBody = await response.json();
 
-        const usernames = Array.isArray(errorBody?.usernames) ? errorBody.usernames : undefined;
-
-        return {message: errorBody?.message, code: errorBody?.code, usernames};
+        return {message: errorBody?.message, code: errorBody?.code};
     } catch {
-        return {message: undefined, code: undefined, usernames: undefined};
+        return {message: undefined, code: undefined};
     }
 }
 
-async function request(method, uri, { body, headers = {}, noOp = false, responseType = 'json', signal } = {}) {
+async function request(method, uri, { body, headers = {}, noOp = false, responseType = 'json' } = {}) {
     const token = await authService.getAccessToken();
 
     const requestHeaders = { ...headers };
@@ -42,7 +38,6 @@ async function request(method, uri, { body, headers = {}, noOp = false, response
         method,
         headers: requestHeaders,
         body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
-        signal,
     };
 
     let response = await fetch(uri, init);
@@ -68,8 +63,6 @@ async function request(method, uri, { body, headers = {}, noOp = false, response
             method,
             uri,
             code: errorBody.code,
-            serverMessage: errorBody.message,
-            usernames: errorBody.usernames,
         });
     }
 

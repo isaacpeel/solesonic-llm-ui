@@ -13,7 +13,6 @@ vi.mock('../../src/service/ChatModelService.js', async (importOriginal) => ({
 import chatModelService from '../../src/service/ChatModelService.js';
 import useChatModel, {
     PICKER_ERROR_FAILED,
-    PICKER_ERROR_NO_ACCESS,
     PICKER_ERROR_UNAVAILABLE,
     PICKER_ERROR_UNKNOWN_MODEL,
 } from '../../src/hooks/useChatModel.js';
@@ -80,8 +79,7 @@ describe('useChatModel opening the picker', () => {
         expect(result.current.pickerOpen).toBe(false);
         expect(result.current.pendingModel).toBeNull();
         expect(result.current.modelNotice).toBeNull();
-        expect(chatModelService.options).toHaveBeenCalledTimes(1);
-        expect(chatModelService.options).toHaveBeenCalledWith('chat-1');
+        expect(chatModelService.options).not.toHaveBeenCalled();
     });
 
     it('opens loading, then holds the options fetched for the chat', async () => {
@@ -122,17 +120,6 @@ describe('useChatModel opening the picker', () => {
 
         expect(result.current.pickerOpen).toBe(true);
         expect(result.current.pickerError).toBe(PICKER_ERROR_UNAVAILABLE);
-        expect(result.current.options).toBeNull();
-    });
-
-    it('reports a missing model key as no access', async () => {
-        chatModelService.options.mockRejectedValue(apiError(403, 'LLM_KEY_MISSING'));
-        const {result} = renderChatModel();
-
-        await openLoadedPicker(result);
-
-        expect(result.current.pickerOpen).toBe(true);
-        expect(result.current.pickerError).toBe(PICKER_ERROR_NO_ACCESS);
         expect(result.current.options).toBeNull();
     });
 
@@ -260,7 +247,7 @@ describe('useChatModel choosing for an existing chat', () => {
 
         expect(result.current.pickerOpen).toBe(true);
         expect(result.current.pickerError).toBe(PICKER_ERROR_UNKNOWN_MODEL);
-        expect(chatModelService.options).toHaveBeenCalledTimes(3);
+        expect(chatModelService.options).toHaveBeenCalledTimes(2);
         expect(result.current.modelNotice).toBeNull();
     });
 
@@ -461,121 +448,5 @@ describe('useChatModel on a chat change', () => {
 
         expect(result.current.options).toBeNull();
         expect(result.current.pickerOpen).toBe(false);
-    });
-});
-
-describe('useChatModel following the model of a shared chat', () => {
-    beforeEach(() => {
-        chatModelService.options.mockResolvedValue(modelOptions);
-    });
-
-    afterEach(() => {
-        vi.restoreAllMocks();
-        vi.clearAllMocks();
-    });
-
-    it('stays quiet when the model is first reported', () => {
-        const {result, rerender} = renderChatModel({chatId: 'chat-1', currentModel: undefined});
-
-        rerender({chatId: 'chat-1', currentModel: 'openai/gpt-4o'});
-
-        expect(result.current.modelNotice).toBeNull();
-    });
-
-    it('announces a change that arrives from someone else', () => {
-        const {result, rerender} = renderChatModel({chatId: 'chat-1', currentModel: 'qwen3-8b'});
-
-        rerender({chatId: 'chat-1', currentModel: 'openai/gpt-4o'});
-
-        expect(result.current.modelNotice).toBe('Model set to openai/gpt-4o.');
-    });
-
-    it('announces a return to the default model', () => {
-        const {result, rerender} = renderChatModel({chatId: 'chat-1', currentModel: 'openai/gpt-4o'});
-
-        rerender({chatId: 'chat-1', currentModel: null});
-
-        expect(result.current.modelNotice).toBe('Using the default model.');
-    });
-
-    it('updates the selection of a picker that is already open', async () => {
-        const {result, rerender} = renderChatModel({chatId: 'chat-1', currentModel: 'qwen3-8b'});
-        await openLoadedPicker(result);
-
-        rerender({chatId: 'chat-1', currentModel: 'openai/gpt-4o'});
-
-        expect(result.current.options.selectedModel).toBe('openai/gpt-4o');
-    });
-
-    it('ignores the model of a chat that does not report one', () => {
-        const {result, rerender} = renderChatModel({chatId: 'chat-1'});
-
-        rerender({chatId: 'chat-1'});
-
-        expect(result.current.modelNotice).toBeNull();
-    });
-});
-
-describe('useChatModel shown model', () => {
-    beforeEach(() => {
-        chatModelService.options.mockResolvedValue({...modelOptions, selectedModel: null});
-        chatModelService.select.mockResolvedValue(null);
-        chatModelService.reset.mockResolvedValue(null);
-        vi.spyOn(console, 'error').mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        vi.restoreAllMocks();
-    });
-
-    it('shows the chat default once the chat opens without a pick', async () => {
-        const {result} = renderChatModel();
-
-        await waitFor(() => expect(result.current.displayModel).toBe(modelOptions.defaultModel));
-    });
-
-    it('shows the chat\'s saved pick once the chat opens', async () => {
-        chatModelService.options.mockResolvedValue({...modelOptions, selectedModel: 'openai/gpt-4o'});
-        const {result} = renderChatModel();
-
-        await waitFor(() => expect(result.current.displayModel).toBe('openai/gpt-4o'));
-    });
-
-    it('follows a pick, then a reset to the default', async () => {
-        const {result} = renderChatModel();
-        await waitFor(() => expect(result.current.displayModel).toBe(modelOptions.defaultModel));
-
-        await act(async () => {
-            await result.current.choose('openai/gpt-4o');
-        });
-        expect(result.current.displayModel).toBe('openai/gpt-4o');
-
-        await act(async () => {
-            await result.current.resetToDefault();
-        });
-        expect(result.current.displayModel).toBe(modelOptions.defaultModel);
-    });
-
-    it('shows the pick a new chat will use before it exists', async () => {
-        const {result} = renderChatModel({chatId: null});
-        await waitFor(() => expect(result.current.displayModel).toBe(modelOptions.defaultModel));
-
-        await act(async () => {
-            await result.current.choose('openai/gpt-4o');
-        });
-
-        expect(result.current.displayModel).toBe('openai/gpt-4o');
-    });
-
-    it('keeps the previous pick when changing it fails', async () => {
-        chatModelService.select.mockRejectedValue(apiError(503, 'MODEL_LIST_UNAVAILABLE'));
-        const {result} = renderChatModel();
-        await waitFor(() => expect(result.current.displayModel).toBe(modelOptions.defaultModel));
-
-        await act(async () => {
-            await result.current.choose('openai/gpt-4o');
-        });
-
-        expect(result.current.displayModel).toBe(modelOptions.defaultModel);
     });
 });

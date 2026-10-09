@@ -166,13 +166,11 @@ describe('ChatInput model picker', () => {
     });
 
     it('routes a pick and Escape to the hook', () => {
-        const modelPicker = buildModelPicker({
-            options: {models: [{id: 'qwen3-8b', ownedBy: 'local'}, {id: 'gemma-4', ownedBy: 'local'}], defaultModel: 'qwen3-8b', selectedModel: null, activeAgent: null},
-        });
+        const modelPicker = buildModelPicker();
         const {container} = renderChatInput({modelPicker});
 
-        fireEvent.mouseDown(container.querySelectorAll('.model-picker-item')[1]);
-        expect(modelPicker.choose).toHaveBeenCalledWith('gemma-4');
+        fireEvent.mouseDown(container.querySelector('.model-picker-item'));
+        expect(modelPicker.choose).toHaveBeenCalledWith('qwen3-8b');
 
         fireEvent.keyDown(container.querySelector('.model-picker-filter'), {key: 'Escape'});
         expect(modelPicker.closePicker).toHaveBeenCalledTimes(1);
@@ -198,82 +196,5 @@ describe('ChatInput model picker', () => {
         rerender(<ChatInput {...props} inputValue="" modelPicker={buildModelPicker({pickerOpen: false})}/>);
 
         expect(document.activeElement).toBe(container.querySelector('.chat-text-input'));
-    });
-});
-
-describe('ChatInput while a prompt is open', () => {
-    it('keeps the textarea and Send usable during the turn, with attachments still locked', () => {
-        const {container} = renderChatInput({loading: true, streamActive: true, promptOpen: true, inputValue: 'Sam: toothbrush'});
-
-        const textarea = container.querySelector('.chat-text-input');
-        expect(textarea.disabled).toBe(false);
-        expect(textarea.getAttribute('placeholder')).toBe('Or type your answer…');
-        expect(container.querySelector('.composer-send-button').disabled).toBe(false);
-        expect(container.querySelector('.composer-stop-button')).not.toBeNull();
-        expect(container.querySelector('.composer-attach-button').disabled).toBe(true);
-    });
-
-    it('sends the typed answer on Enter', () => {
-        const handleSubmit = vi.fn().mockResolvedValue(true);
-        const {container} = renderChatInput({loading: true, streamActive: true, promptOpen: true, inputValue: 'Sam: toothbrush', handleSubmit});
-
-        fireEvent.keyDown(container.querySelector('.chat-text-input'), {key: 'Enter'});
-
-        expect(handleSubmit).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not offer slash commands while the turn is running', () => {
-        const onCommandSelect = vi.fn();
-        const {container} = renderChatInput({
-            loading: true,
-            promptOpen: true,
-            inputValue: '/sum',
-            commandCandidates: [summarizeCommand],
-            onCommandSelect,
-        });
-
-        fireEvent.keyDown(container.querySelector('.chat-text-input'), {key: 'Tab'});
-
-        expect(onCommandSelect).not.toHaveBeenCalled();
-        expect(container.querySelector('.slash-command-list')).toBeNull();
-    });
-
-    it('locks everything while loading without a prompt, as before', () => {
-        const {container} = renderChatInput({loading: true, streamActive: true, inputValue: 'hello'});
-
-        expect(container.querySelector('.chat-text-input').disabled).toBe(true);
-        expect(container.querySelector('.composer-send-button')).toBeNull();
-        expect(container.querySelector('.composer-attach-button').disabled).toBe(true);
-    });
-});
-
-describe('ChatInput shared chat options', () => {
-    const readyEntry = {trayKey: 't1', fileName: 'a.png', localObjectUrl: 'blob:a', caption: '', status: 'ready', warning: null, errorMessage: null};
-
-    it('does not treat attachments alone as a message by default', () => {
-        const {container} = renderChatInput({trayEntries: [readyEntry]});
-
-        expect(container.querySelector('.composer-send-button').disabled).toBe(true);
-    });
-
-    it('lets attachments alone be sent when the chat allows it', () => {
-        const {container} = renderChatInput({trayEntries: [readyEntry], attachmentsAloneSubmit: true});
-
-        expect(container.querySelector('.composer-send-button').disabled).toBe(false);
-    });
-
-    it('still refuses an empty composer when attachments alone are allowed', () => {
-        const {container} = renderChatInput({attachmentsAloneSubmit: true});
-
-        expect(container.querySelector('.composer-send-button').disabled).toBe(true);
-    });
-
-    it('takes its placeholder, label and length limit from the caller', () => {
-        const {container} = renderChatInput({placeholder: 'Message the group…', ariaLabel: 'Your message', maxLength: 8000});
-        const textarea = container.querySelector('textarea');
-
-        expect(textarea.getAttribute('placeholder')).toBe('Message the group…');
-        expect(textarea.getAttribute('aria-label')).toBe('Your message');
-        expect(textarea.maxLength).toBe(8000);
     });
 });
