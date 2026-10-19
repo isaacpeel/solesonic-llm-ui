@@ -9,3 +9,7 @@ export const ROLES = {
 export const GROUPS = {
     IZZY_BOT_ADMIN: 'izzy-bot-admin'
 };
+
+export const GROUPS = {
+    IZZY_BOT_ADMIN: 'izzy-bot-admin'
+};

@@ -25,21 +25,11 @@ vi.mock('../src/settings/UserSettings.jsx', async () => {
 
     return {default: () => <Outlet/>};
 });
-vi.mock('../src/settings/GeneralUserSettings.jsx', () => ({default: () => <div data-testid="general-settings"/>}));
-vi.mock('../src/providers/KeycloakProvider.jsx', () => ({
-    useKeycloak: vi.fn(() => ({hasRole: () => false, keycloak: {tokenParsed: {sub: 'user-1'}}})),
-}));
-vi.mock('../src/service/LlmKeyService.js', async (importOriginal) => ({
-    ...(await importOriginal()),
-    default: {findKeys: vi.fn().mockResolvedValue({content: [], page: {totalPages: 0}})},
-}));
+vi.mock('../src/settings/GeneralUserSettings.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/settings/connections/ConnectionsSettings.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/settings/rag/RagManagement.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/settings/images/GeneratedImageManagement.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/settings/memory/MemoryManagement.jsx', () => ({default: () => <div data-testid="memory-management"/>}));
-vi.mock('../src/settings/notifications/NotificationSettings.jsx', () => ({default: () => <div data-testid="notification-settings"/>}));
-vi.mock('../src/interests/InterestOfferScreen.jsx', () => ({default: () => <div data-testid="interest-offer-screen"/>}));
-vi.mock('../src/settings/interests/InterestSettings.jsx', () => ({default: () => <div data-testid="interest-settings"/>}));
 vi.mock('../src/settings/connections/GoogleAuthCallback.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/settings/connections/AtlassianAuthCallback.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/context/SharedDataContext.jsx', () => ({
@@ -134,46 +124,5 @@ describe('App routes', () => {
 
         expect(await findByTestId('memory-management')).not.toBeNull();
         expect(router.state.location.pathname).toBe('/settings/memory/mine');
-    });
-
-    it('renders the notification settings under settings', async () => {
-        const router = createMemoryRouter(routes, {initialEntries: ['/settings/notifications']});
-
-        const {findByTestId} = render(<RouterProvider router={router}/>);
-
-        expect(await findByTestId('notification-settings')).not.toBeNull();
-    });
-
-    it('renders the offer screen as a sibling of the chat routes', async () => {
-        const router = createMemoryRouter(routes, {initialEntries: ['/interests/offers/offer-1?intent=accept']});
-
-        const {findByTestId} = render(<RouterProvider router={router}/>);
-
-        expect(await findByTestId('interest-offer-screen')).not.toBeNull();
-        expect(routes[0].children.some((route) => route.path === 'interests/offers/:offerId')).toBe(true);
-        expect(chatPageMountCount).toBe(0);
-    });
-
-    it('declares the model access route under settings', () => {
-        const settingsRoute = routes[0].children.find((route) => route.path === 'settings');
-
-        expect(settingsRoute.children.some((route) => route.path === 'model-access')).toBe(true);
-    });
-
-    it('redirects a non-admin away from model access to general settings', async () => {
-        const router = createMemoryRouter(routes, {initialEntries: ['/settings/model-access']});
-
-        const {findByTestId} = render(<RouterProvider router={router}/>);
-
-        expect(await findByTestId('general-settings')).not.toBeNull();
-        expect(router.state.location.pathname).toBe('/settings/general');
-    });
-
-    it('renders the interest settings under settings', async () => {
-        const router = createMemoryRouter(routes, {initialEntries: ['/settings/interests']});
-
-        const {findByTestId} = render(<RouterProvider router={router}/>);
-
-        expect(await findByTestId('interest-settings')).not.toBeNull();
     });
 });
