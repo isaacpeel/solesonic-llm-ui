@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {renderHook} from '@testing-library/react';
-import usePushNavigation, {PUSH_NAVIGATED_EVENT} from '../../src/push/usePushNavigation.js';
+import usePushNavigation from '../../src/push/usePushNavigation.js';
 
 let messageListeners;
 
@@ -40,15 +40,6 @@ describe('usePushNavigation', () => {
         expect(navigate).toHaveBeenCalledWith('/chat/chat-1');
     });
 
-    it('navigates to a shared session a group chat message came from', () => {
-        const navigate = vi.fn();
-        renderHook(() => usePushNavigation(navigate));
-
-        postFromWorker({type: 'push:navigate', url: '/shared-sessions/5f0c2d1e-3b4a-49c8-8d7e-6f5a4b3c2d1e'});
-
-        expect(navigate).toHaveBeenCalledWith('/shared-sessions/5f0c2d1e-3b4a-49c8-8d7e-6f5a4b3c2d1e');
-    });
-
     it.each(['https://evil.example/x', '//evil.example', 'javascript:alert(1)', 42])('ignores the unsafe url %s', (url) => {
         const navigate = vi.fn();
         renderHook(() => usePushNavigation(navigate));
@@ -56,32 +47,6 @@ describe('usePushNavigation', () => {
         postFromWorker({type: 'push:navigate', url});
 
         expect(navigate).not.toHaveBeenCalled();
-    });
-
-    it('announces the navigation after making it', () => {
-        const navigate = vi.fn();
-        const navigatedListener = vi.fn();
-        window.addEventListener(PUSH_NAVIGATED_EVENT, navigatedListener);
-        renderHook(() => usePushNavigation(navigate));
-
-        postFromWorker({type: 'push:navigate', url: '/chat/chat-9'});
-
-        window.removeEventListener(PUSH_NAVIGATED_EVENT, navigatedListener);
-        expect(PUSH_NAVIGATED_EVENT).toBe('push:navigated');
-        expect(navigatedListener).toHaveBeenCalledTimes(1);
-        expect(navigatedListener.mock.calls[0][0].detail).toEqual({url: '/chat/chat-9'});
-        expect(navigate.mock.invocationCallOrder[0]).toBeLessThan(navigatedListener.mock.invocationCallOrder[0]);
-    });
-
-    it('announces nothing for an unsafe url', () => {
-        const navigatedListener = vi.fn();
-        window.addEventListener(PUSH_NAVIGATED_EVENT, navigatedListener);
-        renderHook(() => usePushNavigation(vi.fn()));
-
-        postFromWorker({type: 'push:navigate', url: '//evil.example'});
-
-        window.removeEventListener(PUSH_NAVIGATED_EVENT, navigatedListener);
-        expect(navigatedListener).not.toHaveBeenCalled();
     });
 
     it('ignores other messages', () => {

@@ -339,26 +339,8 @@ const pushSubscriptionService = {
         return await apiClient.get(await preferencesUri());
     },
 
-    updatePreferences: async ({turnComplete, elicitation, interestOffers, interestUpdates, sessionInvites, sessionTurns}) => {
-        const preferences = {turnComplete, elicitation};
-
-        if (interestOffers !== undefined) {
-            preferences.interestOffers = interestOffers;
-        }
-
-        if (interestUpdates !== undefined) {
-            preferences.interestUpdates = interestUpdates;
-        }
-
-        if (sessionInvites !== undefined) {
-            preferences.sessionInvites = sessionInvites;
-        }
-
-        if (sessionTurns !== undefined) {
-            preferences.sessionTurns = sessionTurns;
-        }
-
-        return await apiClient.put(await preferencesUri(), preferences);
+    updatePreferences: async ({turnComplete, elicitation}) => {
+        return await apiClient.put(await preferencesUri(), {turnComplete, elicitation});
     },
 };
 
