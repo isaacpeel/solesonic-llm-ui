@@ -19,10 +19,6 @@ const PRIMARY_ACTION_KEYWORDS = new Set(['ACCEPT', 'CONFIRM', 'YES', 'OK', 'APPR
 
 const FOCUSABLE_CONTROL_SELECTOR = 'button:not(:disabled), input:not(:disabled)';
 
-const DROPDOWN_PANEL_GAP = 4;
-const DROPDOWN_PANEL_MAX_HEIGHT = 224;
-const DROPDOWN_VIEWPORT_MARGIN = 8;
-
 function isBlank(fieldValue) {
     if (fieldValue === undefined || fieldValue === null) {
         return true;
@@ -71,19 +67,10 @@ const Dropdown = ({ options, value, onChange, disabled }) => {
         }
 
         const triggerRect = containerRef.current.getBoundingClientRect();
-        const viewportHeight = window.innerHeight;
-        const spaceBelow = viewportHeight - triggerRect.bottom - DROPDOWN_PANEL_GAP - DROPDOWN_VIEWPORT_MARGIN;
-        const spaceAbove = triggerRect.top - DROPDOWN_PANEL_GAP - DROPDOWN_VIEWPORT_MARGIN;
-        const opensUpward = spaceBelow < DROPDOWN_PANEL_MAX_HEIGHT && spaceAbove > spaceBelow;
-        const verticalPlacement = opensUpward
-            ? { bottom: viewportHeight - triggerRect.top + DROPDOWN_PANEL_GAP }
-            : { top: triggerRect.bottom + DROPDOWN_PANEL_GAP };
-
         setPanelPosition({
-            ...verticalPlacement,
+            top: triggerRect.bottom + 4,
             left: triggerRect.left,
             width: triggerRect.width,
-            maxHeight: Math.max(0, Math.min(DROPDOWN_PANEL_MAX_HEIGHT, opensUpward ? spaceAbove : spaceBelow)),
         });
     }, [isOpen]);
 
@@ -106,26 +93,16 @@ const Dropdown = ({ options, value, onChange, disabled }) => {
             }
         };
 
-        const closeOnScroll = (event) => {
-            if (panelRef.current?.contains(event.target)) {
-                return;
-            }
-
-            setIsOpen(false);
-        };
-
-        const closeOnResize = () => setIsOpen(false);
+        const closeOnScroll = () => setIsOpen(false);
 
         document.addEventListener('mousedown', handleOutsideClick);
         document.addEventListener('keydown', handleEscapeKey);
         document.addEventListener('scroll', closeOnScroll, true);
-        window.addEventListener('resize', closeOnResize);
 
         return () => {
             document.removeEventListener('mousedown', handleOutsideClick);
             document.removeEventListener('keydown', handleEscapeKey);
             document.removeEventListener('scroll', closeOnScroll, true);
-            window.removeEventListener('resize', closeOnResize);
         };
     }, [isOpen]);
 
@@ -160,11 +137,9 @@ const Dropdown = ({ options, value, onChange, disabled }) => {
                     role="listbox"
                     aria-labelledby={triggerId}
                     style={{
-                        top: panelPosition.top === undefined ? undefined : `${panelPosition.top}px`,
-                        bottom: panelPosition.bottom === undefined ? undefined : `${panelPosition.bottom}px`,
+                        top: `${panelPosition.top}px`,
                         left: `${panelPosition.left}px`,
                         width: `${panelPosition.width}px`,
-                        maxHeight: `${panelPosition.maxHeight}px`,
                     }}
                 >
                     {options.map((option) => {
@@ -196,7 +171,7 @@ const Dropdown = ({ options, value, onChange, disabled }) => {
     );
 };
 
-function ElicitationPrompt({ elicitation, values, onChange, onSubmit, submitting }) {
+function ElicitationPrompt({ elicitation, values, onChange, onSubmit, onDismiss, submitting }) {
     const containerRef = useRef(null);
     const elicitationId = elicitation?.elicitationId;
 
@@ -229,9 +204,7 @@ function ElicitationPrompt({ elicitation, values, onChange, onSubmit, submitting
         return options?.some((option) => option.value.toLowerCase() === 'cancel');
     });
 
-    // A dismissible prompt (an A2A agent's) leaves the composer open: typing the move is the way out, so it
-    // gets no button of its own for that.
-    const offersCancel = !hasExplicitCancelOption && !isDismissibleElicitation(elicitation);
+    const dismissible = isDismissibleElicitation(elicitation);
     const fieldNames = new Set(nonMetaPropertyEntries.map(([propertyName]) => propertyName));
     const requiredFieldNames = new Set((Array.isArray(schema.required) ? schema.required : []).filter((fieldName) => fieldNames.has(fieldName)));
     const missingRequired = [...requiredFieldNames].filter((fieldName) => isBlank(values[fieldName]));
@@ -395,7 +368,7 @@ function ElicitationPrompt({ elicitation, values, onChange, onSubmit, submitting
                     </div>
                 ))}
             </div>
-            {(!singleActionAutoSubmits || offersCancel) && (
+            {(!singleActionAutoSubmits || !hasExplicitCancelOption) && (
                 <div className="mt-3 flex items-center gap-3">
                     {!singleActionAutoSubmits && (
                         <button
@@ -408,14 +381,14 @@ function ElicitationPrompt({ elicitation, values, onChange, onSubmit, submitting
                         </button>
                     )}
 
-                    {offersCancel && (
+                    {!hasExplicitCancelOption && (
                         <button
                             type="button"
                             className="elicitation-button-secondary"
-                            onClick={() => onSubmit({ action: 'cancel' })}
+                            onClick={() => (dismissible ? onDismiss?.() : onSubmit({ action: 'cancel' }))}
                             disabled={submitting}
                         >
-                            Cancel
+                            {dismissible ? "I'll type it" : 'Cancel'}
                         </button>
                     )}
 
