@@ -1,6 +1,6 @@
 import {useCallback, useRef, useState} from 'react';
 import {acquireSoundObjectUrl, releaseSoundObjectUrl} from '../util/soundObjectUrlCache.js';
-import {readAgentSoundsEnabled} from '../util/soundPreferences.js';
+import {readGameSoundsEnabled} from '../util/soundPreferences.js';
 
 const MISSING_SOUND_RETRY_DELAY_MILLISECONDS = 500;
 
@@ -218,14 +218,14 @@ function useSoundPlayer() {
             return;
         }
 
-        /* Deduped on the cue, never the clip: the clip hash is the same for every session. */
+        /* Deduped on the cue, never the clip: the clip hash is the same for every game. */
         if (soundCue.playOnce && playedCueIds.has(soundCue.cueId)) {
             return;
         }
 
         playedCueIds.add(soundCue.cueId);
 
-        if (!soundSurfaceMountedRef.current || !readAgentSoundsEnabled()) {
+        if (!soundSurfaceMountedRef.current || !readGameSoundsEnabled()) {
             return;
         }
 

@@ -1,22 +1,22 @@
-export const AGENT_SOUNDS_ENABLED_STORAGE_KEY = 'solesonic.gameSoundsEnabled';
+const GAME_SOUNDS_ENABLED_STORAGE_KEY = 'solesonic.gameSoundsEnabled';
 
-let agentSoundsEnabledForThisPage = true;
+let gameSoundsEnabledForThisPage = true;
 
-export function readAgentSoundsEnabled() {
+export function readGameSoundsEnabled() {
     try {
-        const storedValue = localStorage.getItem(AGENT_SOUNDS_ENABLED_STORAGE_KEY);
+        const storedValue = localStorage.getItem(GAME_SOUNDS_ENABLED_STORAGE_KEY);
 
-        return storedValue === null ? agentSoundsEnabledForThisPage : storedValue !== 'false';
+        return storedValue === null ? gameSoundsEnabledForThisPage : storedValue !== 'false';
     } catch {
-        return agentSoundsEnabledForThisPage;
+        return gameSoundsEnabledForThisPage;
     }
 }
 
-export function writeAgentSoundsEnabled(enabled) {
-    agentSoundsEnabledForThisPage = enabled;
+export function writeGameSoundsEnabled(enabled) {
+    gameSoundsEnabledForThisPage = enabled;
 
     try {
-        localStorage.setItem(AGENT_SOUNDS_ENABLED_STORAGE_KEY, String(enabled));
+        localStorage.setItem(GAME_SOUNDS_ENABLED_STORAGE_KEY, String(enabled));
     } catch {
         // Storage can be blocked or full; the choice then lasts for this page only.
     }

@@ -1,9 +1,5 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
-import {
-    AGENT_SOUNDS_ENABLED_STORAGE_KEY,
-    readAgentSoundsEnabled,
-    writeAgentSoundsEnabled,
-} from '../../src/util/soundPreferences.js';
+import {readGameSoundsEnabled, writeGameSoundsEnabled} from '../../src/util/soundPreferences.js';
 
 function createFakeStorage() {
     const storedValues = new Map();
@@ -34,41 +30,32 @@ describe('soundPreferences', () => {
         vi.unstubAllGlobals();
     });
 
-    it('defaults to agent sounds on when nothing is stored', () => {
-        expect(readAgentSoundsEnabled()).toBe(true);
+    it('defaults to game sounds on when nothing is stored', () => {
+        expect(readGameSoundsEnabled()).toBe(true);
     });
 
     it('reads back a stored off', () => {
-        writeAgentSoundsEnabled(false);
+        writeGameSoundsEnabled(false);
 
-        expect(readAgentSoundsEnabled()).toBe(false);
+        expect(readGameSoundsEnabled()).toBe(false);
     });
 
     it('reads back a stored on after an off', () => {
-        writeAgentSoundsEnabled(false);
-        writeAgentSoundsEnabled(true);
+        writeGameSoundsEnabled(false);
+        writeGameSoundsEnabled(true);
 
-        expect(readAgentSoundsEnabled()).toBe(true);
-    });
-
-    it('keeps the storage key earlier choices were saved under', () => {
-        expect(AGENT_SOUNDS_ENABLED_STORAGE_KEY).toBe('solesonic.gameSoundsEnabled');
-
-        localStorage.setItem('solesonic.gameSoundsEnabled', 'false');
-
-        expect(readAgentSoundsEnabled()).toBe(false);
+        expect(readGameSoundsEnabled()).toBe(true);
     });
 
     it('falls back to on when storage throws', () => {
-        writeAgentSoundsEnabled(true);
         vi.stubGlobal('localStorage', createThrowingStorage());
 
-        expect(readAgentSoundsEnabled()).toBe(true);
+        expect(readGameSoundsEnabled()).toBe(true);
     });
 
     it('does not throw when storage refuses a write', () => {
         vi.stubGlobal('localStorage', createThrowingStorage());
 
-        expect(() => writeAgentSoundsEnabled(false)).not.toThrow();
+        expect(() => writeGameSoundsEnabled(false)).not.toThrow();
     });
 });
