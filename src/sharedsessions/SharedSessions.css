@@ -1,4 +1,5 @@
 .shared-sessions-screen,
+.shared-session-screen,
 .shared-session-invite-screen {
     max-width: 860px;
     margin: 0 auto;
@@ -6,6 +7,10 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+.shared-session-screen {
+    height: calc(100vh - 80px);
 }
 
 .shared-sessions-section-title {
@@ -33,26 +38,6 @@
     border-radius: 8px;
 }
 
-.shared-sessions-list-item--link {
-    color: inherit;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-.shared-sessions-list-item--link:hover,
-.shared-sessions-list-item--link:focus-visible {
-    background: var(--surface-color, rgba(128, 128, 128, 0.12));
-}
-
-.shared-sessions-list-item-name {
-    min-width: 0;
-}
-
-.shared-sessions-type-select {
-    max-width: 100%;
-}
-
 .shared-sessions-list-item-actions {
     display: flex;
     gap: 8px;
@@ -71,7 +56,8 @@
 }
 
 .shared-sessions-invite-form input,
-.shared-sessions-invite-form select {
+.shared-sessions-invite-form select,
+.shared-session-composer textarea {
     padding: 8px 10px;
     border-radius: 6px;
     border: 1px solid var(--border-color, rgba(128, 128, 128, 0.4));
@@ -109,10 +95,15 @@
     color: var(--error-color, #d64545);
 }
 
-.shared-session-column {
-    width: 45%;
-    box-sizing: border-box;
-    margin-bottom: 8px;
+.shared-session-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.shared-session-participants {
+    font-weight: 600;
 }
 
 .shared-session-status-banner {
@@ -127,18 +118,34 @@
     font-weight: 600;
 }
 
-.shared-session-message {
-    width: 100%;
+.shared-session-messages {
+    flex: 1;
+    overflow-y: auto;
 }
 
-.shared-session-message--other .chat-message-container.USER .message.USER {
-    --message-user-accent: #c8643f;
+.shared-session-message-sender {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    margin: 4px 4px -4px;
 }
 
-@media (max-width: 768px) {
-    .shared-session-column {
-        width: 94%;
-    }
+.shared-session-message--mine .shared-session-message-sender {
+    text-align: right;
+}
+
+.shared-session-message--other .chat-message-container.USER {
+    justify-content: flex-start;
+}
+
+.shared-session-composer {
+    display: flex;
+    gap: 8px;
+}
+
+.shared-session-composer textarea {
+    flex: 1;
+    resize: none;
+    min-height: 44px;
 }
 
 .shared-sessions-link {
@@ -153,29 +160,4 @@
     height: 9px;
     border-radius: 50%;
     background: var(--accent-color, #2f7de1);
-}
-
-.shared-sessions-menu-dot {
-    width: 9px;
-    height: 9px;
-    margin-left: auto;
-    border-radius: 50%;
-    background: var(--accent-color, #2f7de1);
-}
-
-.shared-sessions-invitee {
-    flex: 1 1 260px;
-    min-width: 220px;
-}
-
-
-.share-chat-button {
-    background: transparent;
-    border: none;
-    color: inherit;
-}
-
-.share-chat-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }

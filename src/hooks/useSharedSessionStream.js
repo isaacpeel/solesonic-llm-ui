@@ -61,22 +61,11 @@ function useSharedSessionStream({sessionId, viewerUserId, onSoundCue}) {
             controllerRef.current = controller;
 
             try {
-                const markConnected = () => {
-                    if (generation === generationRef.current) {
-                        setConnected(true);
-                        attempt = 0;
-                    }
-                };
-
-                const frames = sharedSessionService.watch(sessionId, {
-                    signal: controller.signal,
-                    lastEventId: cursorRef.current,
-                    onOpen: markConnected,
-                    onActivity: markConnected,
-                });
+                const frames = sharedSessionService.watch(sessionId, {signal: controller.signal, lastEventId: cursorRef.current});
 
                 for await (const frame of frames) {
-                    markConnected();
+                    setConnected(true);
+                    attempt = 0;
                     handleFrame(frame);
                 }
             } catch (caughtError) {
@@ -95,13 +84,6 @@ function useSharedSessionStream({sessionId, viewerUserId, onSoundCue}) {
                     }
 
                     continue;
-                }
-
-                if (caughtError?.status === 404) {
-                    log.info('[useSharedSessionStream] The session is no longer available to this viewer');
-                    setConnected(false);
-                    setLoadError(caughtError);
-                    return;
                 }
 
                 log.warn('[useSharedSessionStream] The session stream dropped', caughtError);
