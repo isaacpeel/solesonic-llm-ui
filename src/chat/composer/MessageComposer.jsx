@@ -3,13 +3,7 @@ import {ArrowUpIcon, StopIcon} from '@heroicons/react/20/solid';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import './MessageComposer.css';
 
-const renderPlainRow = (row) => (
-    <div className="composer-card composer-card--bare">
-        <div className="composer-field">
-            <div className="chat-input-row">{row}</div>
-        </div>
-    </div>
-);
+const renderPlainRow = (row) => <div className="chat-input-row">{row}</div>;
 
 function MessageComposer({
     inputRef,
@@ -29,7 +23,6 @@ function MessageComposer({
     popovers = null,
     renderRow = renderPlainRow,
     containerRef,
-    maxLength,
 }) {
     const isMobile = useIsMobile();
 
@@ -89,7 +82,6 @@ function MessageComposer({
                             onKeyDown={handleKeyDown}
                             placeholder={placeholder}
                             aria-label={ariaLabel}
-                            maxLength={maxLength}
                             className="chat-text-input"
                             rows={1}
                         />
