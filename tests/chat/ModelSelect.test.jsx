@@ -23,32 +23,6 @@ function fakeChatModel(overrides = {}) {
 describe('ModelSelect', () => {
     afterEach(() => cleanup());
 
-    it('labels models by display name, hides ui_hidden ones, and still picks by id', async () => {
-        const chatModel = fakeChatModel({
-            options: {
-                models: [
-                    {id: 'auto-kev', displayName: 'auto', hidden: false},
-                    {id: 'nba-agent', displayName: 'nba-agent', hidden: true},
-                    {id: 'qwen3.5-9b', displayName: 'qwen3.5-9b', hidden: false},
-                ],
-                defaultModel: 'auto-kev',
-                selectedModel: null,
-                activeAgent: null,
-            },
-            displayModel: 'auto-kev',
-            displayLabel: 'auto',
-        });
-        render(<ModelSelect chatModel={chatModel}/>);
-
-        fireEvent.click(screen.getByRole('button', {name: 'Model: auto'}));
-
-        expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['auto', 'qwen3.5-9b']);
-
-        fireEvent.click(screen.getByRole('option', {name: 'qwen3.5-9b'}));
-
-        await waitFor(() => expect(chatModel.choose).toHaveBeenCalledWith('qwen3.5-9b'));
-    });
-
     it('shows the current model and lists the models with the selection marked', () => {
         const chatModel = fakeChatModel({selectedModel: 'openai/gpt-4o', displayModel: 'openai/gpt-4o'});
         render(<ModelSelect chatModel={chatModel}/>);
@@ -59,16 +33,7 @@ describe('ModelSelect', () => {
         expect(chatModel.refreshOptions).toHaveBeenCalled();
         expect(chatModel.openPicker).not.toHaveBeenCalled();
         expect(screen.getByRole('option', {name: 'openai/gpt-4o'}).getAttribute('aria-selected')).toBe('true');
-        expect(screen.getByRole('option', {name: 'qwen3.5-9b'}).getAttribute('aria-selected')).toBe('false');
-    });
-
-    it('marks the default model when no model was chosen, and has no Default row', () => {
-        render(<ModelSelect chatModel={fakeChatModel()}/>);
-
-        fireEvent.click(screen.getByRole('button', {name: /Model:/}));
-
-        expect(screen.getAllByRole('option')).toHaveLength(2);
-        expect(screen.getByRole('option', {name: 'qwen3.5-9b'}).getAttribute('aria-selected')).toBe('true');
+        expect(screen.getByRole('option', {name: 'Default (qwen3.5-9b)'}).getAttribute('aria-selected')).toBe('false');
     });
 
     it('picks a model and closes', async () => {
@@ -83,15 +48,14 @@ describe('ModelSelect', () => {
         expect(chatModel.openPicker).not.toHaveBeenCalled();
     });
 
-    it('picking the model already in use just closes', async () => {
-        const chatModel = fakeChatModel();
+    it('resets to the default from the default row', async () => {
+        const chatModel = fakeChatModel({selectedModel: 'openai/gpt-4o', displayModel: 'openai/gpt-4o'});
         render(<ModelSelect chatModel={chatModel}/>);
 
         fireEvent.click(screen.getByRole('button', {name: /Model:/}));
-        fireEvent.click(screen.getByRole('option', {name: 'qwen3.5-9b'}));
+        fireEvent.click(screen.getByRole('option', {name: 'Default (qwen3.5-9b)'}));
 
-        await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
-        expect(chatModel.choose).not.toHaveBeenCalled();
+        await waitFor(() => expect(chatModel.resetToDefault).toHaveBeenCalled());
     });
 
     it('stays open and says so when the change fails', async () => {

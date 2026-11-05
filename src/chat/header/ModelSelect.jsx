@@ -7,8 +7,9 @@ import {
     PICKER_ERROR_UNKNOWN_MODEL,
 } from '../../hooks/useChatModel.js';
 import {NO_MODEL_ACCESS_MESSAGE} from '../../service/LlmKeyService.js';
-import {visibleModels} from '../../util/modelLabels.js';
 import './ModelSelect.css';
+
+const DEFAULT_ROW = '__default__';
 
 function errorText(error) {
     switch (error) {
@@ -25,7 +26,7 @@ function errorText(error) {
     }
 }
 
-function ModelSelect({chatModel, fallbackLabel, placement = 'below'}) {
+function ModelSelect({chatModel, fallbackLabel}) {
     const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
     const containerRef = useRef(null);
@@ -34,19 +35,17 @@ function ModelSelect({chatModel, fallbackLabel, placement = 'below'}) {
     const listId = useId();
 
     const options = chatModel.options;
-    const models = visibleModels(options?.models);
+    const models = options?.models ?? [];
     const defaultModel = options?.defaultModel ?? chatModel.defaultModel ?? null;
-    // With no choice made the chat runs on the default, so the default is the one marked.
-    const currentId = (chatModel.pendingModel ?? chatModel.selectedModel ?? defaultModel)?.toLowerCase() ?? null;
-    const label = chatModel.displayLabel || chatModel.displayModel || chatModel.labelFor?.(fallbackLabel) || fallbackLabel || 'Default model';
+    const selectedId = chatModel.pendingModel ?? chatModel.selectedModel ?? null;
+    const label = chatModel.displayModel || fallbackLabel || 'Default model';
     const saving = !!chatModel.savingModel;
     const message = errorText(chatModel.pickerError);
 
-    const rows = models.map((model) => ({
-        id: model.id,
-        label: model.displayName || model.id,
-        selected: model.id.toLowerCase() === currentId,
-    }));
+    const rows = [
+        {id: DEFAULT_ROW, label: defaultModel ? `Default (${defaultModel})` : 'Default model', selected: !selectedId},
+        ...models.map((model) => ({id: model.id, label: model.id, selected: model.id === selectedId})),
+    ];
 
     const close = ({returnFocus = false} = {}) => {
         setOpen(false);
@@ -86,12 +85,11 @@ function ModelSelect({chatModel, fallbackLabel, placement = 'below'}) {
             return;
         }
 
-        if (row.selected) {
-            close({returnFocus: true});
-            return;
-        }
+        const changed = row.id === DEFAULT_ROW
+            ? await chatModel.resetToDefault()
+            : await chatModel.choose(row.id);
 
-        if (await chatModel.choose(row.id)) {
+        if (changed) {
             close({returnFocus: true});
         }
     };
@@ -124,7 +122,7 @@ function ModelSelect({chatModel, fallbackLabel, placement = 'below'}) {
         && chatModel.pickerError !== PICKER_ERROR_UNAVAILABLE;
 
     return (
-        <div className={`model-select${placement === 'above' ? ' model-select--above' : ''}`} ref={containerRef}>
+        <div className="model-select" ref={containerRef}>
             <button
                 ref={buttonRef}
                 type="button"
@@ -155,6 +153,11 @@ function ModelSelect({chatModel, fallbackLabel, placement = 'below'}) {
                             {chatModel.pickerError === PICKER_ERROR_UNAVAILABLE && (
                                 <button type="button" className="model-select-retry" onClick={chatModel.refreshOptions}>Retry</button>
                             )}
+                        </div>
+                    )}
+                    {options?.activeAgent && (
+                        <div className="model-select-message">
+                            Routed to <code>{options.activeAgent}</code>. The model applies once it is released.
                         </div>
                     )}
                     {showList && (
