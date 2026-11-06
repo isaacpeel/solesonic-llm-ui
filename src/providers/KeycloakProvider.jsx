@@ -25,20 +25,6 @@ const removeStoredSession = () => {
     }
 };
 
-const REMOVED_SESSION_STORAGE_KEY = 'solesonic.keycloakSession';
-
-const removeStoredSession = () => {
-    if (typeof localStorage === 'undefined') {
-        return;
-    }
-
-    try {
-        localStorage.removeItem(REMOVED_SESSION_STORAGE_KEY);
-    } catch (removeError) {
-        log.warn('[KeycloakProvider] Could not remove the previously stored session', removeError);
-    }
-};
-
 /**
  * KeycloakProvider Component
  *
