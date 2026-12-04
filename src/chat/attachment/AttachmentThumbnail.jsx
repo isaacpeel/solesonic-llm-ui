@@ -1,4 +1,5 @@
 import {
+    ArrowDownTrayIcon,
     ArrowPathIcon,
     DocumentIcon,
     ExclamationTriangleIcon,
@@ -39,6 +40,7 @@ function AttachmentThumbnail({
     onRemove,
     onRetry,
     onExpand,
+    downloadUrl,
 }) {
     const isImage = isImageAttachment({contentType, fileName});
     const altText = description || fileName || (isImage ? 'Attached image' : 'Attached file');
@@ -53,11 +55,30 @@ function AttachmentThumbnail({
         );
     }
 
-    /* Non-image attachments have nothing to preview and cannot be opened in the lightbox. */
+    /*
+     * Non-image attachments have nothing to preview and cannot be opened in the lightbox. Given a
+     * downloadUrl (a sent message, whose bytes are already resolved), the tile saves the file instead.
+     */
     if (!isImage) {
+        const canDownload = !!downloadUrl && status !== UPLOADING && status !== FAILED;
+
         return (
             <div className="attachment-thumbnail attachment-thumbnail-file" title={fileName}>
-                <DocumentIcon className="attachment-thumbnail-file-icon"/>
+                {canDownload ? (
+                    <a
+                        className="attachment-thumbnail-download"
+                        href={downloadUrl}
+                        download={fileName || 'attachment'}
+                        aria-label={`Download ${fileName || 'file'}`}
+                    >
+                        <DocumentIcon className="attachment-thumbnail-file-icon"/>
+                        <span className="attachment-thumbnail-download-badge" aria-hidden="true">
+                            <ArrowDownTrayIcon/>
+                        </span>
+                    </a>
+                ) : (
+                    <DocumentIcon className="attachment-thumbnail-file-icon"/>
+                )}
 
                 {status === UPLOADING && (
                     <div className="attachment-thumbnail-overlay" role="status" aria-label={`Uploading ${fileName || 'file'}`}>

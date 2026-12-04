@@ -30,6 +30,7 @@ function MessageAttachment({attachment, onExpand}) {
             status={loading ? 'uploading' : 'ready'}
             notice={attachmentNotice(attachment)}
             onExpand={objectUrl && onExpand ? () => onExpand({...attachment, objectUrl}) : undefined}
+            downloadUrl={objectUrl || undefined}
         />
     );
 }
