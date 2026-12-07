@@ -403,6 +403,44 @@ describe('ChatMessage', () => {
 
             expect(container.querySelector('.message-model-name').textContent).toBe('auto-model');
         });
+
+        it('shows the display name modelLabel gives for the routed model', () => {
+            const labels = {small: 'qwen 3.5', large: 'qwen 4', 'large-think': 'qwen 4 (thinking)'};
+            const modelLabel = (id) => labels[id] ?? id;
+
+            const {container: routedSmall} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
+                text: 'the answer',
+                responseMetadata: {routedModel: 'small', model: 'auto'},
+            })}/>);
+            expect(routedSmall.querySelector('.message-model-name').textContent).toBe('qwen 3.5');
+
+            const {container: routedThinking} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
+                text: 'the answer',
+                responseMetadata: {routedModel: 'large-think', model: 'auto'},
+            })}/>);
+            expect(routedThinking.querySelector('.message-model-name').textContent).toBe('qwen 4 (thinking)');
+        });
+
+        it('falls back to the raw id when modelLabel has no display name for it', () => {
+            const {container} = render(<ChatMessage modelLabel={() => undefined} message={buildMessage({
+                text: 'the answer',
+                responseMetadata: {routedModel: 'qwen3.5:9b'},
+            })}/>);
+
+            expect(container.querySelector('.message-model-name').textContent).toBe('qwen3.5:9b');
+        });
+
+        it('does not label user messages with a model', () => {
+            const modelLabel = vi.fn((id) => `label for ${id}`);
+            const {container} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
+                type: 'USER',
+                text: 'hi',
+                model: 'large',
+            })}/>);
+
+            expect(container.querySelector('.message-model-name')).toBeNull();
+            expect(modelLabel).not.toHaveBeenCalled();
+        });
     });
 
     describe('slash command badge', () => {

@@ -49,6 +49,12 @@ describe('AttachmentTray', () => {
         expect(container.querySelectorAll('.attachment-thumbnail')).toHaveLength(2);
     });
 
+    it('offers no download in the composer tray, before the message is sent', () => {
+        renderTray([trayEntry()]);
+
+        expect(screen.queryByLabelText('Download screenshot.png')).toBeNull();
+    });
+
     it('exposes the remove button by an aria-label naming the file', () => {
         const onRemoveEntry = vi.fn();
         renderTray([trayEntry()], {onRemoveEntry});

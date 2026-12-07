@@ -156,6 +156,62 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         });
     }, [setChatHistory]);
 
+    /*
+     * A video arrives more than once: when it is started (on the turn that asked for it) and again
+     * when it ends, by which time other turns may follow. A known video is updated wherever it is;
+     * a new one is added to the last assistant turn.
+     */
+    const upsertGeneratedVideos = useCallback((generatedVideos) => {
+        if (!Array.isArray(generatedVideos) || generatedVideos.length === 0) {
+            return;
+        }
+
+        setChatHistory((previousHistory) => {
+            const byId = new Map(generatedVideos.map((generatedVideo) => [generatedVideo.videoId, generatedVideo]));
+            let changed = false;
+
+            const updatedHistory = previousHistory.map((message) => {
+                if (!Array.isArray(message.generatedVideos) || message.generatedVideos.length === 0) {
+                    return message;
+                }
+
+                let messageChanged = false;
+                const videos = message.generatedVideos.map((existingVideo) => {
+                    const update = byId.get(existingVideo.videoId);
+
+                    if (!update) {
+                        return existingVideo;
+                    }
+
+                    byId.delete(existingVideo.videoId);
+                    messageChanged = true;
+
+                    return {...existingVideo, ...update};
+                });
+
+                if (!messageChanged) {
+                    return message;
+                }
+
+                changed = true;
+
+                return {...message, generatedVideos: videos};
+            });
+
+            const lastIndex = updatedHistory.length - 1;
+
+            if (byId.size > 0 && lastIndex >= 0 && updatedHistory[lastIndex].type === AI) {
+                const lastMessage = updatedHistory[lastIndex];
+                const existingVideos = Array.isArray(lastMessage.generatedVideos) ? lastMessage.generatedVideos : [];
+
+                updatedHistory[lastIndex] = {...lastMessage, generatedVideos: [...existingVideos, ...byId.values()]};
+                changed = true;
+            }
+
+            return changed ? updatedHistory : previousHistory;
+        });
+    }, [setChatHistory]);
+
     /* In memory only: history never stores it, so a reloaded chat cannot replay a cue. */
     const mergeMetadataIntoLastAIMessage = useCallback((metadata) => {
         if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) {
@@ -364,6 +420,7 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         finalizeLastAIMessage,
         updateSeededNotificationText,
         attachGeneratedImagesToLastAIMessage,
+        upsertGeneratedVideos,
         mergeMetadataIntoLastAIMessage,
         stopStreamingLastAIMessage,
         appendSystemMessage,

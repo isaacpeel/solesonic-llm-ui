@@ -148,7 +148,19 @@ describe('MessageAttachments', () => {
         expect(screen.queryByLabelText('Download notes.pdf')).toBeNull();
     });
 
-    it('offers no download link on an image attachment', () => {
+    it('lets an image attachment be downloaded under its own file name', () => {
+        render(<MessageAttachments attachments={[{id: 'a1', fileName: 'one.png', contentType: 'image/png'}]}/>);
+
+        const link = screen.getByLabelText('Download one.png');
+
+        expect(link.getAttribute('href')).toBe('blob:resolved-1');
+        expect(link.getAttribute('download')).toBe('one.png');
+        expect(screen.getByAltText('one.png')).toBeTruthy();
+    });
+
+    it('offers no download link until the image has resolved', () => {
+        useAttachmentUrl.mockReturnValue({objectUrl: null, loading: true, error: null});
+
         render(<MessageAttachments attachments={[{id: 'a1', fileName: 'one.png'}]}/>);
 
         expect(screen.queryByLabelText('Download one.png')).toBeNull();

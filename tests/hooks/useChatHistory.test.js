@@ -146,6 +146,7 @@ describe('useChatHistory', () => {
                     attachments: [],
                     commands: [],
                     generatedImages: [],
+                    generatedVideos: [],
                     _key: 'msg-1'
                 },
             ]);
@@ -317,6 +318,7 @@ describe('useChatHistory', () => {
                 attachments: [],
                 commands: [],
                 generatedImages: [],
+                generatedVideos: [],
                 _key: 'msg-1'
             },
             {
@@ -328,6 +330,7 @@ describe('useChatHistory', () => {
                 attachments: [],
                 commands: [],
                 generatedImages: [],
+                generatedVideos: [],
                 _key: 'msg-2',
                 notifications: ['Jira workflow started'],
             },
@@ -609,6 +612,7 @@ describe('mergeFetchedChatHistoryWithLocalNotifications', () => {
                 attachments: [],
                 commands: [],
                 generatedImages: [],
+                generatedVideos: [],
                 _key: 'msg-1'
             },
         ]);

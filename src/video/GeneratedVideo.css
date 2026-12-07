@@ -1,0 +1,103 @@
+.generated-video {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 640px;
+    width: 100%;
+}
+
+/* 16:9 up front, so the clip drops in without pushing the page down. */
+.generated-video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+}
+
+.generated-video-player {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: #000;
+    object-fit: contain;
+}
+
+.generated-video-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px;
+    text-align: center;
+}
+
+.generated-video-status-title {
+    font-weight: 600;
+}
+
+.generated-video-status-detail {
+    font-size: 0.85em;
+    opacity: 0.8;
+}
+
+.generated-video-status--error {
+    color: var(--error-color, #ffb4b4);
+}
+
+.generated-video-spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--primary-color, #8ab4f8);
+    border-radius: 50%;
+    animation: generated-video-spin 1s linear infinite;
+}
+
+@keyframes generated-video-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .generated-video-spinner {
+        animation: none;
+    }
+}
+
+.generated-video-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.85em;
+}
+
+.generated-video-action {
+    color: inherit;
+}
+
+.generated-video-meta {
+    opacity: 0.7;
+}
+
+/* The prompt as the video service rewrote it, folded away by default. */
+.generated-video-prompt {
+    font-size: 0.85em;
+}
+
+.generated-video-prompt summary {
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.generated-video-prompt-text {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    opacity: 0.85;
+}

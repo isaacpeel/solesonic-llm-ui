@@ -7,6 +7,7 @@ import {ExclamationTriangleIcon} from "@heroicons/react/20/solid";
 import {buildStreamingMarkdownDisplay} from "../../util/streamingMarkdown.js";
 import {renderLatexArrows} from "../../util/latexArrows.js";
 import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
+import MessageGeneratedVideos from "./MessageGeneratedVideos.jsx";
 import MessageFooter from "./MessageFooter.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
 import "./ChatMessage.css";
@@ -78,7 +79,12 @@ function ChatCard({message, children, footer, onExpandImage}) {
 
     const generatedImageList = Array.isArray(message.generatedImages) ? message.generatedImages : [];
     const generatedImageFooter = isAIMessage && generatedImageList.length > 0 ? (
-        <MessageGeneratedImages images={generatedImageList} onExpand={onExpandImage}/>
+        <MessageGeneratedImages images={generatedImageList} onExpand={onExpandImage} messageId={message.messageId}/>
+    ) : null;
+
+    const generatedVideoList = Array.isArray(message.generatedVideos) ? message.generatedVideos : [];
+    const generatedVideoFooter = isAIMessage && generatedVideoList.length > 0 ? (
+        <MessageGeneratedVideos videos={generatedVideoList}/>
     ) : null;
 
     const containerType = isElicitation ? SYSTEM : message.type;
@@ -134,6 +140,7 @@ function ChatCard({message, children, footer, onExpandImage}) {
                     </div>
                 )}
                 {generatedImageFooter}
+                {generatedVideoFooter}
                 {footer}
             </div>
         </div>
