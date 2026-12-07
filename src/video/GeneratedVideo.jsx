@@ -1,0 +1,170 @@
+import {useEffect, useRef, useState} from 'react';
+import log from 'loglevel';
+import useVideoStatus from '../hooks/useVideoStatus.js';
+import {
+    VIDEO_COMPLETED,
+    VIDEO_FAILED,
+    estimatedMinutes,
+    fetchVideoBlob,
+    isVideoPending,
+    videoErrorMessage,
+} from '../service/VideoGenerationService.js';
+import './GeneratedVideo.css';
+
+function downloadFileName(prompt, videoId) {
+    const promptSlug = (prompt || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40);
+    const idSuffix = (videoId || '').slice(0, 8);
+
+    return promptSlug ? `${promptSlug}-${idSuffix}.mp4` : `generated-video-${idSuffix}.mp4`;
+}
+
+function elapsedText(createdIso) {
+    const created = createdIso ? Date.parse(createdIso) : NaN;
+
+    if (!Number.isFinite(created)) {
+        return null;
+    }
+
+    const minutes = Math.max(0, Math.floor((Date.now() - created) / 60000));
+
+    return minutes < 1 ? 'started just now' : `started ${minutes} min ago`;
+}
+
+/**
+ * One video: a pending card while it renders (with how long it should take), the reason when it
+ * failed, and a player once it is ready. The clip is fetched with the user's credentials as a blob
+ * only when it scrolls into view, the same lazy load generated images use.
+ */
+function GeneratedVideo({video}) {
+    const current = useVideoStatus(video);
+    const [isVisible, setIsVisible] = useState(typeof IntersectionObserver === 'undefined');
+    const [objectUrl, setObjectUrl] = useState(/** @type {string | null} */ (null));
+    const [loadError, setLoadError] = useState(false);
+    const [, setTick] = useState(0);
+    const frameRef = useRef(null);
+
+    const pending = isVideoPending(current);
+    const completed = current?.status === VIDEO_COMPLETED;
+    const failed = current?.status === VIDEO_FAILED;
+
+    useEffect(() => {
+        if (isVisible || !frameRef.current) {
+            return undefined;
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                setIsVisible(true);
+            }
+        }, {rootMargin: '200px'});
+
+        observer.observe(frameRef.current);
+
+        return () => observer.disconnect();
+    }, [isVisible]);
+
+    /* Refresh "started N min ago" while it renders. */
+    useEffect(() => {
+        if (!pending) {
+            return undefined;
+        }
+
+        const interval = setInterval(() => setTick((tick) => tick + 1), 30000);
+
+        return () => clearInterval(interval);
+    }, [pending]);
+
+    useEffect(() => {
+        if (!completed || !isVisible || !current?.videoId) {
+            return undefined;
+        }
+
+        const controller = new AbortController();
+        let createdUrl = null;
+
+        fetchVideoBlob(current.videoId, controller.signal)
+            .then((blob) => {
+                createdUrl = URL.createObjectURL(blob);
+                setObjectUrl(createdUrl);
+            })
+            .catch((caughtError) => {
+                if (caughtError?.name === 'AbortError') {
+                    return;
+                }
+
+                log.error('[GeneratedVideo] Failed to load video', current.videoId, caughtError);
+                setLoadError(true);
+            });
+
+        return () => {
+            controller.abort();
+
+            if (createdUrl) {
+                URL.revokeObjectURL(createdUrl);
+            }
+        };
+    }, [completed, isVisible, current?.videoId]);
+
+    if (!current?.videoId) {
+        return null;
+    }
+
+    const lengthText = Number.isFinite(current.seconds) ? `${current.seconds} s video` : 'Video';
+
+    return (
+        <div className="generated-video" data-status={current.status}>
+            <div className="generated-video-frame" ref={frameRef}>
+                {pending && (
+                    <div className="generated-video-status" role="status">
+                        <span className="generated-video-spinner" aria-hidden="true"/>
+                        <span className="generated-video-status-title">Generating {lengthText.toLowerCase()}…</span>
+                        <span className="generated-video-status-detail">
+                            Usually about {estimatedMinutes(current.seconds)} min
+                            {current.progress > 0 && current.progress < 100 ? ` · ${current.progress}%` : ''}
+                            {elapsedText(current.created) ? ` · ${elapsedText(current.created)}` : ''}
+                        </span>
+                    </div>
+                )}
+                {failed && (
+                    <div className="generated-video-status generated-video-status--error" role="alert">
+                        {videoErrorMessage(current.errorCode)}
+                    </div>
+                )}
+                {completed && objectUrl && (
+                    <video className="generated-video-player" src={objectUrl} controls playsInline preload="metadata"
+                           aria-label={current.prompt || 'Generated video'}/>
+                )}
+                {completed && !objectUrl && !loadError && (
+                    <div className="generated-video-status" role="status">
+                        <span className="generated-video-spinner" aria-label="Loading video"/>
+                    </div>
+                )}
+                {completed && loadError && (
+                    <div className="generated-video-status generated-video-status--error" role="alert">
+                        This video is no longer available.
+                    </div>
+                )}
+            </div>
+            {completed && objectUrl && (
+                <div className="generated-video-actions">
+                    <a className="generated-video-action" href={objectUrl} download={downloadFileName(current.prompt, current.videoId)}>
+                        Download
+                    </a>
+                    <span className="generated-video-meta">{lengthText}{current.size ? ` · ${current.size}` : ''}</span>
+                </div>
+            )}
+            {completed && current.revisedPrompt && current.revisedPrompt !== current.prompt && (
+                <details className="generated-video-prompt">
+                    <summary>Prompt used</summary>
+                    <p className="generated-video-prompt-text">{current.revisedPrompt}</p>
+                </details>
+            )}
+        </div>
+    );
+}
+
+export default GeneratedVideo;

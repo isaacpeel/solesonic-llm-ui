@@ -44,42 +44,8 @@
     opacity: 0.55;
 }
 
-.attachment-thumbnail-download {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    color: inherit;
-    cursor: pointer;
-}
-
-.attachment-thumbnail-download:hover .attachment-thumbnail-file-icon {
+.attachment-download--fill:hover .attachment-thumbnail-file-icon {
     opacity: 0.8;
-}
-
-.attachment-thumbnail-download:focus-visible {
-    outline: 2px solid var(--text-color);
-    outline-offset: -2px;
-}
-
-.attachment-thumbnail-download-badge {
-    position: absolute;
-    right: 2px;
-    bottom: 2px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background-color: rgba(0, 0, 0, 0.6);
-}
-
-.attachment-thumbnail-download-badge svg {
-    width: 12px;
-    height: 12px;
-    color: #ffffff;
 }
 
 .attachment-thumbnail--unavailable {

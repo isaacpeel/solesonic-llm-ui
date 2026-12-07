@@ -21,9 +21,11 @@ function toArray(value) {
     return Array.isArray(value) ? value : [];
 }
 
-function ChatMessage({message, senderLabel, assistantLabel, onExpandImage, onAnalyzeError, analyzeBusy = false}) {
+function ChatMessage({message, senderLabel, assistantLabel, modelLabel, onExpandImage, onAnalyzeError, analyzeBusy = false}) {
     const isElicitation = !!message.elicitationResponse;
     const isAIMessage = message.type === AI;
+    const modelName = isAIMessage ? modelNameOf(message) : null;
+    const modelDisplayName = modelName && modelLabel ? modelLabel(modelName) || modelName : modelName;
     const isStreaming = !!message.isStreaming;
     const notificationLog = toArray(message.notifications);
 
@@ -94,7 +96,7 @@ function ChatMessage({message, senderLabel, assistantLabel, onExpandImage, onAna
     const header = isElicitation || (message.type !== USER && !isAIMessage) ? null : (
         <MessageHeader
             name={message.type === USER ? senderLabel || 'You' : assistantLabel || ASSISTANT_NAME}
-            model={isAIMessage ? modelNameOf(message) : null}
+            model={modelDisplayName}
             timestamp={isStreaming ? null : message.timestamp}
         />
     );

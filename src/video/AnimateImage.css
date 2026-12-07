@@ -1,0 +1,66 @@
+.animate-image {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 640px;
+}
+
+.animate-image-toggle,
+.animate-image-submit,
+.animate-image-cancel {
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border-color);
+    background-color: var(--secondary-color);
+    color: inherit;
+    cursor: pointer;
+}
+
+.animate-image-submit:disabled,
+.animate-image-cancel:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.animate-image-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.animate-image-label {
+    font-size: 0.85em;
+    opacity: 0.8;
+}
+
+.animate-image-prompt {
+    width: 100%;
+    resize: vertical;
+    padding: 6px 8px;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border-color);
+    background-color: var(--secondary-color);
+    color: inherit;
+    font: inherit;
+}
+
+.animate-image-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.animate-image-seconds {
+    width: 5em;
+    padding: 4px 6px;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border-color);
+    background-color: var(--secondary-color);
+    color: inherit;
+}
+
+.animate-image-error {
+    color: var(--error-color, #ffb4b4);
+    font-size: 0.9em;
+}

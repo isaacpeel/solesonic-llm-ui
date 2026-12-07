@@ -72,3 +72,36 @@ describe('MessageComposer', () => {
         expect(container.querySelector('.dots-loader')).not.toBeNull();
     });
 });
+
+describe('MessageComposer focus', () => {
+    const originalMatchMedia = window.matchMedia;
+
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
+    });
+
+    function mockMobile(matches) {
+        window.matchMedia = vi.fn().mockImplementation((query) => ({
+            matches,
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+        }));
+    }
+
+    it('focuses the input when it mounts on a desktop', () => {
+        mockMobile(false);
+        const {container} = renderComposer();
+
+        expect(document.activeElement).toBe(container.querySelector('.chat-text-input'));
+    });
+
+    it('does not focus the input on a phone, so the keyboard stays closed until the user taps it', () => {
+        mockMobile(true);
+        const {container} = renderComposer();
+
+        expect(document.activeElement).not.toBe(container.querySelector('.chat-text-input'));
+    });
+});

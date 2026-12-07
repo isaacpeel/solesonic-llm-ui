@@ -1,0 +1,47 @@
+.attachment-download {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    display: flex;
+    color: inherit;
+    cursor: pointer;
+}
+
+.attachment-download--fill {
+    position: static;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.attachment-download:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: -2px;
+}
+
+.attachment-download-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.attachment-download--fill .attachment-download-badge {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+}
+
+.attachment-download:hover .attachment-download-badge {
+    background-color: rgba(0, 0, 0, 0.8);
+}
+
+.attachment-download-badge svg {
+    width: 12px;
+    height: 12px;
+    color: #ffffff;
+}

@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef} from 'react';
 import {useSharedData} from '../context/useSharedData.jsx';
 import chatService from '../service/ChatService.js';
 import {normalizeGeneratedImage} from '../service/ImageGenerationService.js';
+import {normalizeGeneratedVideo} from '../service/VideoGenerationService.js';
 import {
     appendProgressNotificationText,
     formatProgressNotificationText
@@ -226,6 +227,9 @@ function formatChatMessages(chatId, response) {
              */
             generatedImages: Array.isArray(message.generatedImages)
                 ? message.generatedImages.map((generatedImage) => normalizeGeneratedImage(generatedImage))
+                : [],
+            generatedVideos: Array.isArray(message.generatedVideos)
+                ? message.generatedVideos.map((generatedVideo) => normalizeGeneratedVideo(generatedVideo))
                 : [],
             _key: message.id ?? `${chatId || 'new'}-${index}`,
         };

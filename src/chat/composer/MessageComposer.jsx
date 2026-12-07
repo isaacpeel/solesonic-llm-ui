@@ -39,10 +39,14 @@ function MessageComposer({
             inputRef.current.style.height = `${inputRef.current.scrollHeight}px`;
         }
 
-        if (inputRef.current && !focusSuppressed) {
+        /*
+         * Not on a phone: focusing the input there opens the on-screen keyboard, so a composer that
+         * remounts (after a tool's confirmation prompt, for example) would pop it up uninvited.
+         */
+        if (inputRef.current && !focusSuppressed && !isMobile) {
             inputRef.current.focus();
         }
-    }, [inputRef, inputValue, focusSuppressed]);
+    }, [inputRef, inputValue, focusSuppressed, isMobile]);
 
     const submitMessage = () => {
         if (!canSubmit) {

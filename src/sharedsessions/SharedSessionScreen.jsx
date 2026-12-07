@@ -414,6 +414,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
                                 message={message}
                                 senderLabel={senderLabel}
                                 assistantLabel={conversation ? undefined : agent.label}
+                                modelLabel={chatModel.labelFor}
                                 onExpandImage={openLightbox}
                                 onAnalyzeError={logsAvailable && takesMessages ? analyzeError : undefined}
                                 analyzeBusy={!!activeRun || sending}

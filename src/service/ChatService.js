@@ -4,6 +4,7 @@ import authService from './AuthService.js';
 import config from "../properties/ApplicationProperties";
 import {getProgressNotificationText} from './ProgressNotificationService.js';
 import {normalizeGeneratedImage} from './ImageGenerationService.js';
+import {normalizeGeneratedVideo} from './VideoGenerationService.js';
 import {SYSTEM as SYSTEM_MESSAGE_TYPE} from '../chat/message/ChatMessage.jsx';
 import {isAnalyzableCode} from '../util/analyzeRequest.js';
 import {TOOL_ACTIVITY_EVENT} from '../chat/activity/toolActivity.js';
@@ -22,6 +23,7 @@ export const CUSTOM = "CUSTOM";
 export const CUSTOM_PROGRESS = "progress";
 export const CUSTOM_ATTACHMENT = "attachment";
 export const CUSTOM_IMAGE = "image";
+export const CUSTOM_VIDEO = "video";
 export const CUSTOM_FAILURE = "failure";
 export const CUSTOM_CANCEL = "cancel";
 export const CUSTOM_TOOL = TOOL_ACTIVITY_EVENT;
@@ -115,6 +117,20 @@ export function extractGeneratedImages(payload) {
     return candidates
         .map((candidate) => normalizeGeneratedImage(candidate))
         .filter((generatedImage) => !!generatedImage.imageId);
+}
+
+/**
+ * Pulls video references off a stream payload: a `video` frame carrying one (sent when a video is
+ * started and again when it ends), or a `generatedVideos` array on the finished turn.
+ */
+export function extractGeneratedVideos(payload) {
+    const candidates = Array.isArray(payload?.generatedVideos)
+        ? payload.generatedVideos
+        : payload?.videoId ? [payload] : [];
+
+    return candidates
+        .map((candidate) => normalizeGeneratedVideo(candidate))
+        .filter((generatedVideo) => !!generatedVideo.videoId);
 }
 
 /*
@@ -338,6 +354,7 @@ function handleRunFinished(runFinishedData, {
     stopStreamingLastAIMessage,
     appendSystemMessage,
     attachGeneratedImages,
+    attachGeneratedVideos,
     setActiveElicitation,
     setElicitationSubmitting,
 }) {
@@ -349,6 +366,12 @@ function handleRunFinished(runFinishedData, {
 
         if (finishedImages.length > 0) {
             attachGeneratedImages?.(finishedImages);
+        }
+
+        const finishedVideos = extractGeneratedVideos(result?.message ?? result);
+
+        if (finishedVideos.length > 0) {
+            attachGeneratedVideos?.(finishedVideos);
         }
 
         /*
@@ -377,7 +400,7 @@ function handleRunError(runErrorData, {appendErrorMessage, stopStreamingLastAIMe
     setElicitationSubmitting(false);
 }
 
-function handleCustomEvent(customEventData, {appendNotificationMessage, attachGeneratedImages, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
+function handleCustomEvent(customEventData, {appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
     const customValue = customEventData?.value;
 
     switch (customEventData?.name) {
@@ -395,6 +418,15 @@ function handleCustomEvent(customEventData, {appendNotificationMessage, attachGe
 
             if (streamedImages.length > 0) {
                 attachGeneratedImages?.(streamedImages);
+            }
+
+            break;
+        }
+        case CUSTOM_VIDEO: {
+            const streamedVideos = extractGeneratedVideos(customValue);
+
+            if (streamedVideos.length > 0) {
+                attachGeneratedVideos?.(streamedVideos);
             }
 
             break;

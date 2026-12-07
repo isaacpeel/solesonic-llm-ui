@@ -1,5 +1,4 @@
 import {
-    ArrowDownTrayIcon,
     ArrowPathIcon,
     DocumentIcon,
     ExclamationTriangleIcon,
@@ -7,6 +6,7 @@ import {
     XMarkIcon,
 } from '@heroicons/react/20/solid';
 import {isImageAttachment} from '../../util/imageValidation.js';
+import AttachmentDownload from './AttachmentDownload.jsx';
 import './AttachmentThumbnail.css';
 
 const UPLOADING = 'uploading';
@@ -55,30 +55,15 @@ function AttachmentThumbnail({
         );
     }
 
-    /*
-     * Non-image attachments have nothing to preview and cannot be opened in the lightbox. Given a
-     * downloadUrl (a sent message, whose bytes are already resolved), the tile saves the file instead.
-     */
-    if (!isImage) {
-        const canDownload = !!downloadUrl && status !== UPLOADING && status !== FAILED;
+    const canDownload = !!downloadUrl && status !== UPLOADING && status !== FAILED;
+    const downloadHref = canDownload ? downloadUrl : undefined;
 
+    if (!isImage) {
         return (
             <div className="attachment-thumbnail attachment-thumbnail-file" title={fileName}>
-                {canDownload ? (
-                    <a
-                        className="attachment-thumbnail-download"
-                        href={downloadUrl}
-                        download={fileName || 'attachment'}
-                        aria-label={`Download ${fileName || 'file'}`}
-                    >
-                        <DocumentIcon className="attachment-thumbnail-file-icon"/>
-                        <span className="attachment-thumbnail-download-badge" aria-hidden="true">
-                            <ArrowDownTrayIcon/>
-                        </span>
-                    </a>
-                ) : (
+                <AttachmentDownload url={downloadHref} fileName={fileName}>
                     <DocumentIcon className="attachment-thumbnail-file-icon"/>
-                )}
+                </AttachmentDownload>
 
                 {status === UPLOADING && (
                     <div className="attachment-thumbnail-overlay" role="status" aria-label={`Uploading ${fileName || 'file'}`}>
@@ -146,6 +131,8 @@ function AttachmentThumbnail({
             )}
 
             <AttachmentNotice notice={notice} status={status}/>
+
+            <AttachmentDownload url={downloadHref} fileName={fileName}/>
 
             {onRemove && (
                 <button
