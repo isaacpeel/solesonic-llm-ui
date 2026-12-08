@@ -25,7 +25,7 @@ export async function readApiErrorBody(response) {
     }
 }
 
-async function request(method, uri, { body, headers = {}, noOp = false, responseType = 'json', signal } = {}) {
+async function request(method, uri, { body, headers = {}, noOp = false, responseType = 'json', signal, cache } = {}) {
     const token = await authService.getAccessToken();
 
     const requestHeaders = { ...headers };
@@ -43,6 +43,7 @@ async function request(method, uri, { body, headers = {}, noOp = false, response
         headers: requestHeaders,
         body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
         signal,
+        ...(cache ? { cache } : {}),
     };
 
     let response = await fetch(uri, init);

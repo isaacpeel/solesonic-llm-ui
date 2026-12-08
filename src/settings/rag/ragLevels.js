@@ -1,4 +1,5 @@
 import { ROLES } from '../../authorizer/roles.js';
+import {levelsForSection, SETTINGS_SECTIONS} from '../settingsSections.js';
 
 export const RAG_LEVELS = [
     {
@@ -37,17 +38,12 @@ export const RAG_LEVELS = [
 ];
 
 export const DEFAULT_RAG_LEVEL = 'chat';
+export const DEFAULT_ADMIN_RAG_LEVEL = 'global';
 
 export const findRagLevel = (level) => {
     return RAG_LEVELS.find((ragLevel) => ragLevel.level === level) ?? null;
 };
 
-export const visibleRagLevels = (hasRole) => {
-    return RAG_LEVELS.filter((ragLevel) => {
-        if (!ragLevel.requiresRole) {
-            return true;
-        }
-
-        return hasRole(ragLevel.requiresRole);
-    });
+export const visibleRagLevels = (hasRole, section = SETTINGS_SECTIONS.USER) => {
+    return levelsForSection(RAG_LEVELS, section, (ragLevel) => ragLevel.requiresRole, hasRole);
 };

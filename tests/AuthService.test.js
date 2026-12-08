@@ -190,13 +190,14 @@ describe('isBlocked', () => {
     });
 
     it('returns true and keeps AUTH_FAILURES_KEY while blockedUntil is in the future', () => {
-        localStorage.setItem('authBlockedUntil', (Date.now() + 60_000).toString());
-        localStorage.setItem('authFailuresKey', JSON.stringify([Date.now()]));
+        const failureTime = Date.now();
+        localStorage.setItem('authBlockedUntil', (failureTime + 60_000).toString());
+        localStorage.setItem('authFailuresKey', JSON.stringify([failureTime]));
 
         const result = authService.isBlocked();
 
         expect(result).toBe(true);
-        expect(localStorage.getItem('authFailuresKey')).toBe(JSON.stringify([Date.now()]));
+        expect(localStorage.getItem('authFailuresKey')).toBe(JSON.stringify([failureTime]));
     });
 
     it('clears block state and failure count when the block has expired', () => {

@@ -1,10 +1,14 @@
 import {describe, it, expect, vi, beforeEach} from 'vitest';
-import {render, screen, waitFor} from '@testing-library/react';
+import {render, screen, waitFor, fireEvent} from '@testing-library/react';
 
 vi.mock('../../src/service/VideoGenerationService.js', async (importOriginal) => {
     const actual = await importOriginal();
     return {...actual, fetchVideoBlob: vi.fn(), getVideoMetadata: vi.fn()};
 });
+
+vi.mock('../../src/hooks/useSignedInUserId.js', () => ({
+    default: () => 'user-1',
+}));
 
 import GeneratedVideo from '../../src/video/GeneratedVideo.jsx';
 import {fetchVideoBlob} from '../../src/service/VideoGenerationService.js';
@@ -42,27 +46,64 @@ describe('GeneratedVideo', () => {
         expect(screen.getByRole('link', {name: 'Download'}).getAttribute('download')).toBe('a-fox-v1.mp4');
     });
 
-    it('offers the rewritten prompt, folded away, once the clip is ready', async () => {
+    it('lays out its footer like a generated image: download and details', async () => {
         fetchVideoBlob.mockResolvedValue(new Blob(['mp4'], {type: 'video/mp4'}));
 
-        const {container} = render(<GeneratedVideo video={{videoId: 'v1', status: 'completed', prompt: 'A fox',
-            revisedPrompt: 'A red fox trots through snow at dusk. Wind hisses.'}}/>);
+        const {container} = render(<GeneratedVideo video={{videoId: 'v1', status: 'completed', seconds: 5, size: '1280x720', prompt: 'A fox'}}/>);
 
         await waitFor(() => expect(container.querySelector('video')).not.toBeNull());
-        const details = container.querySelector('details.generated-video-prompt');
-        expect(details).not.toBeNull();
-        expect(details.open).toBe(false);
-        expect(screen.getByText('Prompt used')).toBeTruthy();
-        expect(details.textContent).toContain('A red fox trots through snow');
+
+        const actionLabels = Array.from(container.querySelectorAll('.media-actions .media-action'))
+            .map((action) => action.textContent.replace(/\s+/g, ' ').trim());
+
+        expect(actionLabels).toEqual(['Download', 'Details▾']);
+        expect(screen.queryByText(/5 s video/)).toBeNull();
     });
 
-    it('shows no rewritten prompt when there is none or it is unchanged', async () => {
+    it('offers share between download and details to its owner', async () => {
+        fetchVideoBlob.mockResolvedValue(new Blob(['mp4'], {type: 'video/mp4'}));
+
+        const {container} = render(<GeneratedVideo video={{videoId: 'v1', userId: 'user-1', status: 'completed', prompt: 'A fox'}}/>);
+
+        await waitFor(() => expect(container.querySelector('video')).not.toBeNull());
+
+        const actionLabels = Array.from(container.querySelectorAll('.media-actions .media-action'))
+            .map((action) => action.textContent.replace(/\s+/g, ' ').trim());
+
+        expect(actionLabels).toEqual(['Download', 'Share', 'Details▾']);
+    });
+
+    it('keeps the prompt, length and size under details, folded away until asked for', async () => {
+        fetchVideoBlob.mockResolvedValue(new Blob(['mp4'], {type: 'video/mp4'}));
+
+        const {container} = render(<GeneratedVideo video={{videoId: 'v1', status: 'completed', seconds: 5, size: '1280x720',
+            prompt: 'A fox', revisedPrompt: 'A red fox trots through snow at dusk. Wind hisses.'}}/>);
+
+        await waitFor(() => expect(container.querySelector('video')).not.toBeNull());
+        expect(container.querySelector('.media-details')).toBeNull();
+
+        const detailsButton = screen.getByRole('button', {name: /Details/});
+        expect(detailsButton.getAttribute('aria-expanded')).toBe('false');
+
+        fireEvent.click(detailsButton);
+
+        const metadata = container.querySelector('.media-details');
+        expect(detailsButton.getAttribute('aria-expanded')).toBe('true');
+        expect(metadata.textContent).toContain('A fox');
+        expect(metadata.textContent).toContain('A red fox trots through snow');
+        expect(metadata.textContent).toContain('5 s');
+        expect(metadata.textContent).toContain('1280x720');
+    });
+
+    it('shows no revised prompt when it is unchanged', async () => {
         fetchVideoBlob.mockResolvedValue(new Blob(['mp4'], {type: 'video/mp4'}));
 
         const {container} = render(<GeneratedVideo video={{videoId: 'v1', status: 'completed', prompt: 'A fox', revisedPrompt: 'A fox'}}/>);
 
         await waitFor(() => expect(container.querySelector('video')).not.toBeNull());
-        expect(container.querySelector('details')).toBeNull();
+        fireEvent.click(screen.getByRole('button', {name: /Details/}));
+
+        expect(screen.queryByText('Revised')).toBeNull();
     });
 
     it('says so when a finished clip cannot be loaded', async () => {

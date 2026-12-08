@@ -1,7 +1,11 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {ArrowsPointingOutIcon} from '@heroicons/react/20/solid';
+import PropTypes from 'prop-types';
+import {ArrowsPointingOutIcon, FilmIcon, ShareIcon} from '@heroicons/react/20/solid';
 import useGeneratedImageUrl from '../hooks/useGeneratedImageUrl.js';
-import MessageCopyButton from '../chat/message/MessageCopyButton.jsx';
+import {MediaAction, MediaActions, MediaDetails, MediaDetailsToggle} from '../media/MediaActions.jsx';
+import useSignedInUserId from '../hooks/useSignedInUserId.js';
+import ShareMediaDialog from '../mediashare/ShareMediaDialog.jsx';
+import {MEDIA_SHARE_KINDS} from '../service/MediaShareService.js';
 import './GeneratedImage.css';
 
 /*
@@ -31,9 +35,11 @@ function buildDownloadFileName(prompt, imageId) {
  * `onExpand` is optional: the "Full size" action only appears when a caller can host the
  * lightbox it hands the loaded bytes to.
  */
-function GeneratedImage({image, onExpand}) {
+function GeneratedImage({image, onExpand, onAnimate}) {
     const [isVisible, setIsVisible] = useState(typeof IntersectionObserver === 'undefined');
     const [isMetadataOpen, setIsMetadataOpen] = useState(false);
+    const [isShareOpen, setIsShareOpen] = useState(false);
+    const signedInUserId = useSignedInUserId();
     const frameRef = useRef(null);
 
     const {objectUrl, loading, error} = useGeneratedImageUrl(image?.imageId, {deferred: !isVisible});
@@ -75,14 +81,16 @@ function GeneratedImage({image, onExpand}) {
         return null;
     }
 
-    if (!image?.imageId) {
-        return null;
-    }
-
     const altText = image.prompt || 'Generated image';
-    const hasMetadata = Boolean(image.prompt)
-        || (image.seed !== null && image.seed !== undefined)
-        || (image.elapsedSeconds !== null && image.elapsedSeconds !== undefined);
+    const canShare = Boolean(image.userId) && image.userId === signedInUserId && !error;
+    const present = (value) => value !== null && value !== undefined;
+    const detailsId = `generated-image-metadata-${image.imageId}`;
+    const detailRows = [
+        image.prompt && {label: 'Prompt', copyText: image.prompt},
+        image.width && image.height && {label: 'Size', value: `${image.width}×${image.height}`},
+        present(image.steps) && {label: 'Steps', value: image.steps},
+        present(image.elapsedSeconds) && {label: 'Elapsed', value: `${image.elapsedSeconds}s`},
+    ].filter(Boolean);
 
     return (
         <div className="generated-image">
@@ -111,76 +119,47 @@ function GeneratedImage({image, onExpand}) {
                 )}
             </div>
 
-            <div className="generated-image-actions">
+            <MediaActions>
                 {onExpand && (
-                    <button
-                        type="button"
-                        className="generated-image-action"
-                        onClick={handleExpand}
-                        disabled={!objectUrl}
-                    >
-                        <ArrowsPointingOutIcon aria-hidden="true"/>
-                        Full size
-                    </button>
+                    <MediaAction icon={ArrowsPointingOutIcon} label="Full size" onClick={handleExpand} disabled={!objectUrl}/>
                 )}
-
-                {hasMetadata && (
-                    <button
-                        type="button"
-                        className="generated-image-action"
-                        onClick={() => setIsMetadataOpen((previousValue) => !previousValue)}
-                        aria-expanded={isMetadataOpen}
-                        aria-controls={`generated-image-metadata-${image.imageId}`}
-                    >
-                        Details
-                        <span
-                            className={`generated-image-chevron ${isMetadataOpen ? 'generated-image-chevron--expanded' : ''}`}
-                            aria-hidden="true"
-                        >
-                            ▾
-                        </span>
-                    </button>
+                {canShare && <MediaAction icon={ShareIcon} label="Share" onClick={() => setIsShareOpen(true)}/>}
+                {onAnimate && !error && <MediaAction icon={FilmIcon} label="Animate" onClick={onAnimate}/>}
+                {detailRows.length > 0 && (
+                    <MediaDetailsToggle
+                        open={isMetadataOpen}
+                        onToggle={() => setIsMetadataOpen((previousValue) => !previousValue)}
+                        controls={detailsId}
+                    />
                 )}
-            </div>
+            </MediaActions>
 
-            {/*
-              * Seed and elapsed time are a support/provenance artifact, not something most
-              * users want inline — the seed is what lets someone name "this specific image".
-              */}
-            {hasMetadata && isMetadataOpen && (
-                <dl className="generated-image-metadata" id={`generated-image-metadata-${image.imageId}`}>
-                    {image.prompt && (
-                        <div className="generated-image-metadata-row">
-                            <dt className="generated-image-metadata-prompt-label">
-                                Prompt<MessageCopyButton text={image.prompt}/>
-                            </dt>
-                        </div>
-                    )}
+            {detailRows.length > 0 && isMetadataOpen && <MediaDetails id={detailsId} rows={detailRows}/>}
 
-                    {image.width && image.height && (
-                        <div className="generated-image-metadata-row">
-                            <dt>Size</dt>
-                            <dd>{image.width}×{image.height}</dd>
-                        </div>
-                    )}
-
-                    {image.steps !== null && image.steps !== undefined && (
-                        <div className="generated-image-metadata-row">
-                            <dt>Steps</dt>
-                            <dd>{image.steps}</dd>
-                        </div>
-                    )}
-
-                    {image.elapsedSeconds !== null && image.elapsedSeconds !== undefined && (
-                        <div className="generated-image-metadata-row">
-                            <dt>Elapsed</dt>
-                            <dd>{image.elapsedSeconds}s</dd>
-                        </div>
-                    )}
-                </dl>
+            {isShareOpen && (
+                <ShareMediaDialog
+                    kind={MEDIA_SHARE_KINDS.IMAGE}
+                    mediaId={image.imageId}
+                    onClose={() => setIsShareOpen(false)}
+                />
             )}
         </div>
     );
 }
+
+GeneratedImage.propTypes = {
+    image: PropTypes.shape({
+        imageId: PropTypes.string,
+        userId: PropTypes.string,
+        prompt: PropTypes.string,
+        seed: PropTypes.number,
+        width: PropTypes.number,
+        height: PropTypes.number,
+        steps: PropTypes.number,
+        elapsedSeconds: PropTypes.number,
+    }),
+    onExpand: PropTypes.func,
+    onAnimate: PropTypes.func,
+};
 
 export default GeneratedImage;

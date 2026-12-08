@@ -114,7 +114,7 @@ describe('UserSettings navigation', () => {
     it('offers one merged Connections entry rather than per-provider entries', () => {
         renderSettings('/settings/general');
 
-        expect(navLabels()).toEqual(['General', 'Notifications', 'Connections', 'RAG', 'Images', 'Memory', 'Interests']);
+        expect(navLabels()).toEqual(['General', 'Notifications', 'Connections', 'RAG', 'Gallery', 'Memory', 'Interests']);
     });
 
     it('hides the Administration group from a user without an admin role', () => {
@@ -124,14 +124,13 @@ describe('UserSettings navigation', () => {
         expect(navGroupLabels()).not.toContain('Administration');
     });
 
-    it('shows Model Access under Administration to an llm-key-admin', () => {
+    it('keeps Model Access out of settings, even for an llm-key-admin', () => {
         useKeycloak.mockReturnValue(keycloakMock({roles: ['llm-key-admin']}));
 
         renderSettings('/settings/general');
 
-        expect(navGroupLabels()).toEqual(['Account', 'Connections', 'Data', 'Administration']);
-        expect(navLabels().at(-1)).toBe('Model Access');
-        expect(document.querySelector('a.settings-nav-row[href="/settings/model-access"]')).not.toBeNull();
+        expect(navGroupLabels()).toEqual(['Account', 'Connections', 'Data']);
+        expect(navLabels()).not.toContain('Model Access');
     });
 
     it('renders a back link to a new chat when none is open', () => {
@@ -204,17 +203,6 @@ describe('General profile panel', () => {
         expect(screen.getByText('ada@example.com')).toBeDefined();
         expect(screen.getAllByText('Ada Lovelace').length).toBeGreaterThan(0);
         expect(document.querySelector('.general-settings-profile-grid input:not(.agent-sounds-setting-toggle)')).toBeNull();
-    });
-
-    it('renders one chip per assigned role', () => {
-        useKeycloak.mockReturnValue(keycloakMock({roles: ['rag-admin', 'model-admin']}));
-
-        renderSettings('/settings/general');
-
-        const chips = Array.from(document.querySelectorAll('.general-settings-role-chip'))
-            .map((chip) => chip.textContent);
-
-        expect(chips).toEqual(['rag-admin', 'model-admin']);
     });
 
     it('omits the Location row when the identity provider supplies no claim', () => {

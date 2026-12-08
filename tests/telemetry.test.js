@@ -39,8 +39,22 @@ describe('telemetry', () => {
 
     it('initialises the client once configured and survives a failing client', () => {
         const client = {init: vi.fn()};
-        expect(initTelemetry(env, client)).toBe(true);
+        const clockSync = vi.fn();
+        expect(initTelemetry(env, client, clockSync)).toBe(true);
         expect(client.init).toHaveBeenCalledOnce();
-        expect(initTelemetry(env, {init: () => { throw new Error('blocked'); }})).toBe(false);
+        expect(clockSync).toHaveBeenCalledWith(client);
+        expect(initTelemetry(env, {init: () => { throw new Error('blocked'); }}, clockSync)).toBe(false);
+        expect(clockSync).toHaveBeenCalledOnce();
+    });
+
+    it('keeps telemetry on when the clock sync cannot start', () => {
+        expect(initTelemetry(env, {init: vi.fn()}, () => { throw new Error('no fetch'); })).toBe(true);
+    });
+
+    it('sends no span and no traceparent for the clock probe', () => {
+        const ignored = telemetryConfig(env).ignoreUrls;
+        expect(ignored.some((pattern) => pattern.test('/__clock'))).toBe(true);
+        expect(ignored.some((pattern) => pattern.test('https://izzy-bot.example/__clock'))).toBe(true);
+        expect(ignored.some((pattern) => pattern.test('https://api.izzy-bot.example/izzybot/chats'))).toBe(false);
     });
 });

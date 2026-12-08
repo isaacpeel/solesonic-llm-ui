@@ -6,18 +6,22 @@ import UserSettings from "./settings/UserSettings.jsx";
 import GeneralUserSettings from "./settings/GeneralUserSettings.jsx";
 import ConnectionsSettings from "./settings/connections/ConnectionsSettings.jsx";
 import RagManagement from "./settings/rag/RagManagement.jsx";
-import {DEFAULT_RAG_LEVEL} from "./settings/rag/ragLevels.js";
-import GeneratedImageManagement from "./settings/images/GeneratedImageManagement.jsx";
-import {DEFAULT_IMAGE_LEVEL} from "./settings/images/imageLevels.js";
+import {DEFAULT_ADMIN_RAG_LEVEL, DEFAULT_RAG_LEVEL} from "./settings/rag/ragLevels.js";
+import MediaGallery from "./settings/gallery/MediaGallery.jsx";
+import {DEFAULT_ADMIN_GALLERY_LEVEL, DEFAULT_GALLERY_LEVEL} from "./settings/gallery/galleryLevels.js";
 import MemoryManagement from "./settings/memory/MemoryManagement.jsx";
-import {DEFAULT_MEMORY_LEVEL} from "./settings/memory/memoryLevels.js";
+import {DEFAULT_ADMIN_MEMORY_LEVEL, DEFAULT_MEMORY_LEVEL} from "./settings/memory/memoryLevels.js";
 import NotificationSettings from "./settings/notifications/NotificationSettings.jsx";
 import InterestOfferScreen from "./interests/InterestOfferScreen.jsx";
 import SharedSessionsScreen from "./sharedsessions/SharedSessionsScreen.jsx";
 import SharedSessionScreen from "./sharedsessions/SharedSessionScreen.jsx";
 import SharedSessionInviteScreen from "./sharedsessions/SharedSessionInviteScreen.jsx";
+import SharedMediaScreen from "./mediashare/SharedMediaScreen.jsx";
 import InterestSettings from "./settings/interests/InterestSettings.jsx";
 import ModelAccessSettings from "./settings/modelaccess/ModelAccessSettings.jsx";
+import AdminSettings from "./admin/AdminSettings.jsx";
+import AdminIndex from "./admin/AdminIndex.jsx";
+import {SETTINGS_SECTIONS} from "./settings/settingsSections.js";
 import GoogleAuthCallback from "./settings/connections/GoogleAuthCallback.jsx";
 import AtlassianAuthCallback from "./settings/connections/AtlassianAuthCallback.jsx";
 import Header from "./common/Header.jsx";
@@ -53,6 +57,7 @@ export const routes = [
             {path: "shared-sessions", element: <SharedSessionsScreen/>},
             {path: "shared-sessions/invites/:inviteId", element: <SharedSessionInviteScreen/>},
             {path: "shared-sessions/:sessionId", element: <SharedSessionScreen/>},
+            {path: "shared/media/:shareId", element: <SharedMediaScreen/>},
             {
                 path: "settings",
                 element: <UserSettings/>,
@@ -63,12 +68,25 @@ export const routes = [
                     {path: "connections", element: <ConnectionsSettings/>},
                     {path: "rag", element: <Navigate to={DEFAULT_RAG_LEVEL} replace/>},
                     {path: "rag/:level", element: <RagManagement/>},
-                    {path: "images", element: <Navigate to={DEFAULT_IMAGE_LEVEL} replace/>},
-                    {path: "images/:level", element: <GeneratedImageManagement/>},
+                    {path: "gallery", element: <Navigate to={DEFAULT_GALLERY_LEVEL} replace/>},
+                    {path: "gallery/:level", element: <MediaGallery/>},
                     {path: "memory", element: <Navigate to={DEFAULT_MEMORY_LEVEL} replace/>},
                     {path: "memory/:level", element: <MemoryManagement/>},
                     {path: "interests", element: <InterestSettings/>},
+                ]
+            },
+            {
+                path: "admin",
+                element: <AdminSettings/>,
+                children: [
+                    {index: true, element: <AdminIndex/>},
                     {path: "model-access", element: <ModelAccessSettings/>},
+                    {path: "rag", element: <Navigate to={DEFAULT_ADMIN_RAG_LEVEL} replace/>},
+                    {path: "rag/:level", element: <RagManagement section={SETTINGS_SECTIONS.ADMIN}/>},
+                    {path: "gallery", element: <Navigate to={DEFAULT_ADMIN_GALLERY_LEVEL} replace/>},
+                    {path: "gallery/:level", element: <MediaGallery section={SETTINGS_SECTIONS.ADMIN}/>},
+                    {path: "memory", element: <Navigate to={DEFAULT_ADMIN_MEMORY_LEVEL} replace/>},
+                    {path: "memory/:level", element: <MemoryManagement section={SETTINGS_SECTIONS.ADMIN}/>},
                 ]
             },
             {path: "google/auth/callback", element: <GoogleAuthCallback/>},

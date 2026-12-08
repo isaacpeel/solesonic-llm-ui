@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import PropTypes from 'prop-types';
 import GeneratedVideo from './GeneratedVideo.jsx';
 import {startErrorMessage, startVideo} from '../service/VideoGenerationService.js';
 import './AnimateImage.css';
@@ -6,20 +7,14 @@ import './AnimateImage.css';
 const DEFAULT_SECONDS = 5;
 const MAX_SECONDS = 120;
 
-/**
- * "Animate" under a generated image: describe the motion, pick a length, and the image becomes the
- * video's first frame. Started under the image's message, so the video is also there after a reload;
- * until then it is shown right here.
- */
-function AnimateImage({image, messageId}) {
-    const [isOpen, setIsOpen] = useState(false);
+function AnimateImage({image, messageId, isOpen, onClose}) {
     const [prompt, setPrompt] = useState('');
     const [seconds, setSeconds] = useState(DEFAULT_SECONDS);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(/** @type {string | null} */ (null));
     const [videos, setVideos] = useState(/** @type {Array<object>} */ ([]));
 
-    if (!image?.imageId) {
+    if (!image?.imageId || (!isOpen && !error && videos.length === 0)) {
         return null;
     }
 
@@ -39,7 +34,7 @@ function AnimateImage({image, messageId}) {
             const video = await startVideo({prompt: prompt.trim(), seconds, referenceImageId: image.imageId, chatMessageId: messageId});
 
             setVideos((previous) => [...previous, video]);
-            setIsOpen(false);
+            onClose();
             setPrompt('');
         } catch (caughtError) {
             setError(startErrorMessage(caughtError));
@@ -50,11 +45,6 @@ function AnimateImage({image, messageId}) {
 
     return (
         <div className="animate-image">
-            {!isOpen && (
-                <button type="button" className="animate-image-toggle" onClick={() => setIsOpen(true)}>
-                    Animate
-                </button>
-            )}
             {isOpen && (
                 <form className="animate-image-form" onSubmit={handleSubmit}>
                     <label className="animate-image-label" htmlFor={`animate-prompt-${image.imageId}`}>
@@ -82,7 +72,7 @@ function AnimateImage({image, messageId}) {
                         <button type="submit" className="animate-image-submit" disabled={!prompt.trim() || !validSeconds || submitting}>
                             {submitting ? 'Starting…' : 'Start'}
                         </button>
-                        <button type="button" className="animate-image-cancel" onClick={() => setIsOpen(false)} disabled={submitting}>
+                        <button type="button" className="animate-image-cancel" onClick={onClose} disabled={submitting}>
                             Cancel
                         </button>
                     </div>
@@ -95,5 +85,12 @@ function AnimateImage({image, messageId}) {
         </div>
     );
 }
+
+AnimateImage.propTypes = {
+    image: PropTypes.shape({imageId: PropTypes.string}),
+    messageId: PropTypes.string.isRequired,
+    isOpen: PropTypes.bool.isRequired,
+    onClose: PropTypes.func.isRequired,
+};
 
 export default AnimateImage;

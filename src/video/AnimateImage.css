@@ -2,10 +2,9 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-width: 640px;
+    max-width: 512px;
 }
 
-.animate-image-toggle,
 .animate-image-submit,
 .animate-image-cancel {
     align-self: flex-start;

@@ -1,4 +1,5 @@
 import HyperDX from '@hyperdx/browser';
+import {CLOCK_URL, startClockSync} from './clockSync.js';
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -26,6 +27,7 @@ export function telemetryConfig(env) {
         apiKey: PLACEHOLDER_API_KEY,
         service: 'llm-ui',
         tracePropagationTargets: apiOrigin ? [new RegExp(`^${escapeRegExp(apiOrigin)}(?:[/?#]|$)`)] : [],
+        ignoreUrls: [new RegExp(`^${escapeRegExp(CLOCK_URL)}(?:[?#]|$)`), new RegExp(`//[^/]+${escapeRegExp(CLOCK_URL)}(?:[?#]|$)`)],
         consoleCapture: true,
         advancedNetworkCapture: false,
         maskAllInputs: true,
@@ -35,15 +37,20 @@ export function telemetryConfig(env) {
     };
 }
 
-export function initTelemetry(env = import.meta.env, client = HyperDX) {
+export function initTelemetry(env = import.meta.env, client = HyperDX, clockSync = startClockSync) {
     const config = telemetryConfig(env);
     if (!config) {
         return false;
     }
     try {
         client.init(config);
-        return true;
     } catch {
         return false;
     }
+    try {
+        clockSync(client);
+    } catch {
+        return true;
+    }
+    return true;
 }

@@ -152,10 +152,10 @@ describe('MemoryStatus', () => {
         const secondHrefs = Array.from(secondRow.querySelectorAll('a')).map((anchor) => anchor.getAttribute('href'));
 
         expect(firstHrefs).toEqual([
-            '/settings/memory/all?userId=user-9',
-            '/settings/memory/reflections?userId=user-9&status=FAILED',
+            '/admin/memory/all?userId=user-9',
+            '/admin/memory/reflections?userId=user-9&status=FAILED',
         ]);
-        expect(secondHrefs).toEqual(['/settings/memory/all?userId=user-3']);
+        expect(secondHrefs).toEqual(['/admin/memory/all?userId=user-3']);
     });
 
     it('names each user by username, falling back to a short id', async () => {

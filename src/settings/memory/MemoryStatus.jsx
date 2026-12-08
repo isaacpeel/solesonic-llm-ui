@@ -273,7 +273,7 @@ const MemoryStatus = () => {
                                         <tr key={user.userId} className="memory-status-user-row">
                                             <td>
                                                 <Link
-                                                    to={`/settings/memory/all?userId=${encodeURIComponent(user.userId)}`}
+                                                    to={`/admin/memory/all?userId=${encodeURIComponent(user.userId)}`}
                                                     title={user.userId}
                                                 >
                                                     {userLabel(user.username, user.userId)}
@@ -289,7 +289,7 @@ const MemoryStatus = () => {
                                                 {user.failedChats > 0 ? (
                                                     <Link
                                                         className="memory-status-failed-link"
-                                                        to={`/settings/memory/reflections?userId=${encodeURIComponent(user.userId)}&status=${REFLECTION_STATUSES.FAILED}`}
+                                                        to={`/admin/memory/reflections?userId=${encodeURIComponent(user.userId)}&status=${REFLECTION_STATUSES.FAILED}`}
                                                     >
                                                         {user.failedChats}
                                                     </Link>
