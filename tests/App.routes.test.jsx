@@ -27,7 +27,7 @@ vi.mock('../src/settings/UserSettings.jsx', async () => {
 });
 vi.mock('../src/settings/GeneralUserSettings.jsx', () => ({default: () => <div data-testid="general-settings"/>}));
 vi.mock('../src/providers/KeycloakProvider.jsx', () => ({
-    useKeycloak: vi.fn(() => ({hasRole: () => false, keycloak: {tokenParsed: {sub: 'user-1'}}})),
+    useKeycloak: vi.fn(() => ({hasRole: () => false, hasGroup: () => false, keycloak: {tokenParsed: {sub: 'user-1'}}})),
 }));
 vi.mock('../src/service/LlmKeyService.js', async (importOriginal) => ({
     ...(await importOriginal()),
@@ -35,7 +35,7 @@ vi.mock('../src/service/LlmKeyService.js', async (importOriginal) => ({
 }));
 vi.mock('../src/settings/connections/ConnectionsSettings.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/settings/rag/RagManagement.jsx', () => ({default: () => <div/>}));
-vi.mock('../src/settings/images/GeneratedImageManagement.jsx', () => ({default: () => <div/>}));
+vi.mock('../src/settings/gallery/MediaGallery.jsx', () => ({default: () => <div/>}));
 vi.mock('../src/settings/memory/MemoryManagement.jsx', () => ({default: () => <div data-testid="memory-management"/>}));
 vi.mock('../src/settings/notifications/NotificationSettings.jsx', () => ({default: () => <div data-testid="notification-settings"/>}));
 vi.mock('../src/interests/InterestOfferScreen.jsx', () => ({default: () => <div data-testid="interest-offer-screen"/>}));
@@ -154,14 +154,16 @@ describe('App routes', () => {
         expect(chatPageMountCount).toBe(0);
     });
 
-    it('declares the model access route under settings', () => {
+    it('declares the model access route under admin, not settings', () => {
         const settingsRoute = routes[0].children.find((route) => route.path === 'settings');
+        const adminRoute = routes[0].children.find((route) => route.path === 'admin');
 
-        expect(settingsRoute.children.some((route) => route.path === 'model-access')).toBe(true);
+        expect(settingsRoute.children.some((route) => route.path === 'model-access')).toBe(false);
+        expect(adminRoute.children.some((route) => route.path === 'model-access')).toBe(true);
     });
 
-    it('redirects a non-admin away from model access to general settings', async () => {
-        const router = createMemoryRouter(routes, {initialEntries: ['/settings/model-access']});
+    it('keeps a non-admin out of the admin section', async () => {
+        const router = createMemoryRouter(routes, {initialEntries: ['/admin/model-access']});
 
         const {findByTestId} = render(<RouterProvider router={router}/>);
 

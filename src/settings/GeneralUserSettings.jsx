@@ -102,8 +102,6 @@ const GeneralUserSettings = () => {
         {label: 'Location', value: user?.location}
     ].filter((profileRow) => profileRow.value);
 
-    const roles = user?.roles ?? [];
-
     const [addressId, setAddressId] = useState(null);
     const [addressForm, setAddressForm] = useState(emptyAddressForm);
     const [savedAddressForm, setSavedAddressForm] = useState(emptyAddressForm);
@@ -221,19 +219,6 @@ const GeneralUserSettings = () => {
                         <div className="general-settings-profile-value">{profileRow.value}</div>
                     </div>
                 ))}
-
-                <div className="general-settings-profile-row">
-                    <div className="general-settings-profile-label">Roles</div>
-                    <div className="general-settings-profile-value general-settings-role-chips">
-                        {roles.length > 0 ? (
-                            roles.map((role) => (
-                                <span className="general-settings-role-chip" key={role}>{role}</span>
-                            ))
-                        ) : (
-                            <span className="general-settings-no-roles">No roles assigned</span>
-                        )}
-                    </div>
-                </div>
 
                 <AgentSoundsSetting/>
             </div>

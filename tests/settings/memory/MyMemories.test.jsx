@@ -39,6 +39,7 @@ class FakeIntersectionObserver {
 vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
 
 const scrollToSentinel = async () => {
+    await waitFor(() => expect(liveObservers.size).toBeGreaterThan(0));
     await act(async () => {
         liveObservers.forEach((observer) => observer.callback([{isIntersecting: true}]));
     });
@@ -334,10 +335,9 @@ describe('MyMemories editing', () => {
         fireEvent.change(screen.getByLabelText('Memory content'), {target: {value: 'Lives in Boulder'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-        await waitFor(() => expect(rowFor('Lives in Boulder')).not.toBeNull());
+        await waitFor(() => expect(within(rowFor('Lives in Boulder')).getByText('Added by you')).toBeDefined());
 
         expect(memoryService.updateMemory).toHaveBeenCalledWith('memory-1', {content: 'Lives in Boulder'}, undefined);
-        expect(within(rowFor('Lives in Boulder')).getByText('Added by you')).toBeDefined();
         expect(screen.queryByText('Lives in Denver')).toBeNull();
     });
 

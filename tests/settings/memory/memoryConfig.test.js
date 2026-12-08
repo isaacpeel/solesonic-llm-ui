@@ -56,9 +56,19 @@ describe('memoryLevels', () => {
         expect(levels.map((level) => level.level)).toEqual(['mine']);
     });
 
-    it('shows an izzy-bot-admin all four levels', () => {
+    it('shows an izzy-bot-admin only their own level in settings', () => {
         const levels = visibleMemoryLevels((groupName) => groupName === IZZY_BOT_ADMIN);
 
-        expect(levels.map((level) => level.level)).toEqual(['mine', 'all', 'reflections', 'status']);
+        expect(levels.map((level) => level.level)).toEqual(['mine']);
+    });
+
+    it('shows an izzy-bot-admin the three admin levels in the admin section', () => {
+        const levels = visibleMemoryLevels((groupName) => groupName === IZZY_BOT_ADMIN, 'admin');
+
+        expect(levels.map((level) => level.level)).toEqual(['all', 'reflections', 'status']);
+    });
+
+    it('shows a non-admin no admin levels', () => {
+        expect(visibleMemoryLevels(() => false, 'admin')).toEqual([]);
     });
 });

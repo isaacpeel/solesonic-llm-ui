@@ -89,10 +89,24 @@ describe('GeneratedImage', () => {
         expect(screen.queryByText('Details')).toBeNull();
     });
 
+    it('offers animate in the footer actions when it can animate', () => {
+        const onAnimate = vi.fn();
+        const {container} = render(<GeneratedImage image={COMPLETED_IMAGE} onExpand={vi.fn()} onAnimate={onAnimate}/>);
+
+        const actionLabels = Array.from(container.querySelectorAll('.media-action'))
+            .map((actionButton) => actionButton.textContent.replace(/\s+/g, ' ').trim());
+
+        expect(actionLabels).toEqual(['Full size', 'Animate', 'Details▾']);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Animate'}));
+
+        expect(onAnimate).toHaveBeenCalled();
+    });
+
     it('leaves full size and details as the only footer actions', () => {
         const {container} = render(<GeneratedImage image={COMPLETED_IMAGE} onExpand={vi.fn()}/>);
 
-        const actionLabels = Array.from(container.querySelectorAll('.generated-image-action'))
+        const actionLabels = Array.from(container.querySelectorAll('.media-action'))
             .map((actionButton) => actionButton.textContent.replace(/\s+/g, ' ').trim());
 
         expect(actionLabels).toEqual(['Full size', 'Details▾']);

@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Navigate, NavLink, useParams} from "react-router";
 import {FiTrash2, FiRefreshCw, FiCheckCircle, FiAlertCircle, FiUser, FiGlobe, FiPlus, FiLoader} from "react-icons/fi";
@@ -8,7 +9,8 @@ import documentService from "../../service/DocumentService.js";
 import userPreferencesService from "../../service/UserPreferencesService.js";
 import {useKeycloak} from "../../providers/KeycloakProvider.jsx";
 import {useSharedData} from "../../context/useSharedData.jsx";
-import {DEFAULT_RAG_LEVEL, findRagLevel, visibleRagLevels} from "./ragLevels.js";
+import {DEFAULT_ADMIN_RAG_LEVEL, DEFAULT_RAG_LEVEL, findRagLevel, visibleRagLevels} from "./ragLevels.js";
+import {sectionPath, SETTINGS_SECTIONS} from "../settingsSections.js";
 import {ROLES} from "../../authorizer/roles.js";
 import "./RagManagement.css";
 
@@ -56,8 +58,20 @@ const STATUS_CLASS = {
     REPLACED: "rag-file-processing-replaced",
 };
 
-const RagManagement = () => {
+const SECTION_COPY = {
+    [SETTINGS_SECTIONS.USER]: {
+        defaultLevel: DEFAULT_RAG_LEVEL,
+        subtitle: "Documents used to ground retrieval-augmented responses, scoped by level."
+    },
+    [SETTINGS_SECTIONS.ADMIN]: {
+        defaultLevel: DEFAULT_ADMIN_RAG_LEVEL,
+        subtitle: "The shared knowledge base every user in the workspace can draw from."
+    }
+};
+
+const RagManagement = ({section = SETTINGS_SECTIONS.USER}) => {
     const {level} = useParams();
+    const sectionCopy = SECTION_COPY[section];
     const {hasRole} = useKeycloak();
     const {chatId} = useSharedData();
 
@@ -78,7 +92,7 @@ const RagManagement = () => {
     const userPreferencesRef = useRef(null);
 
     const ragLevel = findRagLevel(level);
-    const availableLevels = visibleRagLevels(hasRole);
+    const availableLevels = visibleRagLevels(hasRole, section);
     const levelAllowed = Boolean(ragLevel) && availableLevels.some((candidate) => candidate.level === ragLevel.level);
 
     const scope = ragLevel?.scope;
@@ -231,7 +245,11 @@ const RagManagement = () => {
     }, [hasMoreDocuments, loadNextPage]);
 
     if (!levelAllowed) {
-        return <Navigate to={`/settings/rag/${DEFAULT_RAG_LEVEL}`} replace/>;
+        if (availableLevels.length === 0) {
+            return null;
+        }
+
+        return <Navigate to={sectionPath(section, `rag/${sectionCopy.defaultLevel}`)} replace/>;
     }
 
     const uploadFile = async (selectedFile) => {
@@ -369,21 +387,22 @@ const RagManagement = () => {
             </div>
 
             <p className="settings-content-subtitle">
-                Documents used to ground retrieval-augmented responses, scoped by level.
+                {sectionCopy.subtitle}
             </p>
 
-            <div className="rag-tab-bar">
-                {availableLevels.map((candidate) => (
-                    <NavLink
-                        key={candidate.level}
-                        to={`/settings/rag/${candidate.level}`}
-                        className={({isActive}) => `rag-tab ${isActive ? "active" : ""}`}
-                    >
-                        {candidate.label}
-                        {candidate.requiresRole && <span className="settings-admin-badge">Admin</span>}
-                    </NavLink>
-                ))}
-            </div>
+            {availableLevels.length > 1 && (
+                <div className="rag-tab-bar">
+                    {availableLevels.map((candidate) => (
+                        <NavLink
+                            key={candidate.level}
+                            to={sectionPath(section, `rag/${candidate.level}`)}
+                            className={({isActive}) => `rag-tab ${isActive ? "active" : ""}`}
+                        >
+                            {candidate.label}
+                        </NavLink>
+                    ))}
+                </div>
+            )}
 
             <form onSubmit={handleThresholdSubmit} className="rag-threshold-form">
                 <div className="rag-field">
@@ -533,6 +552,10 @@ const RagManagement = () => {
             )}
         </div>
     );
+};
+
+RagManagement.propTypes = {
+    section: PropTypes.oneOf(Object.values(SETTINGS_SECTIONS))
 };
 
 export default RagManagement;

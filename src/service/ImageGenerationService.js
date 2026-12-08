@@ -88,6 +88,7 @@ function errorCodeForHttpStatus(responseStatus) {
 export function normalizeGeneratedImage(completePayload, promptFallback) {
     return {
         imageId: completePayload?.imageId ?? completePayload?.id ?? null,
+        userId: completePayload?.userId ?? null,
         imageUrl: completePayload?.imageUrl ?? null,
         prompt: completePayload?.prompt || promptFallback || '',
         seed: completePayload?.seed ?? null,

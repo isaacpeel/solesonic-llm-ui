@@ -63,27 +63,6 @@
     overflow-wrap: anywhere;
 }
 
-.general-settings-role-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.general-settings-role-chip {
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-color);
-    background-color: var(--secondary-color);
-    border: 1px solid var(--border-color);
-    border-radius: 999px;
-}
-
-.general-settings-no-roles {
-    font-size: 13px;
-    color: var(--settings-muted);
-}
-
 .general-settings-timezone-select {
     width: 100%;
     max-width: 320px;

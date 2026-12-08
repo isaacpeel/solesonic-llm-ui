@@ -1,14 +1,15 @@
 import {useEffect, useRef, useState} from 'react';
 import {useNavigate} from "react-router";
-import {UserCircleIcon, Cog6ToothIcon, ArrowLeftEndOnRectangleIcon, UserGroupIcon} from "@heroicons/react/24/solid";
+import {UserCircleIcon, Cog6ToothIcon, ArrowLeftEndOnRectangleIcon, UserGroupIcon, ShieldCheckIcon} from "@heroicons/react/24/solid";
 import {useKeycloak} from '../providers/KeycloakProvider.jsx';
 import authService from '../service/AuthService.js';
 import useSharedSessionsWaiting from '../sharedsessions/useSharedSessionsWaiting.js';
+import {hasAdminAccess} from '../admin/adminNavigation.js';
 import "./UserDialog.css";
 import "../sharedsessions/SharedSessions.css";
 
 const UserDialog = () => {
-    const {logout} = useKeycloak();
+    const {logout, hasRole, hasGroup} = useKeycloak();
     const [userName, setUserName] = useState(null);
     const [showUserDialog, setShowUserDialog] = useState(false);
     const userDialogRef = useRef(null);
@@ -65,6 +66,18 @@ const UserDialog = () => {
                             <Cog6ToothIcon className="icon"/>
                             Settings
                         </div>
+                        {hasAdminAccess(hasRole, hasGroup) && (
+                            <div
+                                className="dropdown-item"
+                                onClick={() => {
+                                    navigate("/admin");
+                                    setShowUserDialog(false);
+                                }}
+                            >
+                                <ShieldCheckIcon className="icon"/>
+                                Administration
+                            </div>
+                        )}
                         <div
                             className="dropdown-item shared-sessions-link"
                             onClick={() => {

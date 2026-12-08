@@ -33,6 +33,9 @@ export function videoErrorMessage(errorCode) {
 export function normalizeGeneratedVideo(payload) {
     return {
         videoId: payload?.videoId ?? payload?.id ?? null,
+        userId: payload?.userId ?? null,
+        username: payload?.username ?? null,
+        name: payload?.name ?? null,
         chatMessageId: payload?.chatMessageId ?? null,
         prompt: payload?.prompt || '',
         revisedPrompt: payload?.revisedPrompt || null,
@@ -42,6 +45,12 @@ export function normalizeGeneratedVideo(payload) {
         seconds: Number.isFinite(payload?.seconds) ? payload.seconds : null,
         size: payload?.size ?? null,
         fileSizeBytes: payload?.fileSizeBytes ?? null,
+        model: payload?.model ?? null,
+        referenceImageId: payload?.referenceImageId ?? null,
+        referenceAttachmentId: payload?.referenceAttachmentId ?? null,
+        contentType: payload?.contentType ?? null,
+        thumbnailUrl: payload?.thumbnailUrl ?? null,
+        thumbnailContentType: payload?.thumbnailContentType ?? null,
         created: payload?.created ?? null,
         completed: payload?.completed ?? null,
     };
@@ -88,13 +97,61 @@ export async function deleteVideo(videoId) {
     return apiClient.delete(`${config.videosUri}/${videoId}`);
 }
 
-export async function listVideos(page = 0, size = 20) {
-    const pageData = await apiClient.get(`${config.videosUri}?page=${page}&size=${size}`);
+const ADMIN_VIDEOS_URI = `${config.videosUri}/admin`;
 
+function normalizePage(pageData) {
     return {
         ...pageData,
         content: Array.isArray(pageData?.content) ? pageData.content.map(normalizeGeneratedVideo) : [],
     };
+}
+
+export async function listVideos(page = 0, size = 20) {
+    return normalizePage(await apiClient.get(`${config.videosUri}?page=${page}&size=${size}`));
+}
+
+export async function renameVideo(videoId, name) {
+    return normalizeGeneratedVideo(await apiClient.patch(`${config.videosUri}/${videoId}`, {name}));
+}
+
+/*
+ * Admin listing spans every user's videos. Omitting userId returns everyone's; supplying it
+ * narrows to one user, as the admin image listing does.
+ */
+export async function listAllVideos({userId} = {}, page = 0, size = 20) {
+    const queryParams = {page: String(page), size: String(size)};
+
+    if (userId) {
+        queryParams.userId = userId;
+    }
+
+    const queryString = new URLSearchParams(queryParams).toString();
+
+    return normalizePage(await apiClient.get(`${ADMIN_VIDEOS_URI}?${queryString}`));
+}
+
+/*
+ * Always revalidated: a thumbnail is fetched from the video service on first request, and an answer
+ * cached before that worked must not outlive it.
+ */
+export async function fetchVideoThumbnailBlob(videoId, signal) {
+    return apiClient.getBlob(`${config.videosUri}/${videoId}/thumbnail`, {signal, cache: 'no-cache'});
+}
+
+export async function fetchVideoThumbnailBlobAdmin(videoId, signal) {
+    return apiClient.getBlob(`${ADMIN_VIDEOS_URI}/${videoId}/thumbnail`, {signal, cache: 'no-cache'});
+}
+
+export async function fetchVideoBlobAdmin(videoId, signal) {
+    return apiClient.getBlob(`${ADMIN_VIDEOS_URI}/${videoId}/content`, {signal});
+}
+
+export async function renameVideoAdmin(videoId, name) {
+    return normalizeGeneratedVideo(await apiClient.patch(`${ADMIN_VIDEOS_URI}/${videoId}`, {name}));
+}
+
+export async function deleteVideoAdmin(videoId) {
+    return apiClient.delete(`${ADMIN_VIDEOS_URI}/${videoId}`);
 }
 
 /**

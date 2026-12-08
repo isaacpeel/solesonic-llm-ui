@@ -1,0 +1,105 @@
+.share-media-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2350;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.share-media-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 460px;
+    padding: 20px;
+    background-color: var(--primary-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.share-media-title {
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--text-color);
+}
+
+.share-media-error {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #e57373;
+}
+
+.share-media-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.share-media-actions button,
+.share-media-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    color: var(--text-color);
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.share-media-copy svg {
+    width: 16px;
+    height: 16px;
+}
+
+.share-media-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.share-media-confirm:not(:disabled) {
+    background-color: var(--primary-color);
+    border-color: var(--text-color);
+}
+
+.share-media-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.share-media-link-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.share-media-recipient {
+    max-width: 30%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-color);
+    font-size: 0.9rem;
+}
+
+.share-media-link {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    color: var(--text-color);
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font: inherit;
+    font-size: 0.85rem;
+}

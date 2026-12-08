@@ -2,7 +2,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-width: 640px;
+    max-width: 512px;
     width: 100%;
 }
 
@@ -69,35 +69,4 @@
     .generated-video-spinner {
         animation: none;
     }
-}
-
-.generated-video-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 0.85em;
-}
-
-.generated-video-action {
-    color: inherit;
-}
-
-.generated-video-meta {
-    opacity: 0.7;
-}
-
-/* The prompt as the video service rewrote it, folded away by default. */
-.generated-video-prompt {
-    font-size: 0.85em;
-}
-
-.generated-video-prompt summary {
-    cursor: pointer;
-    opacity: 0.8;
-}
-
-.generated-video-prompt-text {
-    margin: 6px 0 0;
-    white-space: pre-wrap;
-    opacity: 0.85;
 }

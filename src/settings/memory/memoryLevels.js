@@ -1,4 +1,5 @@
 import {GROUPS} from '../../authorizer/roles.js';
+import {levelsForSection, SETTINGS_SECTIONS} from '../settingsSections.js';
 
 export const MEMORY_LEVELS = [
     {
@@ -28,17 +29,12 @@ export const MEMORY_LEVELS = [
 ];
 
 export const DEFAULT_MEMORY_LEVEL = 'mine';
+export const DEFAULT_ADMIN_MEMORY_LEVEL = 'all';
 
 export const findMemoryLevel = (level) => {
     return MEMORY_LEVELS.find((memoryLevel) => memoryLevel.level === level) ?? null;
 };
 
-export const visibleMemoryLevels = (hasGroup) => {
-    return MEMORY_LEVELS.filter((memoryLevel) => {
-        if (!memoryLevel.requiresGroup) {
-            return true;
-        }
-
-        return hasGroup(memoryLevel.requiresGroup);
-    });
+export const visibleMemoryLevels = (hasGroup, section = SETTINGS_SECTIONS.USER) => {
+    return levelsForSection(MEMORY_LEVELS, section, (memoryLevel) => memoryLevel.requiresGroup, hasGroup);
 };

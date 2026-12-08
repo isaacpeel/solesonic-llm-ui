@@ -68,10 +68,15 @@ class FakeIntersectionObserver {
 
 vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
 
-const scrollToSentinel = async () => {
+const fireSentinel = async () => {
     await act(async () => {
         liveObservers.forEach((observer) => observer.callback([{isIntersecting: true}]));
     });
+};
+
+const scrollToSentinel = async () => {
+    await waitFor(() => expect(liveObservers.size).toBeGreaterThan(0));
+    await fireSentinel();
 };
 
 const pagedDocuments = (content, {number = 0, totalPages = 1} = {}) => ({
@@ -99,11 +104,12 @@ function asUser({roles = [], chatId = 'chat-1'} = {}) {
     useSharedData.mockReturnValue({chatId});
 }
 
-function renderRag(level) {
+function renderRag(level, {admin = level === 'global'} = {}) {
     return render(
-        <MemoryRouter initialEntries={[`/settings/rag/${level}`]}>
+        <MemoryRouter initialEntries={[admin ? `/admin/rag/${level}` : `/settings/rag/${level}`]}>
             <Routes>
                 <Route path="/settings/rag/:level" element={<RagManagement/>}/>
+                <Route path="/admin/rag/:level" element={<RagManagement section="admin"/>}/>
             </Routes>
         </MemoryRouter>
     );
@@ -136,23 +142,29 @@ describe('RagManagement level tabs', () => {
         await waitFor(() => expect(tabLabels()).toEqual(['Chat', 'User']));
     });
 
-    it('shows a Global tab to a rag-admin', async () => {
+    it('keeps the Global tab out of settings, even for a rag-admin', async () => {
         asUser({roles: [RAG_ADMIN]});
 
         renderRag('user');
 
-        await waitFor(() => expect(tabLabels().length).toBe(3));
-        expect(tabLabels()[2]).toContain('Global');
+        await waitFor(() => expect(tabLabels()).toEqual(['Chat', 'User']));
     });
 
-    it('redirects a non-admin away from the global level', async () => {
-        asUser({roles: []});
+    it('shows the admin section the global level alone, without tabs', async () => {
+        asUser({roles: [RAG_ADMIN]});
 
         renderRag('global');
 
-        await waitFor(() => {
-            expect(screen.getByText('Documents from chats')).toBeDefined();
-        });
+        await waitFor(() => expect(screen.getByText('Global documents')).toBeDefined());
+        expect(tabLabels()).toEqual([]);
+    });
+
+    it('renders nothing on the global level for a non-admin', async () => {
+        asUser({roles: []});
+
+        const {container} = renderRag('global');
+
+        await waitFor(() => expect(container.innerHTML).toBe(''));
     });
 
     it('redirects an unknown level to the default level', async () => {
@@ -369,7 +381,7 @@ describe('RagManagement infinite scrolling', () => {
 
         const callCountAfterLastPage = documentService.findIngestedDocuments.mock.calls.length;
 
-        await scrollToSentinel();
+        await fireSentinel();
 
         expect(documentService.findIngestedDocuments.mock.calls.length).toBe(callCountAfterLastPage);
     });

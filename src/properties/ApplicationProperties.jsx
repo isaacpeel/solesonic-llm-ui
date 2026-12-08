@@ -16,6 +16,7 @@ config.slashCommandsUri = `${config.apiBaseUri}/slash/commands`;
 config.attachmentsUri = `${config.apiBaseUri}/attachments`;
 config.imagesUri = `${config.apiBaseUri}/images`;
 config.videosUri = `${config.apiBaseUri}/videos`;
+config.mediaSharesUri = `${config.apiBaseUri}/media/shares`;
 config.soundsUri = `${config.apiBaseUri}/sounds`;
 config.memoriesUri = `${config.apiBaseUri}/memories`;
 config.addressesUri = `${config.apiBaseUri}/addresses`;

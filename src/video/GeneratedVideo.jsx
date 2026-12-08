@@ -1,6 +1,12 @@
 import {useEffect, useRef, useState} from 'react';
+import PropTypes from 'prop-types';
 import log from 'loglevel';
+import {ArrowDownTrayIcon, ShareIcon} from '@heroicons/react/20/solid';
+import {MediaAction, MediaActions, MediaDetails, MediaDetailsToggle} from '../media/MediaActions.jsx';
 import useVideoStatus from '../hooks/useVideoStatus.js';
+import useSignedInUserId from '../hooks/useSignedInUserId.js';
+import ShareMediaDialog from '../mediashare/ShareMediaDialog.jsx';
+import {MEDIA_SHARE_KINDS} from '../service/MediaShareService.js';
 import {
     VIDEO_COMPLETED,
     VIDEO_FAILED,
@@ -44,6 +50,9 @@ function GeneratedVideo({video}) {
     const [isVisible, setIsVisible] = useState(typeof IntersectionObserver === 'undefined');
     const [objectUrl, setObjectUrl] = useState(/** @type {string | null} */ (null));
     const [loadError, setLoadError] = useState(false);
+    const [isShareOpen, setIsShareOpen] = useState(false);
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+    const signedInUserId = useSignedInUserId();
     const [, setTick] = useState(0);
     const frameRef = useRef(null);
 
@@ -114,6 +123,14 @@ function GeneratedVideo({video}) {
     }
 
     const lengthText = Number.isFinite(current.seconds) ? `${current.seconds} s video` : 'Video';
+    const detailsId = `generated-video-details-${current.videoId}`;
+    const detailRows = [
+        current.prompt && {label: 'Prompt', value: current.prompt, copyText: current.prompt, prose: true},
+        current.revisedPrompt && current.revisedPrompt !== current.prompt
+            && {label: 'Revised', value: current.revisedPrompt, copyText: current.revisedPrompt, prose: true},
+        Number.isFinite(current.seconds) && {label: 'Length', value: `${current.seconds} s`},
+        current.size && {label: 'Size', value: current.size},
+    ].filter(Boolean);
 
     return (
         <div className="generated-video" data-status={current.status}>
@@ -150,21 +167,48 @@ function GeneratedVideo({video}) {
                 )}
             </div>
             {completed && objectUrl && (
-                <div className="generated-video-actions">
-                    <a className="generated-video-action" href={objectUrl} download={downloadFileName(current.prompt, current.videoId)}>
-                        Download
-                    </a>
-                    <span className="generated-video-meta">{lengthText}{current.size ? ` · ${current.size}` : ''}</span>
-                </div>
+                <MediaActions>
+                    <MediaAction
+                        icon={ArrowDownTrayIcon}
+                        label="Download"
+                        href={objectUrl}
+                        download={downloadFileName(current.prompt, current.videoId)}
+                    />
+                    {current.userId && current.userId === signedInUserId && (
+                        <MediaAction icon={ShareIcon} label="Share" onClick={() => setIsShareOpen(true)}/>
+                    )}
+                    {detailRows.length > 0 && (
+                        <MediaDetailsToggle
+                            open={isDetailsOpen}
+                            onToggle={() => setIsDetailsOpen((previousValue) => !previousValue)}
+                            controls={detailsId}
+                        />
+                    )}
+                </MediaActions>
             )}
-            {completed && current.revisedPrompt && current.revisedPrompt !== current.prompt && (
-                <details className="generated-video-prompt">
-                    <summary>Prompt used</summary>
-                    <p className="generated-video-prompt-text">{current.revisedPrompt}</p>
-                </details>
+            {completed && objectUrl && isDetailsOpen && detailRows.length > 0 && (
+                <MediaDetails id={detailsId} rows={detailRows}/>
+            )}
+            {isShareOpen && (
+                <ShareMediaDialog
+                    kind={MEDIA_SHARE_KINDS.VIDEO}
+                    mediaId={current.videoId}
+                    onClose={() => setIsShareOpen(false)}
+                />
             )}
         </div>
     );
 }
+
+GeneratedVideo.propTypes = {
+    video: PropTypes.shape({
+        videoId: PropTypes.string,
+        userId: PropTypes.string,
+        prompt: PropTypes.string,
+        revisedPrompt: PropTypes.string,
+        seconds: PropTypes.number,
+        size: PropTypes.string,
+    }).isRequired,
+};
 
 export default GeneratedVideo;
