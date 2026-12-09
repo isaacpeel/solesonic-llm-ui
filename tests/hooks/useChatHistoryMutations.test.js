@@ -103,3 +103,30 @@ describe('appendErrorMessage', () => {
         expect(history.every((message) => message.analyzable === false)).toBe(true);
     });
 });
+
+describe('finalizeLastAIMessage', () => {
+    it('adopts the persisted message id from the finished frame', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [
+            {type: USER, text: 'draw a lighthouse', _key: 'user-1'},
+            {type: AI, text: 'Here it is', _key: 'ai-1', isStreaming: true},
+        ];
+
+        mutations.finalizeLastAIMessage({message: {id: 'assistant-1', message: 'Here it is'}});
+        const nextHistory = applyLastUpdate(previousHistory);
+
+        expect(nextHistory[1].messageId).toBe('assistant-1');
+    });
+
+    it('keeps an existing message id when the finished frame has none', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [
+            {type: AI, text: 'Here it is', _key: 'ai-1', messageId: 'assistant-1', isStreaming: true},
+        ];
+
+        mutations.finalizeLastAIMessage({message: {message: 'Here it is'}});
+        const nextHistory = applyLastUpdate(previousHistory);
+
+        expect(nextHistory[0].messageId).toBe('assistant-1');
+    });
+});

@@ -85,6 +85,7 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
 
                 newHistory[lastIndex] = {
                     ...newHistory[lastIndex],
+                    messageId: response?.message?.id ?? newHistory[lastIndex].messageId,
                     text: finalText,
                     responseMetadata: response?.message?.responseMetadata ?? null,
                     responseMetadataCalls: response?.message?.responseMetadataCalls ?? null,

@@ -7,33 +7,33 @@ export const RAG_LEVELS = [
         scope: 'CHAT',
         label: 'Chat',
         requiresRole: null,
-        requiresChatId: true,
+        uploadRequiresChatId: true,
         preferenceKey: 'chatSimilarityThreshold',
         documentsHeading: 'Documents from chats',
         description: "How closely a document must match a question before it's pulled into this conversation's context. Only documents attached to this chat are searched.",
-        noChatMessage: 'No chat-level documents yet. Start a chat to attach some.'
+        noChatUploadMessage: 'Open a chat to attach documents to it.'
     },
     {
         level: 'user',
         scope: 'USER',
         label: 'User',
         requiresRole: null,
-        requiresChatId: false,
+        uploadRequiresChatId: false,
         preferenceKey: 'userSimilarityThreshold',
         documentsHeading: 'Your documents',
         description: "Applies across every document you've personally uploaded, regardless of which chat you're in.",
-        noChatMessage: null
+        noChatUploadMessage: null
     },
     {
         level: 'global',
         scope: 'GLOBAL',
         label: 'Global',
         requiresRole: ROLES.RAG_ADMIN,
-        requiresChatId: false,
+        uploadRequiresChatId: false,
         preferenceKey: 'globalSimilarityThreshold',
         documentsHeading: 'Global documents',
         description: 'Applies to the shared knowledge base every user in the workspace can draw from. Only admins can upload, refresh, or remove documents at this level.',
-        noChatMessage: null
+        noChatUploadMessage: null
     }
 ];
 
