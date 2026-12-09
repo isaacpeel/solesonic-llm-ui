@@ -84,12 +84,6 @@ const pagedDocuments = (content, {number = 0, totalPages = 1} = {}) => ({
     page: {size: 20, number, totalElements: content.length, totalPages},
 });
 
-const notFoundError = () => {
-    const caughtError = new Error('404: GET - /chats/chat-42/documents Not Found');
-    caughtError.status = 404;
-    return caughtError;
-};
-
 const deferred = () => {
     let resolveDeferred;
     const promise = new Promise((resolve) => {
@@ -209,26 +203,60 @@ describe('RagManagement document scoping', () => {
         });
     });
 
-    it('requests the CHAT collection for the active chat', async () => {
+    it('lists every chat document, not only the active chat\'s', async () => {
         asUser({roles: [], chatId: 'chat-42'});
 
         renderRag('chat');
 
         await waitFor(() => {
-            expect(documentService.findIngestedDocuments).toHaveBeenCalledWith('CHAT', {chatId: 'chat-42'}, 0, 20);
+            expect(documentService.findIngestedDocuments).toHaveBeenCalledWith('CHAT', {chatId: null}, 0, 20);
         });
     });
 
-    it('does not request chat documents when there is no active chat', async () => {
+    it('lists chat documents and offers their actions when there is no active chat', async () => {
+        asUser({roles: [], chatId: null});
+        documentService.findIngestedDocuments.mockResolvedValue(pagedDocuments([
+            {id: 'doc-1', fileName: 'guide.pdf', documentStatus: 'COMPLETED'},
+        ]));
+
+        const {container} = renderRag('chat');
+
+        await waitFor(() => expect(screen.getByLabelText('Delete guide.pdf')).toBeDefined());
+
+        expect(documentService.findIngestedDocuments).toHaveBeenCalledWith('CHAT', {chatId: null}, 0, 20);
+        expect(screen.getByLabelText('Promote guide.pdf to your documents')).toBeDefined();
+        expect(screen.getByLabelText('Refresh guide.pdf')).toBeDefined();
+        expect(screen.getByText('Open a chat to attach documents to it.')).toBeDefined();
+        expect(screen.queryByLabelText('Add document')).toBeNull();
+        expect(container.querySelector('#fileInput')).toBeNull();
+    });
+
+    it('ignores a file dropped on the chat level when there is no active chat', async () => {
         asUser({roles: [], chatId: null});
 
-        renderRag('chat');
+        const {container} = renderRag('chat');
+
+        await waitFor(() => expect(screen.getByText('No documents yet.')).toBeDefined());
+
+        const mockFile = new File(['content'], 'report.pdf', {type: 'application/pdf'});
+        fireEvent.drop(container.querySelector('.rag-upload-empty-hint').parentElement, {dataTransfer: {files: [mockFile]}});
+
+        expect(documentService.uploadDocument).not.toHaveBeenCalled();
+    });
+
+    it('uploads a chat document to the active chat', async () => {
+        asUser({roles: [], chatId: 'chat-42'});
+
+        const {container} = renderRag('chat');
+
+        await waitFor(() => expect(container.querySelector('#fileInput')).not.toBeNull());
+
+        const mockFile = new File(['content'], 'report.pdf', {type: 'application/pdf'});
+        fireEvent.change(container.querySelector('#fileInput'), {target: {files: [mockFile]}});
 
         await waitFor(() => {
-            expect(screen.getByText('No chat-level documents yet. Start a chat to attach some.')).toBeDefined();
+            expect(documentService.uploadDocument).toHaveBeenCalledWith(expect.anything(), 'CHAT', {chatId: 'chat-42'});
         });
-
-        expect(documentService.findIngestedDocuments).not.toHaveBeenCalled();
     });
 
     it('uploads to the collection for the active scope', async () => {
@@ -285,23 +313,10 @@ describe('RagManagement document scoping', () => {
     });
 });
 
-describe('RagManagement chat ownership failures', () => {
+describe('RagManagement load failures', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         userPreferencesService.get.mockResolvedValue({});
-    });
-
-    it('shows one message for a chat 404 without saying which thing was missing', async () => {
-        asUser({roles: [], chatId: 'chat-42'});
-        documentService.findIngestedDocuments.mockRejectedValue(notFoundError());
-
-        renderRag('chat');
-
-        await waitFor(() => {
-            expect(screen.getByText("This conversation's documents are unavailable.")).toBeDefined();
-        });
-
-        expect(screen.queryByText(/chat-42/)).toBeNull();
     });
 
     it('still reports other failures with their detail', async () => {
