@@ -41,6 +41,11 @@
     font-weight: 600;
 }
 
+.generated-video-progress {
+    width: min(100%, 360px);
+    text-align: left;
+}
+
 .generated-video-status-detail {
     font-size: 0.85em;
     opacity: 0.8;

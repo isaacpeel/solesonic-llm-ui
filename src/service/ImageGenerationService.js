@@ -149,7 +149,7 @@ const imageGenerationService = {
      * stream reaches a terminal frame; throws `ImageGenerationError` for transport-level
      * failures so callers have exactly one error type to map.
      */
-    generateImageStream: async (prompt, {onEvent, signal} = {}) => {
+    generateImageStream: async (prompt, {onEvent, signal, referenceAttachmentIds} = {}) => {
         const token = await authService.getAccessToken();
 
         const requestHeaders = {
@@ -173,7 +173,7 @@ const imageGenerationService = {
             try {
                 response = await fetch(config.imagesUri, {
                     method: 'POST',
-                    body: JSON.stringify({prompt}),
+                    body: JSON.stringify(referenceAttachmentIds?.length ? {prompt, referenceAttachmentIds} : {prompt}),
                     signal: timeoutController.signal,
                     headers: requestHeaders,
                 });

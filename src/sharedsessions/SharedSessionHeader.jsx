@@ -7,6 +7,7 @@ import {
     UserPlusIcon,
 } from '@heroicons/react/20/solid';
 import ChatHeader, {ChatHeaderMenu} from '../chat/header/ChatHeader.jsx';
+import {AvatarImage} from '../common/UserAvatar.jsx';
 import './SharedSessionHeader.css';
 
 const VISIBLE_AVATARS = 3;
@@ -58,14 +59,16 @@ function subtitleFor({conversation, session, activeRun, connected, participants,
     return {text: pendingInvitees.length > 0 ? `${people} · ${pendingInvitees.length} invited` : people, busy: false};
 }
 
-function Avatar({userId, name, pending = false}) {
+function Avatar({userId, name, avatar, pending = false}) {
     return (
         <span
             className={`shared-header-avatar${pending ? ' shared-header-avatar--pending' : ''}`}
             style={pending ? undefined : {'--avatar-hue': hueFor(userId)}}
             aria-hidden="true"
         >
-            {initialOf(name)}
+            <AvatarImage src={pending ? null : avatar} alt="">
+                {initialOf(name)}
+            </AvatarImage>
         </span>
     );
 }
@@ -76,7 +79,14 @@ function AvatarStack({participants}) {
 
     return (
         <div className="shared-header-avatars" aria-hidden="true">
-            {shown.map((participant) => <Avatar key={participant.userId} userId={participant.userId} name={participant.name}/>)}
+            {shown.map((participant) => (
+                <Avatar
+                    key={participant.userId}
+                    userId={participant.userId}
+                    name={participant.name}
+                    avatar={participant.avatar}
+                />
+            ))}
             {hidden > 0 && <span className="shared-header-avatar shared-header-avatar--more">+{hidden}</span>}
         </div>
     );

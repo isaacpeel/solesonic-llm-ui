@@ -5,18 +5,8 @@ import {useKeycloak} from '../providers/KeycloakProvider.jsx';
 import addressService from '../service/AddressService.js';
 import userPreferencesService from '../service/UserPreferencesService.js';
 import AgentSoundsSetting from './AgentSoundsSetting.jsx';
+import AvatarPicker from './AvatarPicker.jsx';
 import './GeneralUserSettings.css';
-
-const initialsFor = (user) => {
-    const firstInitial = user?.given_name?.[0] ?? '';
-    const lastInitial = user?.family_name?.[0] ?? '';
-
-    if (firstInitial || lastInitial) {
-        return `${firstInitial}${lastInitial}`.toUpperCase();
-    }
-
-    return (user?.preferred_username?.[0] ?? '?').toUpperCase();
-};
 
 const emptyAddressForm = {
     address: '',
@@ -196,13 +186,10 @@ const GeneralUserSettings = () => {
     return (
         <div className="general-settings-container">
             <h2>General</h2>
-            <p className="settings-content-subtitle">
-                Read-only profile information from your identity provider.
-            </p>
 
             <div className="general-settings-profile-header">
-                <div className="general-settings-avatar">{initialsFor(user)}</div>
-                <div>
+                <AvatarPicker/>
+                <div className="general-settings-profile-identity">
                     <div className="general-settings-profile-name">
                         {user?.name ?? user?.preferred_username ?? 'Unknown user'}
                     </div>

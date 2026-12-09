@@ -15,6 +15,7 @@ import {
     isVideoPending,
     videoErrorMessage,
 } from '../service/VideoGenerationService.js';
+import ProgressBar from '../common/ProgressBar.jsx';
 import './GeneratedVideo.css';
 
 function downloadFileName(prompt, videoId) {
@@ -137,11 +138,12 @@ function GeneratedVideo({video}) {
             <div className="generated-video-frame" ref={frameRef}>
                 {pending && (
                     <div className="generated-video-status" role="status">
-                        <span className="generated-video-spinner" aria-hidden="true"/>
                         <span className="generated-video-status-title">Generating {lengthText.toLowerCase()}…</span>
+                        <div className="generated-video-progress">
+                            <ProgressBar percent={current.progress} label={current.progressMessage || 'Starting'}/>
+                        </div>
                         <span className="generated-video-status-detail">
                             Usually about {estimatedMinutes(current.seconds)} min
-                            {current.progress > 0 && current.progress < 100 ? ` · ${current.progress}%` : ''}
                             {elapsedText(current.created) ? ` · ${elapsedText(current.created)}` : ''}
                         </span>
                     </div>

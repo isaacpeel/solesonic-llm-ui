@@ -41,6 +41,7 @@ export function normalizeGeneratedVideo(payload) {
         revisedPrompt: payload?.revisedPrompt || null,
         status: payload?.status || VIDEO_QUEUED,
         progress: Number.isFinite(payload?.progress) ? payload.progress : 0,
+        progressMessage: payload?.progressMessage ?? null,
         errorCode: payload?.errorCode ?? null,
         seconds: Number.isFinite(payload?.seconds) ? payload.seconds : null,
         size: payload?.size ?? null,

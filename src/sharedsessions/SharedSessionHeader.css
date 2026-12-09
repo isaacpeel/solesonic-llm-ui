@@ -24,6 +24,15 @@
     margin-left: -8px;
 }
 
+/* A real avatar image fills the same circle the initials sit in; the hue background stays as
+   the fallback behind it. */
+.shared-header-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .shared-header-avatar--more {
     background-color: var(--secondary-color);
     color: var(--text-color);

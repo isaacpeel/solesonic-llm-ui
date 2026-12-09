@@ -181,6 +181,14 @@
     opacity: 0.9;
 }
 
+.notification-log-streaming-row--progress {
+    width: 100%;
+}
+
+.notification-log-streaming-row--progress .progress-bar {
+    flex: 1;
+}
+
 /* Completed state: summary toggle */
 .notification-log-summary-toggle {
     display: flex;
@@ -348,12 +356,18 @@
 }
 
 .code-block {
+    position: relative;
     background-color: rgba(0, 0, 0, 0.2);
     padding: 12px;
     border-radius: 4px;
     overflow-x: auto;
     margin: 8px 0;
     border-left: 3px solid rgba(255, 255, 255, 0.3);
+}
+
+.code-block:hover .code-block-copy-button,
+.code-block:focus-within .code-block-copy-button {
+    opacity: 1;
 }
 
 .code-block code {

@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import PropTypes from 'prop-types';
 import log from 'loglevel';
+import {XMarkIcon} from '@heroicons/react/20/solid';
 
 import UserMultiSelect from '../common/UserMultiSelect.jsx';
 import {CHAT_HISTORY_PORTAL_ATTRIBUTE} from '../chat/message/ChatRowMenu.jsx';
@@ -78,18 +79,23 @@ function ShareMediaDialog({kind, mediaId, onClose}) {
                 aria-labelledby={titleId}
                 onSubmit={handleSubmit}
             >
-                <h3 className="share-media-title" id={titleId}>Share this {noun}</h3>
+                <div className="share-media-header">
+                    <h3 className="share-media-title" id={titleId}>Share this {noun}</h3>
+                    <button type="button" className="share-media-close" onClick={onClose} aria-label="Close">
+                        <XMarkIcon aria-hidden="true"/>
+                    </button>
+                </div>
 
-                <UserMultiSelect value={people} onChange={setPeople} disabled={submitting} ariaLabel="Share with"/>
-
-                {shareError && <p className="share-media-error" role="alert">{shareError}</p>}
-
-                <div className="share-media-actions">
-                    <button type="button" onClick={onClose}>Close</button>
+                <div className="share-media-field-row">
+                    <div className="share-media-field">
+                        <UserMultiSelect value={people} onChange={setPeople} disabled={submitting} ariaLabel="Share with"/>
+                    </div>
                     <button type="submit" className="share-media-confirm" disabled={submitting || people.length === 0}>
                         {submitting ? 'Creating…' : 'Create links'}
                     </button>
                 </div>
+
+                {shareError && <p className="share-media-error" role="alert">{shareError}</p>}
 
                 {links.length > 0 && (
                     <div className="share-media-links">

@@ -198,6 +198,15 @@ describe('generateImageStream', () => {
         expect(calledInit.headers.Accept).toBe('text/event-stream');
     });
 
+    it('sends reference attachment ids when given', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(streamingResponse('event: complete\ndata: {"imageId":"image-1"}\n\n'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await imageGenerationService.generateImageStream('frame me', {onEvent: () => {}, referenceAttachmentIds: ['attachment-1']});
+
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({prompt: 'frame me', referenceAttachmentIds: ['attachment-1']});
+    });
+
     it('pumps every frame at onEvent and stops on complete', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(streamingResponse(
             'event: progress\ndata: {"percent":15,"message":"Queued"}\n\n'

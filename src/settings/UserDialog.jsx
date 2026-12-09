@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {useNavigate} from "react-router";
 import {UserCircleIcon, Cog6ToothIcon, ArrowLeftEndOnRectangleIcon, UserGroupIcon, ShieldCheckIcon} from "@heroicons/react/24/solid";
 import {useKeycloak} from '../providers/KeycloakProvider.jsx';
+import {AvatarImage} from '../common/UserAvatar.jsx';
 import authService from '../service/AuthService.js';
 import useSharedSessionsWaiting from '../sharedsessions/useSharedSessionsWaiting.js';
 import {hasAdminAccess} from '../admin/adminNavigation.js';
@@ -9,7 +10,7 @@ import "./UserDialog.css";
 import "../sharedsessions/SharedSessions.css";
 
 const UserDialog = () => {
-    const {logout, hasRole, hasGroup} = useKeycloak();
+    const {logout, hasRole, hasGroup, user} = useKeycloak();
     const [userName, setUserName] = useState(null);
     const [showUserDialog, setShowUserDialog] = useState(false);
     const userDialogRef = useRef(null);
@@ -45,7 +46,9 @@ const UserDialog = () => {
                 onClick={() => setShowUserDialog(!showUserDialog)}
                 data-edge-right=""
             >
-                <UserCircleIcon/>
+                <AvatarImage src={user?.picture} alt="" className="user-dialog-avatar">
+                    <UserCircleIcon/>
+                </AvatarImage>
                 {sharedSessionsWaiting && <span className="shared-sessions-link-dot" aria-label="A shared session is waiting on you"/>}
             </div>
 
