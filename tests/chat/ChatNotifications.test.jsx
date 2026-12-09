@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
-import ChatNotifications from '../../src/chat/message/ChatNotifications.jsx';
+import ChatNotifications, {percentStep} from '../../src/chat/message/ChatNotifications.jsx';
 
 const MESSAGE_KEY = 'msg-1';
 
@@ -215,6 +215,33 @@ describe('ChatNotifications', () => {
 
             expect(items).toHaveLength(2);
             expect(items[0].textContent).toContain('Reading attached image one.png');
+        });
+    });
+    describe('progress bar', () => {
+        it('renders a step ending in a percentage as a progress bar', () => {
+            render(
+                <ChatNotifications notifications={['Generating the image 42%']} isStreaming={true} messageKey={MESSAGE_KEY} />
+            );
+
+            const progressBar = screen.getByRole('progressbar');
+            expect(progressBar.getAttribute('aria-valuenow')).toBe('42');
+            expect(screen.queryByText('Generating the image')).not.toBeNull();
+            expect(screen.queryByText('42%')).not.toBeNull();
+        });
+
+        it('keeps the spinner for a step with no percentage', () => {
+            render(
+                <ChatNotifications notifications={['Searching the web']} isStreaming={true} messageKey={MESSAGE_KEY} />
+            );
+
+            expect(screen.queryByRole('progressbar')).toBeNull();
+            expect(screen.queryByText('Searching the web')).not.toBeNull();
+        });
+
+        it('reads the label and percentage from a step', () => {
+            expect(percentStep('Waiting for the GPU (1 job ahead) 10%')).toEqual({label: 'Waiting for the GPU (1 job ahead)', percent: 10});
+            expect(percentStep('Reading attached image')).toBeNull();
+            expect(percentStep(undefined)).toBeNull();
         });
     });
 });

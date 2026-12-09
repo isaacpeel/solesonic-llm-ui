@@ -26,3 +26,46 @@ vi.stubGlobal('ResizeObserver', class ResizeObserverStub {
 
     disconnect() {}
 });
+
+const hasUsableLocalStorage = () => {
+    try {
+        return typeof window.localStorage?.getItem === 'function';
+    } catch {
+        return false;
+    }
+};
+
+class MemoryStorage {
+    #entries = new Map();
+
+    get length() {
+        return this.#entries.size;
+    }
+
+    key(index) {
+        return [...this.#entries.keys()][index] ?? null;
+    }
+
+    getItem(key) {
+        return this.#entries.has(String(key)) ? this.#entries.get(String(key)) : null;
+    }
+
+    setItem(key, value) {
+        this.#entries.set(String(key), String(value));
+    }
+
+    removeItem(key) {
+        this.#entries.delete(String(key));
+    }
+
+    clear() {
+        this.#entries.clear();
+    }
+}
+
+if (!hasUsableLocalStorage()) {
+    const memoryStorage = new MemoryStorage();
+
+    Object.defineProperty(window, 'localStorage', {configurable: true, value: memoryStorage});
+    Object.defineProperty(globalThis, 'localStorage', {configurable: true, value: memoryStorage});
+}

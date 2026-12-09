@@ -5,7 +5,6 @@ import UserDialog from "../settings/UserDialog.jsx";
 import {ArrowRightEndOnRectangleIcon, ArrowLeftEndOnRectangleIcon} from "@heroicons/react/24/solid/index.js";
 import {PencilSquareIcon} from "@heroicons/react/24/solid/index.js";
 import ChatHistory from "../chat/message/ChatHistory.jsx";
-import {SharedDataContext} from "../context/SharedDataContext.jsx";
 import {useChatTurn} from "../context/useChatTurn.jsx";
 import ShareChatButton from "../sharedsessions/ShareChatButton.jsx";
 
@@ -14,7 +13,6 @@ const Header = () => {
     const {setChatId} = useSharedData();
     const {drawerOpen, setDrawerOpen} = useSharedData();
     const {setHeaderActionsElement} = useSharedData();
-    const sharedRef = useSharedData(SharedDataContext);
     const chatTurn = useChatTurn();
     const navigate = useNavigate();
 
@@ -23,12 +21,8 @@ const Header = () => {
         setChatHistory([]);
         setChatId(null);
 
-        /*
-         * Reachable from any route, so it has to land on the chat itself — and the input
-         * only exists once ChatScreen has mounted there.
-         */
+        /* Reachable from any route, so it has to land on the chat itself. */
         navigate("/");
-        sharedRef.chatInputRef.current?.focus();
     };
 
     const toggleDrawer = () => setDrawerOpen(!drawerOpen);

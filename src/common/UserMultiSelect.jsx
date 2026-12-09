@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {XMarkIcon} from '@heroicons/react/20/solid';
 import userDirectoryService, {DIRECTORY_PAGE_SIZE} from '../service/UserDirectoryService.js';
+import {AvatarImage} from './UserAvatar.jsx';
 import './UserMultiSelect.css';
 
 export const SEARCH_DEBOUNCE_MILLISECONDS = 200;
@@ -350,6 +351,11 @@ function UserMultiSelect({
                                 onMouseEnter={() => setActiveIndex(index)}
                                 onClick={() => select(user)}
                             >
+                                <AvatarImage src={user.avatar} alt="" className="user-multi-select-option-avatar">
+                                    <span className="user-multi-select-option-initial" aria-hidden="true">
+                                        {(user.displayName || user.username || '?').trim().charAt(0).toUpperCase()}
+                                    </span>
+                                </AvatarImage>
                                 <span className="user-multi-select-option-username">{user.username}</span>
                                 {user.displayName && user.displayName !== user.username && (
                                     <span className="user-multi-select-option-name">{user.displayName}</span>

@@ -14,12 +14,19 @@
     flex-direction: column;
     gap: 12px;
     width: 100%;
-    max-width: 460px;
+    max-width: 520px;
     padding: 20px;
     background-color: var(--primary-color);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.share-media-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .share-media-title {
@@ -28,19 +35,54 @@
     color: var(--text-color);
 }
 
+.share-media-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--text-color);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    opacity: 0.75;
+    cursor: pointer;
+}
+
+.share-media-close:hover {
+    opacity: 1;
+    border-color: var(--border-color);
+}
+
+.share-media-close:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 1px;
+}
+
+.share-media-close svg {
+    width: 18px;
+    height: 18px;
+}
+
+.share-media-field-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.share-media-field {
+    flex: 1;
+    min-width: 0;
+}
+
 .share-media-error {
     margin: 0;
     font-size: 0.85rem;
     color: #e57373;
 }
 
-.share-media-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.share-media-actions button,
+.share-media-confirm,
 .share-media-copy {
     display: inline-flex;
     align-items: center;
@@ -54,19 +96,25 @@
     cursor: pointer;
 }
 
-.share-media-copy svg {
-    width: 16px;
-    height: 16px;
-}
-
-.share-media-actions button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+.share-media-confirm {
+    flex: none;
+    min-height: 40px;
+    white-space: nowrap;
 }
 
 .share-media-confirm:not(:disabled) {
     background-color: var(--primary-color);
     border-color: var(--text-color);
+}
+
+.share-media-confirm:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.share-media-copy svg {
+    width: 16px;
+    height: 16px;
 }
 
 .share-media-links {

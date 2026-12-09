@@ -9,6 +9,7 @@ import {renderLatexArrows} from "../../util/latexArrows.js";
 import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
 import MessageGeneratedVideos from "./MessageGeneratedVideos.jsx";
 import MessageFooter from "./MessageFooter.jsx";
+import CodeBlockCopyButton from "./CodeBlockCopyButton.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
 import "./ChatMessage.css";
 
@@ -32,6 +33,30 @@ const isCitationText = (children) => CITATION_TEXT_PATTERN.test(plainText(childr
 
 const joinClassNames = (...classNames) => classNames.filter(Boolean).join(" ");
 
+const SHELL_BLOCK_PATTERN = /language-(?:bash|sh|shell|zsh|console)\b/;
+
+const codeChildText = (children) => {
+    if (Array.isArray(children)) {
+        return children.map(codeChildText).join("");
+    }
+    if (typeof children === "string" || typeof children === "number") {
+        return String(children);
+    }
+    if (children?.props) {
+        return codeChildText(children.props.children);
+    }
+    return "";
+};
+
+const codeChildLanguage = (children) => {
+    if (Array.isArray(children)) {
+        return children.map(codeChildLanguage).find(Boolean) ?? null;
+    }
+    return typeof children?.props?.className === "string" ? children.props.className : null;
+};
+
+const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
+
 function ChatCard({message, children, footer, onExpandImage}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
@@ -46,9 +71,16 @@ function ChatCard({message, children, footer, onExpandImage}) {
                 {linkChildren}
             </a>
         ),
-        pre: ({node, ...props}) => (
-            <div className="code-block" {...props} />
-        ),
+        pre: ({node, children: blockChildren, ...props}) => {
+            const isShell = isShellBlock(blockChildren);
+            const codeText = codeChildText(blockChildren);
+            return (
+                <div className="code-block" {...props}>
+                    {isShell && <CodeBlockCopyButton text={codeText}/>}
+                    {blockChildren}
+                </div>
+            );
+        },
         code: ({node, className: codeClassName, children: codeChildren, ...props}) => (
             <code className={codeClassName} {...props}>{codeChildren}</code>
         ),

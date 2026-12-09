@@ -21,6 +21,14 @@
 .user-icon-container {
 }
 
+/* The header trigger shows the user's avatar when they have one, in place of the generic icon. */
+.user-dialog-avatar {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .user-icon-container:hover {
     /*background-color: rgba(255, 255, 255, 0.2);*/
 }

@@ -91,9 +91,33 @@ describe('MessageComposer focus', () => {
         }));
     }
 
-    it('focuses the input when it mounts on a desktop', () => {
+    it('never focuses the input on its own when it mounts on a desktop', () => {
         mockMobile(false);
         const {container} = renderComposer();
+
+        expect(document.activeElement).not.toBe(container.querySelector('.chat-text-input'));
+    });
+
+    it('never focuses the input on its own when it re-renders or its text changes', () => {
+        mockMobile(false);
+        const inputRef = createRef();
+        const {container, rerender} = renderComposer({inputRef});
+
+        rerender(<MessageComposer inputRef={inputRef} inputValue="hello again" onInputChange={vi.fn()}
+                                  onSubmit={vi.fn().mockResolvedValue(true)} canSubmit={true}/>);
+        rerender(<MessageComposer inputRef={inputRef} inputValue="hello again" onInputChange={vi.fn()}
+                                  onSubmit={vi.fn().mockResolvedValue(true)} canSubmit={true} loading={true}/>);
+
+        expect(document.activeElement).not.toBe(container.querySelector('.chat-text-input'));
+    });
+
+    it('hands focus back to the input when the picker the user opened closes', () => {
+        mockMobile(false);
+        const inputRef = createRef();
+        const {container, rerender} = renderComposer({inputRef, focusSuppressed: true});
+
+        rerender(<MessageComposer inputRef={inputRef} inputValue="hello" onInputChange={vi.fn()}
+                                  onSubmit={vi.fn().mockResolvedValue(true)} canSubmit={true} focusSuppressed={false}/>);
 
         expect(document.activeElement).toBe(container.querySelector('.chat-text-input'));
     });

@@ -31,7 +31,6 @@ import {isDismissibleElicitation} from '../service/ElicitationService.js';
 import slashCommandService from '../service/SlashCommandService.js';
 import chatService from '../service/ChatService.js';
 import useCommandAvailable from '../hooks/useCommandAvailable.js';
-import useIsMobile from '../hooks/useIsMobile.js';
 import {buildAnalyzeRequest, LOGS_COMMAND} from '../util/analyzeRequest.js';
 
 
@@ -193,26 +192,8 @@ function ChatScreen() {
         dismissElicitation,
     });
 
-    /* The composer is disabled until the run ends, so focus can only move there once it does. */
-    const focusComposerWhenIdleRef = useRef(false);
-    const isMobile = useIsMobile();
-
-    useEffect(() => {
-        if (loading || !focusComposerWhenIdleRef.current) {
-            return;
-        }
-
-        focusComposerWhenIdleRef.current = false;
-
-        /* On a phone, focusing the composer opens the keyboard; the user taps it when they want it. */
-        if (!isMobile) {
-            chatInputRef.current?.focus();
-        }
-    }, [loading, chatInputRef, isMobile]);
-
     const handlePromptSubmit = (overrideFields) => {
         prepareSoundForTurn();
-        focusComposerWhenIdleRef.current = true;
 
         return handleElicitationSubmit(overrideFields);
     };

@@ -191,6 +191,26 @@ export const KeycloakProvider = ({children}) => {
         });
     };
 
+    /*
+     * Re-reads the userinfo endpoint so profile changes made outside this page (an avatar upload
+     * that Keycloak now stores) show up without a reload. Deliberately explicit: userinfo can
+     * carry the avatar blob, so it is refreshed at deliberate moments only, never on a timer.
+     */
+    const refreshUser = async () => {
+        if (!keycloak) {
+            return null;
+        }
+
+        try {
+            const userProfile = await keycloak.loadUserInfo();
+            setUser(userProfile);
+            return userProfile;
+        } catch (error) {
+            log.error('[KeycloakProvider] Failed to refresh user info', error);
+            return null;
+        }
+    };
+
     // Get current access token
     const getToken = () => {
         return keycloak?.token || null;
@@ -207,6 +227,7 @@ export const KeycloakProvider = ({children}) => {
         user,
         login,
         logout,
+        refreshUser,
         getToken,
         hasRole,
         hasGroup,

@@ -1,0 +1,51 @@
+/*
+ * Sits in the top-right corner of .code-block, which owns the reveal-on-hover behaviour.
+ * Hidden at rest so it never competes with the text; solid on hover.
+ */
+.code-block-copy-button {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+    opacity: 0;
+    transition: background-color var(--transition-speed), opacity var(--transition-speed);
+}
+
+.code-block-copy-button svg {
+    width: 16px;
+    height: 16px;
+    color: var(--text-color);
+    opacity: 0.7;
+    transition: opacity var(--transition-speed);
+}
+
+.code-block-copy-button:hover,
+.code-block-copy-button:focus-visible {
+    background-color: var(--icon-hover-bg);
+    opacity: 1;
+}
+
+.code-block-copy-button:hover svg,
+.code-block-copy-button:focus-visible svg {
+    opacity: 1;
+}
+
+.code-block-copy-button:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+/* Confirmation reads on the icon itself; a toast would be louder than the action deserves. */
+.code-block-copy-button--copied svg {
+    color: #6fcf97;
+    opacity: 1;
+}

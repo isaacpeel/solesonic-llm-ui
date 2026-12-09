@@ -2,13 +2,13 @@ import {useEffect, useRef, useState} from 'react';
 import log from 'loglevel';
 import {getVideoMetadata, isVideoPending} from '../service/VideoGenerationService.js';
 
-export const FAST_POLL_MILLISECONDS = 5000;
-export const SLOW_POLL_MILLISECONDS = 15000;
+export const FAST_POLL_MILLISECONDS = 2000;
+export const SLOW_POLL_MILLISECONDS = 5000;
 export const SLOW_AFTER_MILLISECONDS = 120000;
 
 /**
- * Follows a video until it ends. A pending video's status is polled every 5 s, slowing to 15 s
- * after two minutes; polling stops once it is completed or failed, or when the component goes away.
+ * Follows a video until it ends. A pending video's status is polled every 2 s, slowing to 5 s
+ * after two minutes, so its progress bar moves; polling stops once it is completed or failed, or when the component goes away.
  * A newer reference passed in (the side-channel `video` event, a reload) replaces the polled one.
  */
 function useVideoStatus(video) {
@@ -19,7 +19,7 @@ function useVideoStatus(video) {
      * Keyed on the reference's values, not its identity: a caller that builds a new object each render
      * must not reset the polled state every time.
      */
-    const incomingKey = `${video?.videoId}|${video?.status}|${video?.progress}|${video?.errorCode}`;
+    const incomingKey = `${video?.videoId}|${video?.status}|${video?.progress}|${video?.progressMessage}|${video?.errorCode}`;
 
     useEffect(() => {
         setCurrent(video);

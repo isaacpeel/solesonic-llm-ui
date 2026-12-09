@@ -104,7 +104,6 @@ function ChatHistory({userId: userIdProp, drawerOpen, setDrawerOpen}) {
         setChatId,
         setChatHistory,
         streamingChatId,
-        chatInputRef,
         setReloadHistoryTrigger,
     } = useSharedData();
     const navigate = useNavigate();
@@ -409,10 +408,10 @@ function ChatHistory({userId: userIdProp, drawerOpen, setDrawerOpen}) {
          * null whenever ChatScreen is not mounted.
          *
          * Navigating to the conversation's own url rather than the index route keeps the two
-         * agreeing in a single commit, so useChatUrlSync has nothing left to reconcile.
+         * agreeing in a single commit, so useChatUrlSync has nothing left to reconcile. The chat input is
+         * left alone: only the user focuses it.
          */
         navigate(`/chat/${chatId}`);
-        chatInputRef.current?.focus();
     };
 
     /*

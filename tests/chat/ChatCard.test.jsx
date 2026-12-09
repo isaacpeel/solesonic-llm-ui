@@ -1,5 +1,5 @@
-import {render} from '@testing-library/react';
-import {describe, it, expect} from 'vitest';
+import {render, fireEvent} from '@testing-library/react';
+import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 
 import ChatCard from '../../src/chat/message/ChatCard.jsx';
 import {AI} from '../../src/chat/message/ChatMessage.jsx';
@@ -56,5 +56,46 @@ describe('ChatCard links', () => {
         expect(container.querySelector('h3').textContent).toBe('Sources');
         expect(container.querySelectorAll('ol > li')).toHaveLength(2);
         expect(container.querySelector('em').textContent).toBe('Formula 1 · Oct 21 · 2 sources');
+    });
+});
+
+describe('ChatCard code block copy', () => {
+    const writeText = vi.fn();
+
+    beforeEach(() => {
+        writeText.mockReset().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', {value: {writeText}, configurable: true});
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    const renderCode = (text) => render(
+        <ChatCard message={{type: AI, text, ephemeral: true}}/>
+    );
+
+    it('offers copy on shell blocks only', () => {
+        const {container: shell} = renderCode('```bash\necho hi\n```');
+        const {container: other} = renderCode('```python\nprint("hi")\n```');
+
+        expect(shell.querySelector('.code-block-copy-button')).not.toBeNull();
+        expect(other.querySelector('.code-block-copy-button')).toBeNull();
+    });
+
+    it('still renders the code text of every block', () => {
+        const {container: shell} = renderCode('```bash\necho hi\n```');
+        const {container: other} = renderCode('```python\nprint("hi")\n```');
+
+        expect(shell.querySelector('.code-block code').textContent).toBe('echo hi\n');
+        expect(other.querySelector('.code-block code').textContent).toBe('print("hi")\n');
+    });
+
+    it('copies the block text without the trailing newline', async () => {
+        const {container} = renderCode('```bash\necho hi\nls\n```');
+
+        fireEvent.click(container.querySelector('.code-block-copy-button'));
+
+        await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('echo hi\nls'));
     });
 });

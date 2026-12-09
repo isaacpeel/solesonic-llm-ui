@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useRef} from 'react';
 import {ArrowUpIcon, StopIcon} from '@heroicons/react/20/solid';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import './MessageComposer.css';
@@ -38,15 +38,22 @@ function MessageComposer({
             inputRef.current.style.height = "auto";
             inputRef.current.style.height = `${inputRef.current.scrollHeight}px`;
         }
+    }, [inputRef, inputValue]);
 
-        /*
-         * Not on a phone: focusing the input there opens the on-screen keyboard, so a composer that
-         * remounts (after a tool's confirmation prompt, for example) would pop it up uninvited.
-         */
-        if (inputRef.current && !focusSuppressed && !isMobile) {
-            inputRef.current.focus();
+    /*
+     * The input is only ever focused by the user. The one exception continues their own action: closing
+     * the picker they opened while typing hands focus back to the text they were typing.
+     */
+    const wasFocusSuppressedRef = useRef(focusSuppressed);
+
+    useEffect(() => {
+        const pickerJustClosed = wasFocusSuppressedRef.current && !focusSuppressed;
+        wasFocusSuppressedRef.current = focusSuppressed;
+
+        if (pickerJustClosed && !isMobile) {
+            inputRef.current?.focus();
         }
-    }, [inputRef, inputValue, focusSuppressed, isMobile]);
+    }, [inputRef, focusSuppressed, isMobile]);
 
     const submitMessage = () => {
         if (!canSubmit) {

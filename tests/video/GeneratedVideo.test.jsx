@@ -29,6 +29,22 @@ describe('GeneratedVideo', () => {
         expect(fetchVideoBlob).not.toHaveBeenCalled();
     });
 
+    it('shows a progress bar labelled with what the render is doing', () => {
+        render(<GeneratedVideo video={{videoId: 'v1', status: 'in_progress', seconds: 20, progress: 37,
+            progressMessage: 'Segment 2 of 2: Rendering, step 8 of 20'}}/>);
+
+        const progressBar = screen.getByRole('progressbar');
+        expect(progressBar.getAttribute('aria-valuenow')).toBe('37');
+        expect(screen.queryByText('Segment 2 of 2: Rendering, step 8 of 20')).not.toBeNull();
+    });
+
+    it('labels the bar as starting before the service reports anything', () => {
+        render(<GeneratedVideo video={{videoId: 'v1', status: 'queued', seconds: 10, progress: 0}}/>);
+
+        expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
+        expect(screen.queryByText('Starting')).not.toBeNull();
+    });
+
     it('explains a failure', () => {
         render(<GeneratedVideo video={{videoId: 'v1', status: 'failed', errorCode: 'GENERATION_TIMEOUT'}}/>);
 

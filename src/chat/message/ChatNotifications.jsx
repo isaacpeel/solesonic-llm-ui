@@ -1,5 +1,14 @@
 import PropTypes from "prop-types";
 import {useState} from "react";
+import ProgressBar from "../../common/ProgressBar.jsx";
+
+const PERCENT_STEP_PATTERN = /^(.*\S)\s(\d{1,3})%$/;
+
+export function percentStep(notificationText) {
+    const match = typeof notificationText === "string" ? PERCENT_STEP_PATTERN.exec(notificationText) : null;
+
+    return match ? {label: match[1], percent: Number(match[2])} : null;
+}
 
 function ChatNotifications({notifications, isStreaming, messageKey}) {
     const [isExpanded, setIsExpanded] = useState(false);
@@ -11,12 +20,7 @@ function ChatNotifications({notifications, isStreaming, messageKey}) {
     return (
         <div className="notification-log" role="status" aria-live="polite">
             {isStreaming ? (
-                <div className="notification-log-streaming-row">
-                    <span className="notification-log-spinner" aria-hidden="true" />
-                    <span className="notification-log-current-step">
-                        {notifications[notifications.length - 1]}
-                    </span>
-                </div>
+                <StreamingStep notificationText={notifications[notifications.length - 1]} />
             ) : (
                 <>
                     <button
@@ -57,6 +61,29 @@ function ChatNotifications({notifications, isStreaming, messageKey}) {
         </div>
     );
 }
+
+function StreamingStep({notificationText}) {
+    const step = percentStep(notificationText);
+
+    if (step) {
+        return (
+            <div className="notification-log-streaming-row notification-log-streaming-row--progress">
+                <ProgressBar percent={step.percent} label={step.label} />
+            </div>
+        );
+    }
+
+    return (
+        <div className="notification-log-streaming-row">
+            <span className="notification-log-spinner" aria-hidden="true" />
+            <span className="notification-log-current-step">{notificationText}</span>
+        </div>
+    );
+}
+
+StreamingStep.propTypes = {
+    notificationText: PropTypes.string,
+};
 
 ChatNotifications.propTypes = {
     notifications: PropTypes.arrayOf(PropTypes.string).isRequired,

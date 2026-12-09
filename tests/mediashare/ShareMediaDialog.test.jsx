@@ -100,6 +100,20 @@ describe('ShareMediaDialog', () => {
         expect((await screen.findByRole('alert')).textContent).toBe('bob: Could not create the link. Please try again.');
     });
 
+    it('keeps create links beside the people field, so an open dropdown never covers it', async () => {
+        const {container} = renderDialog();
+
+        const fieldRow = container.ownerDocument.querySelector('.share-media-field-row');
+        expect(fieldRow.contains(screen.getByRole('combobox'))).toBe(true);
+        expect(fieldRow.contains(screen.getByRole('button', {name: 'Create links'}))).toBe(true);
+
+        fireEvent.focus(screen.getByRole('combobox'));
+        await screen.findByRole('option', {name: /bob/});
+
+        expect(screen.getByRole('button', {name: 'Create links'})).toBeTruthy();
+        expect(container.ownerDocument.querySelector('.share-media-header').contains(screen.getByRole('button', {name: 'Close'}))).toBe(true);
+    });
+
     it('closes', () => {
         renderDialog();
 
