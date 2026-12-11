@@ -22,6 +22,7 @@ config.memoriesUri = `${config.apiBaseUri}/memories`;
 config.addressesUri = `${config.apiBaseUri}/addresses`;
 config.pushUri = `${config.apiBaseUri}/push`;
 config.llmKeysUri = `${config.apiBaseUri}/llm-keys`;
+config.agentDelegationsUri = `${config.apiBaseUri}/agent-delegations`;
 config.sharedSessionsUri = `${config.apiBaseUri}/shared-sessions`;
 config.userDirectoryUri = `${config.usersUri}/directory`;
 config.sharedSessionInvitesUri = `${config.sharedSessionsUri}/invites`;
