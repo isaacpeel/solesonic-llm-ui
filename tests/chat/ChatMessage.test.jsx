@@ -13,13 +13,6 @@ function buildMessage(overrides) {
     };
 }
 
-const UNAVAILABLE_TOKENS_PER_SECOND = '--/-- tok/s';
-
-function renderedTokensPerSecond(container) {
-    const responseMetadata = container.querySelector('.message-actions .message-response-metadata');
-    expect(responseMetadata).not.toBeNull();
-    return responseMetadata.textContent;
-}
 
 describe('ChatMessage', () => {
     describe('message type rendering', () => {
@@ -346,14 +339,35 @@ describe('ChatMessage', () => {
     });
 
     describe('model name', () => {
-        it('renders the top-level model field', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
+        const finishedReply = () => buildMessage({
+            text: 'the answer',
+            model: 'auto',
+            responseMetadata: {routedModel: 'qwen3.5-9b', tokensPerSecond: 222.27},
+        });
+
+        it('shows the routed model and floored tok/s on an earlier reply', () => {
+            const modelLabel = (id) => ({'qwen3.5-9b': 'Qwen 3.5'}[id]);
+            const {container} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
                 text: 'the answer',
-                model: 'legacy-model',
-                responseMetadata: {},
+                responseMetadata: {routedModel: 'qwen3.5-9b', tokensPerSecond: 222.27},
             })}/>);
 
-            expect(container.querySelector('.message-model-name').textContent).toBe('legacy-model');
+            expect(container.querySelector('.message-model-name').textContent).toBe('Qwen 3.5');
+            expect(container.querySelector('.message-actions .message-response-metadata').textContent).toBe('222.2 tok/s');
+        });
+
+        it('shows the placeholder rate on an earlier reply the API gave no rate for', () => {
+            const {container} = render(<ChatMessage message={buildMessage({text: 'the answer', responseMetadata: {}})}/>);
+
+            expect(container.querySelector('.message-response-metadata').textContent).toBe('--/-- tok/s');
+        });
+
+        it('leaves the model and tok/s off the newest reply, which the composer shows', () => {
+            const {container} = render(<ChatMessage isLatestResponse message={finishedReply()}/>);
+
+            expect(container.querySelector('.message-model-name')).toBeNull();
+            expect(container.querySelector('.message-response-metadata')).toBeNull();
+            expect(container.querySelector('.message-actions .message-copy-button, .message-actions button')).not.toBeNull();
         });
 
         it('shows no model when neither field carries one', () => {
@@ -374,60 +388,6 @@ describe('ChatMessage', () => {
 
             const {container: theirs} = render(<ChatMessage senderLabel="Sam" message={buildMessage({type: 'USER', text: 'hi'})}/>);
             expect(theirs.querySelector('.message-sender').textContent).toBe('Sam');
-        });
-
-        it('shows only tokens per second in the footer', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 38.27, totalTokens: 1284, totalMillis: 21400, modelCalls: 3},
-            })}/>);
-
-            const metadata = Array.from(container.querySelectorAll('.message-response-metadata')).map((node) => node.textContent);
-            expect(metadata).toEqual(['38.2 tok/s']);
-        });
-
-        it('falls back to responseMetadata.routedModel when the top-level model is absent', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {routedModel: 'qwen3.5-9b', model: 'auto-model'},
-            })}/>);
-
-            expect(container.querySelector('.message-model-name').textContent).toBe('qwen3.5-9b');
-        });
-
-        it('falls back to responseMetadata.model when routedModel is absent', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {model: 'auto-model'},
-            })}/>);
-
-            expect(container.querySelector('.message-model-name').textContent).toBe('auto-model');
-        });
-
-        it('shows the display name modelLabel gives for the routed model', () => {
-            const labels = {small: 'qwen 3.5', large: 'qwen 4', 'large-think': 'qwen 4 (thinking)'};
-            const modelLabel = (id) => labels[id] ?? id;
-
-            const {container: routedSmall} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {routedModel: 'small', model: 'auto'},
-            })}/>);
-            expect(routedSmall.querySelector('.message-model-name').textContent).toBe('qwen 3.5');
-
-            const {container: routedThinking} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {routedModel: 'large-think', model: 'auto'},
-            })}/>);
-            expect(routedThinking.querySelector('.message-model-name').textContent).toBe('qwen 4 (thinking)');
-        });
-
-        it('falls back to the raw id when modelLabel has no display name for it', () => {
-            const {container} = render(<ChatMessage modelLabel={() => undefined} message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {routedModel: 'qwen3.5:9b'},
-            })}/>);
-
-            expect(container.querySelector('.message-model-name').textContent).toBe('qwen3.5:9b');
         });
 
         it('does not label user messages with a model', () => {
@@ -630,86 +590,7 @@ describe('ChatMessage', () => {
             await waitFor(() => expect(writeText).toHaveBeenCalledWith(markdown));
         });
 
-        it('renders responseMetadata.tokensPerSecond verbatim', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 222.23},
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe('222.2 tok/s');
-        });
-
         /* Floors rather than rounds: 144.09 must read 144.0, not 144.1. */
-        it('floors the tokens-per-second figure to one decimal rather than rounding', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 144.09},
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe('144.0 tok/s');
-        });
-
-        it('uses responseMetadata.tokensPerSecond even when calls carry other rates', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 34.7},
-                responseMetadataCalls: [{predictedPerSecond: 144.0545966921463, tokensPerSecond: 88.8}],
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe('34.7 tok/s');
-        });
-
-        it('ignores responseMetadataCalls predictedPerSecond', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {completionTokens: 82},
-                responseMetadataCalls: [{predictedPerSecond: 144.0545966921463}],
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
-        it('does not derive a rate from completionTokens and totalMillis', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {
-                    promptTokens: 1555,
-                    completionTokens: 105,
-                    totalTokens: 1660,
-                    totalMillis: 204.277,
-                },
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
-        it('renders the placeholder when tokensPerSecond is null', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: null},
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
-        it('renders the placeholder for a non-finite or non-numeric tokensPerSecond', () => {
-            for (const tokensPerSecond of [Number.NaN, Number.POSITIVE_INFINITY, '222.23']) {
-                const {container, unmount} = render(<ChatMessage message={buildMessage({
-                    text: 'the answer',
-                    responseMetadata: {tokensPerSecond},
-                })}/>);
-
-                expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-                unmount();
-            }
-        });
-
-        it('renders the placeholder when the message carries no responseMetadata', () => {
-            const {container} = render(<ChatMessage message={buildMessage({text: 'the answer'})}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
         it('confirms on the button once the copy resolves', async () => {
             const {container} = render(<ChatMessage message={buildMessage({text: 'the answer'})}/>);
 

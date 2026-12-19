@@ -1,0 +1,96 @@
+.inline-interest-offer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    width: 45%;
+    margin: 4px 0 14px;
+    padding: 10px 12px 10px 14px;
+    box-sizing: border-box;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text-color);
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.inline-interest-offer--choose {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.inline-interest-offer-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.inline-interest-offer-actions,
+.inline-interest-offer-cadences {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.inline-interest-offer-cadences {
+    gap: 16px;
+}
+
+.inline-interest-offer-cadence {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.inline-interest-offer-button {
+    padding: 5px 14px;
+    font: inherit;
+    color: var(--text-color);
+    background: none;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.inline-interest-offer-button:hover:not(:disabled) {
+    background-color: var(--icon-hover-bg);
+}
+
+.inline-interest-offer-button:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+.inline-interest-offer-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.inline-interest-offer-button--primary {
+    font-weight: 600;
+    color: #fff;
+    background-color: #2f7fd6;
+    border-color: #2f7fd6;
+}
+
+.inline-interest-offer-button--primary:hover:not(:disabled) {
+    background-color: #286db8;
+}
+
+.inline-interest-offer-link {
+    font-weight: 600;
+    color: #4da3ff;
+    text-decoration: none;
+}
+
+.inline-interest-offer-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .inline-interest-offer {
+        width: 85%;
+    }
+}

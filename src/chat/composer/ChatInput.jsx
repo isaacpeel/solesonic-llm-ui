@@ -2,9 +2,23 @@ import SlashCommandList from '../command/SlashCommandList.jsx';
 import SelectedCommandChip from '../command/SelectedCommandChip.jsx';
 import ModelPicker from '../command/ModelPicker.jsx';
 import ModelSelect from '../header/ModelSelect.jsx';
+import ComposerResponseStats from './ComposerResponseStats.jsx';
 import ComposerAttachments from './ComposerAttachments.jsx';
+import QueuedMessageChip from './QueuedMessageChip.jsx';
 import MessageComposer from './MessageComposer.jsx';
 import {ACCEPTED_ATTACHMENT_CONTENT_TYPES} from '../../util/imageValidation.js';
+
+function composerPlaceholder({loading, promptOpen, queueOpen, queuedMessage}) {
+    if (promptOpen && loading) {
+        return 'Or type your answer…';
+    }
+
+    if (queueOpen) {
+        return queuedMessage ? 'Sends after this reply…' : 'Queue a message…';
+    }
+
+    return loading ? '' : 'Message Izzy-Bot';
+}
 
 function ChatInput({
     loading,
@@ -35,25 +49,32 @@ function ChatInput({
     composerContainerRef,
     modelPicker,
     modelFallbackLabel,
+    responseStats = null,
     placeholder,
     ariaLabel,
     maxLength,
     attachmentsAloneSubmit = false,
     submitBlocked = false,
+    canQueue = false,
+    queuedMessage = null,
+    onUnqueue,
 }) {
     const pickerOpen = !!modelPicker?.pickerOpen;
     const visibleCommandCandidates = loading ? [] : commandCandidates;
     const hasCandidates = visibleCommandCandidates.length > 0;
 
     /* An open dismissible prompt keeps the run going but still takes a typed answer. */
-    const inputLocked = loading && !promptOpen;
+    const queueOpen = canQueue && loading && !promptOpen;
+    const inputLocked = loading && !promptOpen && !queueOpen;
 
     /*
      * Attachments alone are not a message; a freshly selected command is. A pinned one still needs
      * an argument, or a stray Enter after every reply would resend the bare command.
      */
     const attachmentsAlone = attachmentsAloneSubmit && Array.isArray(trayEntries) && trayEntries.length > 0;
-    const canSubmit = !inputLocked && !submitBlocked && !pickerOpen && (inputValue.trim().length > 0 || (!!selectedCommand && !isPinned) || attachmentsAlone);
+    const canSubmit = queueOpen
+        ? !queuedMessage && inputValue.trim().length > 0
+        : !inputLocked && !submitBlocked && !pickerOpen && (inputValue.trim().length > 0 || (!!selectedCommand && !isPinned) || attachmentsAlone);
 
     const submitTurn = () => handleSubmit().then((submitted) => {
         /* A pinned command stays selected so it is resent on the next turn too. */
@@ -152,6 +173,9 @@ function ChatInput({
                     onClose={modelPicker.closePicker}
                 />
             )}
+            {queuedMessage && (
+                <QueuedMessageChip text={queuedMessage.text} onUnqueue={onUnqueue}/>
+            )}
             {selectedCommand && (!loading || isPinned) && (
                 <SelectedCommandChip
                     selectedCommand={selectedCommand}
@@ -174,7 +198,10 @@ function ChatInput({
             loading={loading}
             onCaptionOpenChange={onCaptionOpenChange}
             footerStart={modelPicker ? (
-                <ModelSelect chatModel={modelPicker} fallbackLabel={modelFallbackLabel} placement="above"/>
+                <>
+                    <ModelSelect chatModel={modelPicker} fallbackLabel={modelFallbackLabel} placement="above"/>
+                    <ComposerResponseStats stats={responseStats} modelPicker={modelPicker} pending={loading}/>
+                </>
             ) : null}
         >
             {row}
@@ -189,12 +216,12 @@ function ChatInput({
             onSubmit={submitTurn}
             canSubmit={canSubmit}
             disabled={inputLocked}
-            placeholder={placeholder ?? (promptOpen && loading ? 'Or type your answer…' : (loading ? "" : "Message Izzy-Bot"))}
+            placeholder={placeholder ?? composerPlaceholder({loading, promptOpen, queueOpen, queuedMessage})}
             ariaLabel={ariaLabel}
             maxLength={maxLength}
-            loading={loading && !streamActive}
             onStop={streamActive ? onStopChat : null}
-            showSend={!streamActive || promptOpen}
+            showSend={!streamActive || promptOpen || queueOpen}
+            sendLabel={queueOpen ? 'Queue message' : undefined}
             focusSuppressed={pickerOpen}
             onKeyDown={handleCommandKeyDown}
             onPaste={handlePaste}

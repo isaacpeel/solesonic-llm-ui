@@ -198,6 +198,8 @@ describe('ComposerAttachments', () => {
         expect(strip.contains(modelButton)).toBe(true);
         expect(container.querySelector('.composer-field').contains(modelButton)).toBe(false);
         expect(strip.querySelector('.composer-strip-separator')).not.toBeNull();
+        expect(strip.firstElementChild.classList.contains('composer-attach-button')).toBe(true);
+        expect(strip.lastElementChild).toBe(modelButton);
     });
 
     it('omits the strip separator when there is no footer start content', () => {

@@ -18,6 +18,13 @@ vi.mock('../../../src/service/InterestService.js', async (importOriginal) => {
     };
 });
 
+vi.mock('../../../src/service/UserPreferencesService.js', () => ({
+    default: {
+        get: vi.fn(() => Promise.resolve({interestSuggestionsInChat: true})),
+        patch: vi.fn(() => Promise.resolve({})),
+    },
+}));
+
 vi.mock('react-toastify', () => ({
     toast: Object.assign(vi.fn(), {success: vi.fn(), error: vi.fn(), info: vi.fn()}),
 }));

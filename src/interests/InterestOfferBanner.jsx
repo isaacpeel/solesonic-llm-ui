@@ -51,7 +51,7 @@ const InterestOfferBanner = ({showing}) => {
             }
 
             const visibleOffer = (Array.isArray(pendingOffers) ? pendingOffers : [])
-                .find((pendingOffer) => pendingOffer?.id && !isDismissed(pendingOffer.id));
+                .find((pendingOffer) => pendingOffer?.id && pendingOffer.channel !== 'CHAT' && !isDismissed(pendingOffer.id));
 
             setOffer(visibleOffer ?? null);
         } catch (caughtError) {

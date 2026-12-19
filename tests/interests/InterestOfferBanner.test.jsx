@@ -79,6 +79,18 @@ describe('InterestOfferBanner', () => {
         expect(screen.getByRole('link', {name: 'Review'}).getAttribute('href')).toBe('/interests/offers/offer-1');
     });
 
+    it('leaves an offer made in a conversation to that conversation', async () => {
+        interestService.getPendingOffers.mockResolvedValue([{...OFFER, channel: 'CHAT', chatId: 'chat-1'}]);
+        renderBanner();
+
+        await waitFor(() => expect(interestService.getPendingOffers).toHaveBeenCalled());
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(banner()).toBeNull();
+    });
+
     it('renders nothing and asks nothing while not showing', async () => {
         renderBanner(false);
 

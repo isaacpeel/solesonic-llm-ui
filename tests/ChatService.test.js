@@ -4,6 +4,7 @@ import chatService, {
     CUSTOM_ATTACHMENT,
     CUSTOM_CANCEL,
     CUSTOM_FAILURE,
+    CUSTOM_INTEREST_OFFER,
     CUSTOM_PROGRESS,
     RESUME_ALREADY_COMPLETE,
     RESUME_REJECTED,
@@ -24,6 +25,7 @@ import chatService, {
     findRunStartedUserMessageId,
 } from '../src/service/ChatService.js';
 import authClient from "../src/service/AuthService.js";
+import interestOfferEvents from "../src/interests/interestOfferEvents.js";
 
 vi.mock('../src/client/ApiClient.js', async (importOriginal) => ({
     ...(await importOriginal()),
@@ -216,6 +218,20 @@ function expectNoStreamHandlerCalled(callbacks) {
 }
 
 describe('handleStreamChunk', () => {
+    it('an interest_offer frame is announced for the chat and touches no message', () => {
+        const listener = vi.fn();
+        const unsubscribe = interestOfferEvents.subscribe(listener);
+        const callbacks = makeCallbacks();
+
+        chatService.handleStreamChunk(customFrame(CUSTOM_INTEREST_OFFER, {offerId: 'offer-1', label: 'Formula 1'}), callbacks);
+        chatService.handleStreamChunk(customFrame(CUSTOM_INTEREST_OFFER, {label: 'No id'}), callbacks);
+        unsubscribe();
+
+        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener).toHaveBeenCalledWith('chat-1', {id: 'offer-1', label: 'Formula 1'});
+        expectNoStreamHandlerCalled(callbacks);
+    });
+
     it('RUN_STARTED adopts the chat id from threadId', () => {
         const callbacks = makeCallbacks();
 

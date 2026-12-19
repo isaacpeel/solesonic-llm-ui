@@ -83,6 +83,22 @@ describe('authClient', () => {
         expect(token).toBeNull();
     });
 
+    it('refreshes any token with under 30 minutes left before handing it out', async () => {
+        authService.setKeycloakInstance(mockKeycloakInstance);
+
+        await authService.getAccessToken();
+
+        expect(mockKeycloakInstance.updateToken).toHaveBeenCalledWith(1800);
+    });
+
+    it('forces a refresh when asked to', async () => {
+        authService.setKeycloakInstance(mockKeycloakInstance);
+
+        await authService.getAccessToken({forceRefresh: true});
+
+        expect(mockKeycloakInstance.updateToken).toHaveBeenCalledWith(-1);
+    });
+
     it('should verify token is valid before returning', async () => {
         authService.setKeycloakInstance(mockKeycloakInstance);
 

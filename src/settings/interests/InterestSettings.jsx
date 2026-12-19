@@ -6,6 +6,7 @@ import log from "loglevel";
 import interestService from "../../service/InterestService.js";
 import InterestAgentCard from "./InterestAgentCard.jsx";
 import DeleteInterestAgentDialog from "./DeleteInterestAgentDialog.jsx";
+import InterestSuggestionsSetting from "./InterestSuggestionsSetting.jsx";
 import "./InterestSettings.css";
 
 const InterestSettings = () => {
@@ -93,6 +94,8 @@ const InterestSettings = () => {
             <p className="settings-content-subtitle">
                 News agents that keep you posted on things you follow. Each update arrives as a new chat.
             </p>
+
+            <InterestSuggestionsSetting/>
 
             {loadFailed && (
                 <div className="interest-settings-error" role="alert">

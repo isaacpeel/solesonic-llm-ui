@@ -20,9 +20,9 @@ function MessageComposer({
     disabled = false,
     placeholder,
     ariaLabel,
-    loading = false,
     onStop = null,
     showSend = true,
+    sendLabel = 'Send message',
     focusSuppressed = false,
     onKeyDown,
     onPaste,
@@ -105,14 +105,6 @@ function MessageComposer({
                             rows={1}
                         />
 
-                        {loading && (
-                            <div className="dots-loader">
-                                <div className="dot"></div>
-                                <div className="dot"></div>
-                                <div className="dot"></div>
-                            </div>
-                        )}
-
                         {onStop && (
                             <button
                                 type="button"
@@ -131,8 +123,8 @@ function MessageComposer({
                                 className="composer-send-button"
                                 onClick={submitMessage}
                                 disabled={!canSubmit}
-                                aria-label="Send message"
-                                title="Send message"
+                                aria-label={sendLabel}
+                                title={sendLabel}
                             >
                                 <ArrowUpIcon/>
                             </button>

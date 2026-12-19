@@ -8,6 +8,7 @@ import {normalizeGeneratedVideo} from './VideoGenerationService.js';
 import {SYSTEM as SYSTEM_MESSAGE_TYPE} from '../chat/message/ChatMessage.jsx';
 import {isAnalyzableCode} from '../util/analyzeRequest.js';
 import {TOOL_ACTIVITY_EVENT} from '../chat/activity/toolActivity.js';
+import interestOfferEvents from '../interests/interestOfferEvents.js';
 
 export const RUN_STARTED = "RUN_STARTED";
 export const RUN_FINISHED = "RUN_FINISHED";
@@ -26,6 +27,7 @@ export const CUSTOM_IMAGE = "image";
 export const CUSTOM_VIDEO = "video";
 export const CUSTOM_FAILURE = "failure";
 export const CUSTOM_CANCEL = "cancel";
+export const CUSTOM_INTEREST_OFFER = "interest_offer";
 export const CUSTOM_TOOL = TOOL_ACTIVITY_EVENT;
 
 export const TERMINAL_RUN_EVENTS = [RUN_FINISHED, RUN_ERROR];
@@ -400,7 +402,7 @@ function handleRunError(runErrorData, {appendErrorMessage, stopStreamingLastAIMe
     setElicitationSubmitting(false);
 }
 
-function handleCustomEvent(customEventData, {appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
+function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
     const customValue = customEventData?.value;
 
     switch (customEventData?.name) {
@@ -440,6 +442,9 @@ function handleCustomEvent(customEventData, {appendNotificationMessage, attachGe
         case CUSTOM_FAILURE:
             surfaceErrorText(readFailureText(customValue), appendErrorMessage,
                 typeof customValue === 'object' ? failureDetails(customValue) : undefined);
+            break;
+        case CUSTOM_INTEREST_OFFER:
+            interestOfferEvents.announce(chatId, customValue);
             break;
     }
 }

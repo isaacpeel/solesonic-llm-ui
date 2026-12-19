@@ -57,7 +57,7 @@ const codeChildLanguage = (children) => {
 
 const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
 
-function ChatCard({message, children, footer, onExpandImage}) {
+function ChatCard({message, children, footer, onExpandImage, showResponseMetadata = true}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
     const components = useMemo(() => ({
@@ -185,7 +185,7 @@ function ChatCard({message, children, footer, onExpandImage}) {
     return (
         <div className="message-with-actions">
             {card}
-            <MessageFooter message={message}/>
+            <MessageFooter message={message} showResponseMetadata={showResponseMetadata}/>
         </div>
     );
 }
@@ -195,6 +195,7 @@ ChatCard.propTypes = {
     children: PropTypes.node,
     footer: PropTypes.node,
     onExpandImage: PropTypes.func,
+    showResponseMetadata: PropTypes.bool,
 };
 
 export default ChatCard;

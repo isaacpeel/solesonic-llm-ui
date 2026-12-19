@@ -41,12 +41,17 @@ vi.mock('keycloak-js', () => ({
     }),
 }));
 
+vi.mock('../../src/telemetry.js', () => ({
+    shareTokenWithTelemetry: vi.fn(),
+}));
+
 vi.mock('../../src/util/pageLifecycle.js', () => ({
     observePageResumed: vi.fn().mockReturnValue(() => {}),
 }));
 
 import {observePageResumed} from '../../src/util/pageLifecycle.js';
 import pushSubscriptionService from '../../src/service/PushSubscriptionService.js';
+import {shareTokenWithTelemetry} from '../../src/telemetry.js';
 
 const Consumer = () => {
     const {authenticated, loading, keycloak, login} = useKeycloak();
@@ -82,6 +87,25 @@ describe('KeycloakProvider', () => {
         lastKeycloakInstance.onAuthError(errorData);
 
         expect(authService.authFailure).toHaveBeenCalledWith('access_denied');
+    });
+
+    test('shares the token with telemetry on sign-in and every refresh, and clears it on logout', () => {
+        mockInit = vi.fn().mockReturnValue(new Promise(() => {}));
+        mockTokenParsed = {exp: 1234};
+
+        render(
+            <KeycloakProvider>
+                <Consumer/>
+            </KeycloakProvider>
+        );
+
+        lastKeycloakInstance.onAuthSuccess();
+        lastKeycloakInstance.onAuthRefreshSuccess();
+        expect(shareTokenWithTelemetry).toHaveBeenNthCalledWith(1, 'fake-token', 1234);
+        expect(shareTokenWithTelemetry).toHaveBeenNthCalledWith(2, 'fake-token', 1234);
+
+        lastKeycloakInstance.onAuthLogout();
+        expect(shareTokenWithTelemetry).toHaveBeenLastCalledWith(null);
     });
 
     test('keeps keycloak usable (login callable) after init() rejects', async () => {
@@ -328,6 +352,9 @@ describe('KeycloakProvider logout', () => {
             expect(lastKeycloakInstance.logout).toHaveBeenCalledWith({redirectUri: window.location.origin});
         });
         expect(pushSubscriptionService.releaseOnLogout.mock.invocationCallOrder[0])
+            .toBeLessThan(lastKeycloakInstance.logout.mock.invocationCallOrder[0]);
+        expect(shareTokenWithTelemetry).toHaveBeenLastCalledWith(null);
+        expect(shareTokenWithTelemetry.mock.invocationCallOrder.at(-1))
             .toBeLessThan(lastKeycloakInstance.logout.mock.invocationCallOrder[0]);
     });
 

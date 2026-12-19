@@ -3,11 +3,12 @@
     align-items: center;
     justify-content: center;
     padding: 10px;
-    padding-bottom: max(10px, calc(10px + env(safe-area-inset-bottom) - var(--keyboard-inset, 0px)));
+    padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - var(--keyboard-inset, 0px)));
     position: fixed;
     bottom: var(--keyboard-inset, 0px);
     left: 0;
     right: 0;
+    background-color: var(--background-color);
 }
 
 .textarea-parent {
@@ -174,41 +175,6 @@
 
 .composer-stop-button + .composer-send-button {
     margin-left: 6px;
-}
-
-.dots-loader {
-    display: flex;
-    gap: 5px;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    padding: 10px 0;
-}
-
-.dot {
-    width: 6px;
-    height: 6px;
-    background-color: var(--text-color);
-    border-radius: 50%;
-    animation: blink 1.5s infinite;
-}
-
-.dot:nth-child(2) {
-    animation-delay: 0.3s;
-}
-
-.dot:nth-child(3) {
-    animation-delay: 0.6s;
-}
-
-@keyframes blink {
-    0%, 50%, 100% {
-        opacity: 0;
-    }
-    25%, 75% {
-        opacity: 1;
-    }
 }
 
 @media (max-width: 768px) {

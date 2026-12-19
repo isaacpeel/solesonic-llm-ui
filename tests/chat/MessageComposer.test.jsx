@@ -61,15 +61,21 @@ describe('MessageComposer', () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    it('shows stop in place of send and the loader on request', () => {
+    it('shows stop in place of send on request, with no loading dots', () => {
         const onStop = vi.fn();
-        const {container} = renderComposer({onStop, showSend: false, loading: true});
+        const {container} = renderComposer({onStop, showSend: false});
 
         fireEvent.click(container.querySelector('.composer-stop-button'));
 
         expect(onStop).toHaveBeenCalledTimes(1);
         expect(container.querySelector('.composer-send-button')).toBeNull();
-        expect(container.querySelector('.dots-loader')).not.toBeNull();
+        expect(container.querySelector('.dots-loader')).toBeNull();
+    });
+
+    it('labels the send button as the caller asks', () => {
+        const {container} = renderComposer({sendLabel: 'Queue message'});
+
+        expect(container.querySelector('.composer-send-button').getAttribute('aria-label')).toBe('Queue message');
     });
 });
 

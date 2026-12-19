@@ -92,6 +92,8 @@ function useChatStream({
     const [loading, setLoading] = useState(false);
     const [inputValue, setInputValue] = useState('');
     const [attachmentNotice, setAttachmentNotice] = useState(null);
+    const [queuedMessage, setQueuedMessage] = useState(null);
+    const queuedMessageRef = useRef(null);
     const controller = useRef(null);
 
     /*
@@ -202,11 +204,25 @@ function useChatStream({
      * still waiting on this turn goes with it, since it would reconcile against a conversation
      * the user has left.
      */
+    /* A queued message is never thrown away: anything that stops it going out puts its text back in the box. */
+    const unqueueMessage = useCallback(() => {
+        const queued = queuedMessageRef.current;
+
+        if (!queued) {
+            return;
+        }
+
+        queuedMessageRef.current = null;
+        setQueuedMessage(null);
+        setInputValue((currentValue) => (currentValue.trim() ? `${queued.text}\n\n${currentValue}` : queued.text));
+    }, []);
+
     const abortActiveStream = useCallback(() => {
         controller.current?.abort();
         controller.current = null;
         cancelActiveRecovery();
-    }, [cancelActiveRecovery]);
+        unqueueMessage();
+    }, [cancelActiveRecovery, unqueueMessage]);
 
     const handleInputChange = (event) => {
         setInputValue(event.target.value);
@@ -364,6 +380,10 @@ function useChatStream({
             return await sendInsteadOfOpenPrompt(composer.dismissElicitation, turnComposer);
         }
 
+        if (turnInProgress) {
+            return queueMessage();
+        }
+
         if (loading) {
             return false;
         }
@@ -382,6 +402,25 @@ function useChatStream({
         }
 
         await sendTurn(selectedCommand, submittedMessageText, turnComposer);
+
+        return true;
+    };
+
+    const queueMessage = () => {
+        if (queuedMessageRef.current) {
+            return false;
+        }
+
+        const queuedText = getMessageTextRef?.current?.() || inputValue.trim();
+
+        if (!queuedText) {
+            return false;
+        }
+
+        const queued = {text: queuedText, command: getSelectedCommandRef?.current?.() || null};
+        queuedMessageRef.current = queued;
+        setQueuedMessage(queued);
+        setInputValue('');
 
         return true;
     };
@@ -445,6 +484,7 @@ function useChatStream({
             rejectPendingModel: rejectTurnPendingModel,
             clearModelNotice: clearTurnModelNotice,
             keepInput,
+            restoreTextOnFailure,
         } = turnComposer;
 
         /* Never rejects; a failed caption keeps the original id rather than blocking the send. */
@@ -592,6 +632,8 @@ function useChatStream({
 
             if (!keepInput) {
                 setInputValue(submittedMessageText);
+            } else if (restoreTextOnFailure) {
+                setInputValue((currentValue) => (currentValue.trim() ? `${submittedMessageText}\n\n${currentValue}` : submittedMessageText));
             }
 
             if (settledEntries.length > 0) {
@@ -782,6 +824,31 @@ function useChatStream({
         }
     };
 
+    const sendTurnRef = useRef(null);
+
+    useEffect(() => {
+        sendTurnRef.current = sendTurn;
+    });
+
+    useEffect(() => {
+        if (turnInProgress || !queuedMessageRef.current) {
+            return;
+        }
+
+        const queued = queuedMessageRef.current;
+        queuedMessageRef.current = null;
+        setQueuedMessage(null);
+
+        void sendTurnRef.current(queued.command, queued.text, {
+            attachmentTray: null,
+            pendingModel: null,
+            rejectPendingModel: null,
+            clearModelNotice: null,
+            keepInput: true,
+            restoreTextOnFailure: true,
+        });
+    }, [turnInProgress]);
+
     /*
      * Sends the cancel signal for the turn in progress. Fire-and-forget on the server side — the
      * outcome still arrives as a `cancel` CUSTOM event and RUN_FINISHED on the stream already open, so this
@@ -794,6 +861,7 @@ function useChatStream({
             return;
         }
 
+        unqueueMessage();
         stoppingRef.current = true;
         setStreamActive(false);
         setAttachedTurnActive(false);
@@ -818,7 +886,7 @@ function useChatStream({
                 setAttachedTurnActive(true);
             }
         }
-    }, [streamActive, attachedTurnActive]);
+    }, [streamActive, attachedTurnActive, unqueueMessage]);
 
     return {
         loading,
@@ -839,6 +907,8 @@ function useChatStream({
         stopChat,
         attachIfInFlight,
         sendCommandTurn,
+        queuedMessage,
+        unqueueMessage,
     };
 }
 

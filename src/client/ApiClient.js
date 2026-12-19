@@ -25,7 +25,7 @@ export async function readApiErrorBody(response) {
     }
 }
 
-async function request(method, uri, { body, headers = {}, noOp = false, responseType = 'json', signal, cache } = {}) {
+async function request(method, uri, { body, headers = {}, noOp = false, responseType = 'json', signal, cache, keepalive } = {}) {
     const token = await authService.getAccessToken();
 
     const requestHeaders = { ...headers };
@@ -44,6 +44,8 @@ async function request(method, uri, { body, headers = {}, noOp = false, response
         body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
         signal,
         ...(cache ? { cache } : {}),
+        /* Lets a request sent as the page is hidden or closed finish after it. */
+        ...(keepalive ? { keepalive } : {}),
     };
 
     let response = await fetch(uri, init);

@@ -1,4 +1,4 @@
-import {useCallback, useRef, useState, useEffect} from 'react';
+import {Fragment, useCallback, useRef, useState, useEffect} from 'react';
 import {ArrowDownIcon} from '@heroicons/react/20/solid';
 import {toast} from 'react-toastify';
 import log from 'loglevel';
@@ -8,7 +8,7 @@ import './ChatScreen.css';
 
 import ChatMessage, {USER} from "./message/ChatMessage.jsx";
 import ChatHeader from "./header/ChatHeader.jsx";
-import {ASSISTANT_NAME, latestModelName} from "./message/messageIdentity.js";
+import {ASSISTANT_NAME, latestModelName, latestResponseKey, latestResponseStats} from "./message/messageIdentity.js";
 import ChatInput from "./composer/ChatInput.jsx";
 import ElicitationPrompt from "../elicitation/ElicitationPrompt.jsx";
 import AttachmentLightbox from "./attachment/AttachmentLightbox.jsx";
@@ -16,7 +16,10 @@ import SoundBlockedButton from "./SoundBlockedButton.jsx";
 import InterestOfferBanner from "../interests/InterestOfferBanner.jsx";
 import isEmptyNewConversation from "../interests/isEmptyNewConversation.js";
 import NewsUpdateBanner from "../interests/NewsUpdateBanner.jsx";
+import InlineInterestOffer from "../interests/InlineInterestOffer.jsx";
 import useInterestUpdate from '../hooks/useInterestUpdate.js';
+import useInterestOffer from '../hooks/useInterestOffer.js';
+import usePushPresence from '../hooks/usePushPresence.js';
 import useChatHistory from '../hooks/useChatHistory.js';
 import useChatUrlSync from '../hooks/useChatUrlSync.js';
 import {useChatTurn} from '../context/useChatTurn.jsx';
@@ -122,6 +125,8 @@ function ChatScreen() {
         retryRecovery,
         streamActive,
         stopChat,
+        queuedMessage,
+        unqueueMessage,
         activeElicitation,
         setActiveElicitation,
         elicitationValues,
@@ -134,6 +139,9 @@ function ChatScreen() {
     } = chatTurn;
 
     const {attachSoundSurface} = soundPlayer;
+
+    const interestOffer = useInterestOffer({chatId, chatHistory, turnInProgress: loading});
+    usePushPresence(chatId);
 
     const logsAvailable = useCommandAvailable(slashCommandService.fetchCommands, LOGS_COMMAND);
     const analyzeError = useCallback(
@@ -224,6 +232,8 @@ function ChatScreen() {
     };
 
     const modelFallback = latestModelName(chatHistory);
+    const responseStats = latestResponseStats(chatHistory);
+    const latestResponseEntryKey = latestResponseKey(chatHistory);
     const emptyConversation = isEmptyNewConversation(chatId, chatHistory);
 
     const trayStateClassName = attachmentTray.trayEntries.length > 0
@@ -248,14 +258,23 @@ function ChatScreen() {
 
 
                 {chatHistory.map((entry) => (
-                    <ChatMessage
-                        key={entry._key}
-                        message={entry}
-                        modelLabel={chatModel.labelFor}
-                        onExpandImage={openLightbox}
-                        onAnalyzeError={logsAvailable ? analyzeError : undefined}
-                        analyzeBusy={loading}
-                    />
+                    <Fragment key={entry._key}>
+                        <ChatMessage
+                            message={entry}
+                            modelLabel={chatModel.labelFor}
+                            isLatestResponse={entry._key === latestResponseEntryKey}
+                            onExpandImage={openLightbox}
+                            onAnalyzeError={logsAvailable ? analyzeError : undefined}
+                            analyzeBusy={loading}
+                        />
+                        {interestOffer.offer && interestOffer.anchorKey === entry._key && (
+                            <InlineInterestOffer
+                                key={interestOffer.offer.id}
+                                offer={interestOffer.offer}
+                                onRemove={interestOffer.remove}
+                            />
+                        )}
+                    </Fragment>
                 ))}
 
                 <InterestOfferBanner showing={emptyConversation}/>
@@ -304,6 +323,9 @@ function ChatScreen() {
                     promptOpen={isDismissibleElicitation(activeElicitation)}
                     streamActive={streamActive}
                     onStopChat={stopChat}
+                    canQueue
+                    queuedMessage={queuedMessage}
+                    onUnqueue={unqueueMessage}
                     inputValue={inputValue}
                     handleInputChange={handleInputChange}
                     handleSubmit={handleSubmit}
@@ -328,6 +350,7 @@ function ChatScreen() {
                     composerContainerRef={composerRef}
                     modelPicker={chatModel}
                     modelFallbackLabel={modelFallback}
+                    responseStats={responseStats}
                 />
             </div>
 

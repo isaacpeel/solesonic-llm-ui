@@ -345,6 +345,7 @@ describe('resuming a dropped stream', () => {
         isPageHidden.mockReturnValue(false);
         observePageResumed.mockImplementation(() => () => {});
         chatService.findChatDetails.mockResolvedValue(chatWithReply());
+        chatService.findChatDetails.mockResolvedValueOnce(chatWithoutReply());
         onResumeChunk = vi.fn();
 
         options = {
@@ -355,6 +356,44 @@ describe('resuming a dropped stream', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+    });
+
+    it('shows the persisted reply instead of replaying a turn that already finished', async () => {
+        chatService.findChatDetails.mockReset();
+        chatService.findChatDetails.mockResolvedValue(chatWithReply());
+
+        const {result} = renderHook(() => useStreamRecovery(options));
+        beginResume(result);
+
+        await waitFor(() => {
+            expect(result.current.recovering).toBe(false);
+        });
+
+        expect(chatService.chatStreamResume).not.toHaveBeenCalled();
+        expect(options.stopStreamingLastAIMessage).toHaveBeenCalled();
+        expect(options.reloadChatHistory).toHaveBeenCalledWith('chat-1');
+        expect(result.current.recoveryFailed).toBe(false);
+    });
+
+    it('resumes when the check for a finished turn fails', async () => {
+        chatService.findChatDetails.mockReset();
+        chatService.findChatDetails.mockRejectedValueOnce(new TypeError('Load failed'));
+        chatService.chatStreamResume.mockImplementation(async (chatId, lastEventId, {onChunk}) => {
+            onChunk({event: 'RUN_FINISHED', id: '1754062831270-0', data: '{}'});
+
+            return 'streamed';
+        });
+
+        const {result} = renderHook(() => useStreamRecovery(options));
+        beginResume(result);
+
+        await waitFor(() => {
+            expect(result.current.recovering).toBe(false);
+        });
+
+        expect(chatService.chatStreamResume).toHaveBeenCalledTimes(1);
+        expect(onResumeChunk).toHaveBeenCalledTimes(1);
+        expect(result.current.recoveryFailed).toBe(false);
     });
 
     it('replays the missed frames and never falls back to reconciling', async () => {
@@ -373,7 +412,7 @@ describe('resuming a dropped stream', () => {
         });
 
         expect(onResumeChunk).toHaveBeenCalledTimes(2);
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
         expect(options.reloadChatHistory).not.toHaveBeenCalled();
         expect(result.current.recoveryFailed).toBe(false);
     });
@@ -408,7 +447,7 @@ describe('resuming a dropped stream', () => {
             expect(options.reloadChatHistory).toHaveBeenCalled();
         });
 
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
         expect(options.stopStreamingLastAIMessage).toHaveBeenCalled();
         expect(result.current.recoveryFailed).toBe(false);
     });
@@ -443,7 +482,7 @@ describe('resuming a dropped stream', () => {
         }, {timeout: 5000});
 
         expect(chatService.chatStreamResume).toHaveBeenCalledTimes(2);
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
         expect(result.current.recoveryFailed).toBe(false);
     }, 10000);
 
@@ -470,7 +509,7 @@ describe('resuming a dropped stream', () => {
         expect(chatService.chatStreamResume).toHaveBeenCalledTimes(2);
         expect(chatService.chatStreamResume.mock.calls[1][1]).toBe('1754062831260-0');
         expect(onResumeChunk).toHaveBeenCalledTimes(2);
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
     });
 
     it('reconciles from history once resuming keeps failing', async () => {
@@ -552,7 +591,7 @@ describe('resuming a dropped stream', () => {
             expect(options.reloadChatHistory).toHaveBeenCalled();
         });
 
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
         expect(options.stopStreamingLastAIMessage).toHaveBeenCalled();
         expect(result.current.recoveryFailed).toBe(false);
     });
@@ -614,7 +653,7 @@ describe('resuming a dropped stream', () => {
             expect(result.current.recovering).toBe(false);
         });
 
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
         expect(onResumeChunk).toHaveBeenCalledTimes(1);
     });
 
@@ -628,7 +667,7 @@ describe('resuming a dropped stream', () => {
             expect(result.current.recoveryFailed).toBe(true);
         });
 
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
         expect(options.stopStreamingLastAIMessage).toHaveBeenCalled();
     });
 

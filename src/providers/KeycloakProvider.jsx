@@ -7,6 +7,7 @@ import {toast} from 'react-toastify';
 import authService from '../service/AuthService.js';
 import pushSubscriptionService from '../service/PushSubscriptionService.js';
 import {observePageResumed} from '../util/pageLifecycle.js';
+import {shareTokenWithTelemetry} from '../telemetry.js';
 
 // Create Keycloak context
 export const KeycloakContext = createContext(null);
@@ -72,6 +73,15 @@ export const KeycloakProvider = ({children}) => {
             keycloakInstance.updateToken(30).catch((error) => {
                 log.error('[KeycloakProvider] Token refresh failed', error);
             });
+        };
+
+        const shareToken = () => {
+            shareTokenWithTelemetry(keycloakInstance.token, keycloakInstance.tokenParsed?.exp);
+        };
+        keycloakInstance.onAuthSuccess = shareToken;
+        keycloakInstance.onAuthRefreshSuccess = shareToken;
+        keycloakInstance.onAuthLogout = () => {
+            shareTokenWithTelemetry(null);
         };
 
         keycloakInstance.onAuthError = (errorData) => {
@@ -185,6 +195,8 @@ export const KeycloakProvider = ({children}) => {
         } catch (releaseError) {
             log.warn('[KeycloakProvider] Push release failed; signing out anyway', releaseError);
         }
+
+        shareTokenWithTelemetry(null);
 
         keycloak.logout({
             redirectUri: window.location.origin,
