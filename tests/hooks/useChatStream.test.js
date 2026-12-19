@@ -2087,7 +2087,7 @@ describe('attaching to a turn already in flight', () => {
         });
 
         expect(options.reloadChatHistory).toHaveBeenCalled();
-        expect(chatService.findChatDetails).not.toHaveBeenCalled();
+        expect(chatService.findChatDetails).toHaveBeenCalledTimes(1);
         expect(result.current.recoveryFailed).toBe(false);
         expect(options.appendErrorMessage).not.toHaveBeenCalled();
     });
@@ -2302,23 +2302,141 @@ describe('typing while a dismissible prompt is open', () => {
         expect(historyForTypedTurn.at(-2)).toMatchObject({type: 'USER', text: 'Sam: toothbrush'});
     });
 
-    it('still blocks typing into an open run when the prompt is not dismissible', async () => {
+    it('queues the text behind a prompt that cannot be dismissed, and sends it once the run ends', async () => {
         const {result, run} = await startTurnThatRaisesPrompt(MCP_PROMPT);
         const dismissElicitation = vi.fn().mockResolvedValue(true);
+        holdRunOpen();
 
         let submitted = null;
         await act(async () => {
             submitted = await result.current.handleSubmit({dismissElicitation});
         });
 
-        expect(submitted).toBe(false);
+        expect(submitted).toBe(true);
         expect(dismissElicitation).not.toHaveBeenCalled();
+        expect(result.current.queuedMessage.text).toBe('Sam: toothbrush');
         expect(chatService.chatStream).toHaveBeenCalledTimes(1);
 
         await act(async () => {
             run.onChunk(runFinishedFrame());
             run.finish();
         });
+
+        await waitFor(() => expect(chatService.chatStream).toHaveBeenCalledTimes(2));
+        expect(chatService.chatStream.mock.calls[1][0].chatMessage).toBe('Sam: toothbrush');
+    });
+
+    async function startPlainTurn() {
+        const run = holdRunOpen();
+        const hook = renderHook((hookOptions) => useChatStream(hookOptions), {initialProps: options});
+
+        act(() => {
+            hook.result.current.setInputValue('first question');
+        });
+
+        act(() => {
+            void hook.result.current.handleSubmit();
+        });
+
+        await waitFor(() => expect(run.onChunk).not.toBeNull());
+
+        act(() => {
+            run.onChunk(runStartedFrame());
+        });
+
+        return {...hook, run};
+    }
+
+    async function queueText(result, text) {
+        act(() => {
+            result.current.setInputValue(text);
+        });
+
+        let queued = null;
+        await act(async () => {
+            queued = await result.current.handleSubmit();
+        });
+
+        return queued;
+    }
+
+    it('queues a message typed while a reply runs and sends it when the reply ends', async () => {
+        const {result, run} = await startPlainTurn();
+        holdRunOpen();
+
+        expect(await queueText(result, 'follow-up')).toBe(true);
+        expect(result.current.queuedMessage.text).toBe('follow-up');
+        expect(result.current.inputValue).toBe('');
+        expect(chatService.chatStream).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            run.onChunk(runFinishedFrame());
+            run.finish();
+        });
+
+        await waitFor(() => expect(chatService.chatStream).toHaveBeenCalledTimes(2));
+        expect(chatService.chatStream.mock.calls[1][0].chatMessage).toBe('follow-up');
+        expect(result.current.queuedMessage).toBeNull();
+    });
+
+    it('holds only one queued message and leaves the second in the box', async () => {
+        const {result, run} = await startPlainTurn();
+
+        await queueText(result, 'follow-up');
+
+        expect(await queueText(result, 'another one')).toBe(false);
+        expect(result.current.queuedMessage.text).toBe('follow-up');
+        expect(result.current.inputValue).toBe('another one');
+
+        await act(async () => {
+            result.current.unqueueMessage();
+            run.onChunk(runFinishedFrame());
+            run.finish();
+        });
+    });
+
+    it('puts the queued text back in the box and sends nothing when the reply is stopped', async () => {
+        const {result, run} = await startPlainTurn();
+
+        await queueText(result, 'follow-up');
+
+        act(() => {
+            result.current.setInputValue('draft');
+        });
+
+        await act(async () => {
+            await result.current.stopChat();
+        });
+
+        expect(result.current.queuedMessage).toBeNull();
+        expect(result.current.inputValue).toBe('follow-up\n\ndraft');
+
+        await act(async () => {
+            run.onChunk(runFinishedFrame());
+            run.finish();
+        });
+
+        expect(chatService.chatStream).toHaveBeenCalledTimes(1);
+    });
+
+    it('puts the text back for editing when the queued message is removed', async () => {
+        const {result, run} = await startPlainTurn();
+
+        await queueText(result, 'follow-up');
+
+        act(() => {
+            result.current.unqueueMessage();
+        });
+
+        expect(result.current.queuedMessage).toBeNull();
+        expect(result.current.inputValue).toBe('follow-up');
+
+        await act(async () => {
+            run.onChunk(runFinishedFrame());
+            run.finish();
+        });
+
+        expect(chatService.chatStream).toHaveBeenCalledTimes(1);
     });
 
     it('sends nothing and keeps the text when the run does not end after the decline', async () => {

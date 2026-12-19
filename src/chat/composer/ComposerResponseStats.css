@@ -1,0 +1,85 @@
+.composer-response-stats {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    margin-left: auto;
+    padding-right: 4px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--text-color);
+    white-space: nowrap;
+}
+
+.composer-response-stats-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    animation: composer-response-stats-fade-in 300ms ease-out;
+}
+
+.composer-response-stats-model,
+.composer-response-stats-speed {
+    opacity: 0.55;
+}
+
+.composer-response-stats-model {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.composer-response-stats-speed {
+    flex: 0 0 auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Same mark as the strip's own separator, which divides the paperclip from the model picker. */
+.composer-response-stats-separator {
+    flex: 0 0 auto;
+    width: 1px;
+    height: 12px;
+    background-color: var(--text-color);
+    opacity: 0.33;
+}
+
+/* The dot stays full colour while the dimmed text around it counts up. */
+.composer-response-stats-dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--send-color);
+    animation: composer-response-stats-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes composer-response-stats-pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.35;
+        transform: scale(0.7);
+    }
+}
+
+@keyframes composer-response-stats-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .composer-response-stats-content {
+        animation: none;
+    }
+
+    .composer-response-stats-dot {
+        animation: none;
+    }
+}

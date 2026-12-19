@@ -129,10 +129,6 @@ function ComposerAttachments({
             </div>
 
             <div className="composer-strip">
-                {footerStart}
-
-                {footerStart && <span className="composer-strip-separator" aria-hidden="true"/>}
-
                 <button
                     type="button"
                     className="composer-attach-button"
@@ -143,6 +139,10 @@ function ComposerAttachments({
                 >
                     <PaperClipIcon/>
                 </button>
+
+                {footerStart && <span className="composer-strip-separator" aria-hidden="true"/>}
+
+                {footerStart}
             </div>
 
             <input

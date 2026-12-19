@@ -120,6 +120,29 @@ describe('service worker push', () => {
         });
     });
 
+    it.each([
+        'TURN_FINISHED',
+        'TURN_FAILED',
+        'ELICITATION_WAITING',
+        'INTEREST_OFFER',
+        'INTEREST_UPDATE',
+        'AGENT_UPDATE',
+        'SESSION_INVITE',
+        'SESSION_TURN',
+        'SESSION_STARTED',
+        'shared_chat_message',
+        'VIDEO_READY',
+        'TEST',
+        undefined,
+    ])('shows the logo and badge on a %s alert', async (type) => {
+        await dispatch('push', pushEventWith({version: 1, type, title: 'Solesonic', body: 'Something happened'}));
+
+        expect(showNotification.mock.calls[0][1]).toMatchObject({
+            icon: '/icons/icon-192.png',
+            badge: '/icons/badge-96.png',
+        });
+    });
+
     it('opens the shared session for a shared chat message that names it', async () => {
         await dispatch('push', pushEventWith({
             version: 1,

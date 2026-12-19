@@ -7,6 +7,8 @@ const MAX_ATTEMPTS = 3;
 const AUTH_BLOCKED_UNTIL = 'authBlockedUntil';
 const AUTH_FAILURES_KEY = 'authFailuresKey';
 
+export const MIN_TOKEN_VALIDITY_SECONDS = 30 * 60;
+
 // The provider will set a keycloak instance
 let keycloakInstance = null;
 
@@ -29,7 +31,7 @@ const authService = {
         
         // Ensure the token is fresh
         try {
-            await keycloakInstance.updateToken(forceRefresh ? -1 : 5);
+            await keycloakInstance.updateToken(forceRefresh ? -1 : MIN_TOKEN_VALIDITY_SECONDS);
             return keycloakInstance.token;
         } catch (error) {
             log.error('Failed to refresh token:', error);

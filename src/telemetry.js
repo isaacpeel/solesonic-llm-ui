@@ -37,6 +37,38 @@ export function telemetryConfig(env) {
     };
 }
 
+export const TELEMETRY_TOKEN_COOKIE = 'otlp_token';
+
+const MAX_TOKEN_LENGTH = 3800;
+
+export function telemetryCookiePath(env, pageOrigin) {
+    const url = env.VITE_HYPERDX_URL;
+    if (!url || !pageOrigin) {
+        return null;
+    }
+    let parsed;
+    try {
+        parsed = new URL(url, pageOrigin);
+    } catch {
+        return null;
+    }
+    if (parsed.origin !== pageOrigin || /[;,\s]/.test(parsed.pathname)) {
+        return null;
+    }
+    return parsed.pathname.endsWith('/') ? parsed.pathname : `${parsed.pathname}/`;
+}
+
+export function shareTokenWithTelemetry(token, expiresAtSeconds, env = import.meta.env, doc = globalThis.document, now = Date.now) {
+    const path = telemetryCookiePath(env, doc?.location?.origin);
+    if (!path) {
+        return false;
+    }
+    const maxAge = token ? Math.floor((expiresAtSeconds ?? 0) - now() / 1000) : 0;
+    const share = maxAge > 0 && token.length <= MAX_TOKEN_LENGTH;
+    doc.cookie = `${TELEMETRY_TOKEN_COOKIE}=${share ? token : ''}; Path=${path}; Max-Age=${share ? maxAge : 0}; Secure; SameSite=Strict`;
+    return share;
+}
+
 export function initTelemetry(env = import.meta.env, client = HyperDX, clockSync = startClockSync) {
     const config = telemetryConfig(env);
     if (!config) {

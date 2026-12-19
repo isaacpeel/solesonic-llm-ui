@@ -62,13 +62,35 @@ function applicationManifestPlugin(applicationTitle) {
     }
 }
 
+function buildVersionPlugin(buildId) {
+    const versionSource = JSON.stringify({buildId})
+
+    return {
+        name: 'build-version',
+        config() {
+            return {define: {'import.meta.env.VITE_BUILD_ID': JSON.stringify(buildId)}}
+        },
+        configureServer(server) {
+            server.middlewares.use('/version.json', (request, response) => {
+                response.setHeader('Content-Type', 'application/json')
+                response.setHeader('Cache-Control', 'no-store')
+                response.end(versionSource)
+            })
+        },
+        generateBundle() {
+            this.emitFile({type: 'asset', fileName: 'version.json', source: versionSource})
+        },
+    }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({mode}) => {
     const environment = loadEnv(mode, process.cwd(), 'VITE_')
     const applicationTitle = environment.VITE_APP_TITLE?.trim() || DEFAULT_APPLICATION_TITLE
+    const buildId = new Date().toISOString()
 
     return {
-        plugins: [react(), tailwindcss(), applicationTitlePlugin(applicationTitle), applicationManifestPlugin(applicationTitle)],
+        plugins: [react(), tailwindcss(), applicationTitlePlugin(applicationTitle), applicationManifestPlugin(applicationTitle), buildVersionPlugin(buildId)],
         server: {
             port: 3000,
         },

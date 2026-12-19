@@ -126,6 +126,27 @@ function useStreamRecovery({reloadChatHistory, stopStreamingLastAIMessage}) {
              * wholesale by the persisted text. Reconciliation stays as the fallback.
              */
             if (onResumeChunk) {
+                if (await isTurnAlreadySettled(recoveryChatId, userMessageId)) {
+                    if (recoveryToken.cancelled) {
+                        return;
+                    }
+
+                    stopStreamingLastAIMessage();
+                    await reloadChatHistory(recoveryChatId);
+
+                    if (recoveryToken.cancelled) {
+                        return;
+                    }
+
+                    finishRecovery(false);
+
+                    return;
+                }
+
+                if (recoveryToken.cancelled) {
+                    return;
+                }
+
                 const resumeOutcome = await resumeUntilTerminal(recoveryToken, recoveryChatId, lastEventId, onResumeChunk);
 
                 if (recoveryToken.cancelled) {
@@ -271,6 +292,20 @@ function useStreamRecovery({reloadChatHistory, stopStreamingLastAIMessage}) {
 }
 
 export default useStreamRecovery;
+
+/*
+ * A turn that finished while the page was away is already persisted; replaying its frames one by
+ * one is far slower than reading it back, so the bubble would keep spinning for nothing.
+ */
+async function isTurnAlreadySettled(recoveryChatId, userMessageId) {
+    try {
+        return hasSettledTurn(await chatService.findChatDetails(recoveryChatId), userMessageId);
+    } catch (caughtError) {
+        log.warn('[useStreamRecovery] Could not check for a finished turn; resuming instead.', caughtError);
+
+        return false;
+    }
+}
 
 async function resumeUntilTerminal(recoveryToken, recoveryChatId, initialLastEventId, onResumeChunk) {
     let lastEventId = initialLastEventId;

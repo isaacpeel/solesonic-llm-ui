@@ -24,12 +24,13 @@ import {useSharedData} from '../context/useSharedData.jsx';
 import {resolveElicitationAction} from '../service/ElicitationService.js';
 import SharedSessionHeader from './SharedSessionHeader.jsx';
 import ModelSelect from '../chat/header/ModelSelect.jsx';
-import {latestModelName} from '../chat/message/messageIdentity.js';
+import {latestModelName, latestResponseKey, latestResponseStats} from '../chat/message/messageIdentity.js';
 import AddPeopleDialog from './AddPeopleDialog.jsx';
 import {isConversationSession, sharedAgentForSession} from './sharedAgents.js';
 import {MAXIMUM_CONVERSATION_MESSAGE_CHARACTERS, MAXIMUM_OTHER_PARTICIPANTS} from './sharedConversationLimits.js';
 import {isPromptForViewer, isViewersTurn, viewerParticipantName, waitingOn} from './sharedSessionTranscript.js';
 import {presentForViewer} from '../chat/message/hiddenSections.js';
+import usePushPresence from '../hooks/usePushPresence.js';
 import '../chat/ChatScreen.css';
 import './SharedSessions.css';
 
@@ -170,6 +171,8 @@ const SharedSessionScreenBody = ({sessionId}) => {
     const conversation = isConversationSession(session);
     const agent = sharedAgentForSession(session);
     const chatId = conversation ? session.chatId ?? null : null;
+    // Every session's pushes name its chat, whatever the mode.
+    usePushPresence(session?.chatId ?? null);
 
     const attachmentTray = useAttachmentTray({chatId, persistDraft: !!chatId});
     const chatModel = useChatModel({
@@ -403,6 +406,8 @@ const SharedSessionScreenBody = ({sessionId}) => {
                 )}
 
                 {presentedMessages.map((message) => {
+                    /* Only while the composer shows the newest reply's model and speed. */
+                    const isLatestResponse = takesMessages && !!conversation && message._key === latestResponseKey(presentedMessages);
                     const fromOther = message.type === USER && !message.mine;
                     const senderLabel = message.type === USER
                         ? (message.mine ? 'You' : message.senderName ?? 'Someone')
@@ -415,6 +420,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
                                 senderLabel={senderLabel}
                                 assistantLabel={conversation ? undefined : agent.label}
                                 modelLabel={chatModel.labelFor}
+                                isLatestResponse={isLatestResponse}
                                 onExpandImage={openLightbox}
                                 onAnalyzeError={logsAvailable && takesMessages ? analyzeError : undefined}
                                 analyzeBusy={!!activeRun || sending}
@@ -477,6 +483,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
                         onCaptionOpenChange={setIsCaptionRowOpen}
                         composerContainerRef={composerRef}
                         modelPicker={chatModel}
+                        responseStats={latestResponseStats(messages)}
                         placeholder={composerPlaceholder({activeRun, banner, otherName, agent, conversation})}
                         ariaLabel="Your message"
                         maxLength={MAXIMUM_CONVERSATION_MESSAGE_CHARACTERS}
@@ -495,7 +502,6 @@ const SharedSessionScreenBody = ({sessionId}) => {
                         disabled={composerLocked}
                         placeholder={composerPlaceholder({activeRun, banner, otherName, agent, conversation})}
                         ariaLabel="Your message"
-                        loading={sending || (!!activeRun && !myRunActive)}
                         onStop={viewerMayStop && myRunActive ? handleCancel : null}
                         showSend={!(viewerMayStop && myRunActive)}
                         containerRef={composerRef}
