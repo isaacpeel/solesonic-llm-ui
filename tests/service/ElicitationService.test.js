@@ -352,6 +352,62 @@ describe('handleElicitationSubmit', () => {
         expect(systemMessage.elicitationResponse).toBe('Blue');
     });
 
+    it('leaves fields outside the schema, like an approval card\'s interrupt id and hash, out of the summary', async () => {
+        streamService.chatStreamElicitationResponse.mockResolvedValue(undefined);
+        const args = makeSubmitArgs({
+            activeElicitation: {
+                message: 'Move IB-186 to In Progress?',
+                elicitationId: 'e-6',
+                chatId: 'c-1',
+                requestedSchema: {
+                    type: 'object',
+                    required: ['decision'],
+                    properties: {
+                        decision: {
+                            type: 'string',
+                            oneOf: [{const: 'approve', title: 'Approve'}, {const: 'reject', title: 'Reject'}],
+                        },
+                    },
+                },
+            },
+            elicitationValues: {chatId: 'c-1'},
+            overrideFields: {
+                decision: 'approve',
+                interruptId: 'int_43a03a73642f8bfe44170491',
+                proposalHash: 'sha256:45ab',
+                action: 'accept',
+            },
+        });
+
+        await elicitationService.handleElicitationSubmit(args);
+
+        const newHistory = args.setChatHistory.mock.calls[0][0];
+        const systemMessage = newHistory.find(message => message.type === SYSTEM);
+        expect(systemMessage.elicitationResponse).toBe('Approve');
+        const sentContent = streamService.chatStreamElicitationResponse.mock.calls[0][0];
+        expect(JSON.stringify(sentContent)).toContain('int_43a03a73642f8bfe44170491');
+    });
+
+    it('keeps the action field in the summary for a confirmation with empty properties', async () => {
+        streamService.chatStreamElicitationResponse.mockResolvedValue(undefined);
+        const args = makeSubmitArgs({
+            activeElicitation: {
+                message: 'Delete it?',
+                elicitationId: 'e-7',
+                chatId: 'c-1',
+                requestedSchema: {type: 'object', properties: {}},
+            },
+            elicitationValues: {chatId: 'c-1'},
+            overrideFields: {action: 'accept'},
+        });
+
+        await elicitationService.handleElicitationSubmit(args);
+
+        const newHistory = args.setChatHistory.mock.calls[0][0];
+        const systemMessage = newHistory.find(message => message.type === SYSTEM);
+        expect(systemMessage.elicitationResponse).toBe('Accept');
+    });
+
     it('merges overrideFields into the answer sent to streamService', async () => {
         streamService.chatStreamElicitationResponse.mockResolvedValue(undefined);
         const args = makeSubmitArgs({

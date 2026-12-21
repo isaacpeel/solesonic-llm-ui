@@ -170,6 +170,22 @@ const elicitationService = {
         return `${fieldValue}`;
     },
 
+    isSummaryField: (schema, fieldKey) => {
+        if (fieldKey === 'chatId') {
+            return false;
+        }
+
+        if (schema.properties) {
+            return Object.hasOwn(schema.properties, fieldKey);
+        }
+
+        if (schema.type || schema.enum || schema.oneOf) {
+            return fieldKey === 'value';
+        }
+
+        return true;
+    },
+
     handleElicitationChange: (fieldName, fieldValue, setElicitationValues) => {
         setElicitationValues((previousValues) => ({
             ...previousValues,
@@ -202,7 +218,7 @@ const elicitationService = {
 
         const schema = elicitationService.normalizeElicitationSchema(activeElicitation.requestedSchema);
         const summaryParts = Object.entries(fieldsToSend)
-            .filter(([fieldKey]) => fieldKey !== 'chatId')
+            .filter(([fieldKey]) => elicitationService.isSummaryField(schema, fieldKey))
             .map(([fieldKey, fieldValue]) => elicitationService.describeFieldValue(schema, fieldKey, fieldValue));
 
         const updatedHistory = chatHistory.filter((message) => !message.ephemeral);

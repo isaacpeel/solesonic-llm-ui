@@ -115,6 +115,24 @@ export const ElicitationDeclined = {
     },
 };
 
+export const ElicitationLongAnswerMobile = {
+    args: {
+        message: {
+            _key: 'msg-elicitation-long',
+            type: 'SYSTEM',
+            text: 'Move IB-186 to In Progress?',
+            elicitationResponse: 'Approve, a much longer answer than fits beside the question on a phone screen',
+        },
+    },
+    decorators: [
+        (Story) => (
+            <div style={{maxWidth: 360}}>
+                <Story/>
+            </div>
+        ),
+    ],
+};
+
 export const ErrorMessage = {
     args: {
         message: {
