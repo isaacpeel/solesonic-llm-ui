@@ -75,3 +75,34 @@
 .elicitation-dropdown-check {
     @apply h-4 w-4 flex-shrink-0 text-sky-400;
 }
+.approval-card-destructive {
+    @apply border-rose-500;
+}
+
+.approval-card-fields {
+    @apply space-y-2 text-sm;
+}
+
+.approval-card-field {
+    @apply grid grid-cols-[7rem_1fr] gap-2;
+}
+
+.approval-card-field dt {
+    @apply text-xs font-medium text-slate-300 pt-0.5;
+}
+
+.approval-card-value {
+    @apply whitespace-pre-wrap break-words text-slate-100;
+}
+
+.approval-card-input {
+    @apply block w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-100 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500;
+}
+
+.approval-card-textarea {
+    @apply min-h-32;
+}
+
+.approval-card-confirm {
+    @apply mt-3 block space-y-1 text-xs text-rose-200;
+}

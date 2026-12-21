@@ -343,7 +343,7 @@ function handleToolCallArgs(toolCallData, {chatId, setActiveElicitation, setElic
         if (propertyName === 'chatId') {
             initialValues[propertyName] = elicitation._meta?.chatId || elicitation.chatId || chatId || '';
         } else {
-            initialValues[propertyName] = '';
+            initialValues[propertyName] = properties[propertyName]?.default ?? '';
         }
     }
 

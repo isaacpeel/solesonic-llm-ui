@@ -359,3 +359,113 @@ export const FeudSetup = {
 export const FeudRematch = {
     render: () => <ControlledElicitationPrompt elicitation={FEUD_REMATCH} initialValues={{}} submitting={false}/>,
 };
+
+const JIRA_META = {'solesonic/elicitation': 'jira'};
+
+const JIRA_STORY_INTERRUPT = {
+    id: 'int_7f3c0001',
+    kind: 'approval',
+    message: 'Create this story in Jira?',
+    severity: 'normal',
+    proposal: {
+        type: 'jira.issue.create',
+        fields: {
+            project: 'PROJ',
+            issueType: 'Story',
+            summary: 'Warn before the session times out',
+            description: 'As a signed-in user,\nI want a warning before my session expires\nSo that I don\'t lose my work\n\nAcceptance criteria:\n\n- Warns 5 minutes before expiry\n- Extends the session when the user clicks Stay signed in',
+            assignee: 'Ana Diaz',
+            labels: ['auth'],
+        },
+    },
+    proposalHash: 'sha256:0f3c',
+    editable: ['summary', 'description', 'assignee'],
+    expiresAt: '2026-12-22T15:00:00+00:00',
+    origin: ['jira-stories', 'jira'],
+};
+
+const JIRA_STORY_APPROVAL = {
+    elicitationId: 'elicit-jira-story',
+    chatId: 'chat-1',
+    mode: 'form',
+    message: JIRA_STORY_INTERRUPT.message,
+    requestedSchema: {
+        type: 'object',
+        required: ['decision'],
+        properties: {
+            decision: {type: 'string', title: 'Decision', oneOf: [{const: 'approve', title: 'Approve'}, {const: 'reject', title: 'Reject'}]},
+            summary: {type: 'string', title: 'Summary', default: JIRA_STORY_INTERRUPT.proposal.fields.summary, maxLength: 255},
+            description: {type: 'string', title: 'Description', default: JIRA_STORY_INTERRUPT.proposal.fields.description, format: 'textarea'},
+            assignee: {type: 'string', title: 'Assignee', default: 'acc-ana',
+                oneOf: [{const: '', title: 'Unassigned'}, {const: 'acc-ana', title: 'Ana Diaz'}, {const: 'acc-ben', title: 'Ben Ito'}]},
+        },
+    },
+    _meta: {...JIRA_META, 'solesonic/interrupt': JIRA_STORY_INTERRUPT},
+};
+
+const JIRA_DELETE_APPROVAL = {
+    ...JIRA_STORY_APPROVAL,
+    elicitationId: 'elicit-jira-delete',
+    message: 'Permanently delete PROJ-42?',
+    requestedSchema: {type: 'object', required: ['decision'], properties: {decision: JIRA_STORY_APPROVAL.requestedSchema.properties.decision}},
+    _meta: {...JIRA_META, 'solesonic/interrupt': {
+        ...JIRA_STORY_INTERRUPT,
+        id: 'int_7f3c0002',
+        message: 'Permanently delete PROJ-42?',
+        severity: 'destructive',
+        proposal: {type: 'jira.issue.delete', fields: {issue: 'PROJ-42', summary: 'Old login page'}},
+        editable: [],
+    }},
+};
+
+const JIRA_STORY_VALUES = {
+    decision: '',
+    summary: JIRA_STORY_INTERRUPT.proposal.fields.summary,
+    description: JIRA_STORY_INTERRUPT.proposal.fields.description,
+    assignee: 'acc-ana',
+};
+
+export const JiraStoryApproval = {
+    render: () => (
+        <ControlledElicitationPrompt elicitation={JIRA_STORY_APPROVAL} initialValues={JIRA_STORY_VALUES} submitting={false}/>
+    ),
+};
+
+export const JiraStoryApprovalEditing = {
+    render: () => (
+        <ControlledElicitationPrompt elicitation={JIRA_STORY_APPROVAL} initialValues={JIRA_STORY_VALUES} submitting={false}/>
+    ),
+    play: async ({canvasElement}) => {
+        await userEvent.click(within(canvasElement).getByRole('button', {name: 'Edit'}));
+    },
+};
+
+export const JiraDestructiveApproval = {
+    render: () => (
+        <ControlledElicitationPrompt elicitation={JIRA_DELETE_APPROVAL} initialValues={{decision: ''}} submitting={false}/>
+    ),
+};
+
+const JIRA_MORE_ISSUES = {
+    elicitationId: 'elicit-jira-more',
+    chatId: 'chat-1',
+    mode: 'form',
+    message: 'Show more issues? (6 more)',
+    requestedSchema: {type: 'object', required: ['choice'], properties: {choice: {type: 'string', title: 'Choose',
+        oneOf: [{const: 'next', title: 'Show the next page'}, {const: 'all', title: 'Show all'}, {const: 'done', title: "That's enough"}]}}},
+    _meta: {...JIRA_META, 'solesonic/interrupt': {
+        id: 'int_7f3c0003',
+        kind: 'choice',
+        message: 'Show more issues? (6 more)',
+        severity: 'normal',
+        options: {choice: [{value: 'next', label: 'Show the next page'}, {value: 'all', label: 'Show all'}, {value: 'done', label: "That's enough"}]},
+        expiresAt: '2026-12-22T15:00:00+00:00',
+        origin: ['jira-query', 'jira'],
+    }},
+};
+
+export const JiraMoreIssuesChoice = {
+    render: () => (
+        <ControlledElicitationPrompt elicitation={JIRA_MORE_ISSUES} initialValues={{choice: ''}} submitting={false}/>
+    ),
+};
