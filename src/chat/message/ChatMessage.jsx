@@ -45,7 +45,7 @@ function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatest
         return (
             <>
                 <span className="elicitation-resolved-question">{message.text}</span>
-                <span className={`elicitation-resolved-badge ${badgeModifier}`}>
+                <span className={`elicitation-resolved-badge ${badgeModifier}`} title={displayResponse}>
                     ✓ {displayResponse}
                 </span>
             </>
