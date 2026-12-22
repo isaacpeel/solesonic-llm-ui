@@ -1,0 +1,15 @@
+.security-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 1rem 0;
+}
+
+.security-passkey-badge {
+    background-color: #4B5563;
+}
+
+.security-passkey-name {
+    overflow-wrap: anywhere;
+}

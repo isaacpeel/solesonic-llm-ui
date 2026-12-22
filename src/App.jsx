@@ -11,6 +11,7 @@ import MediaGallery from "./settings/gallery/MediaGallery.jsx";
 import {DEFAULT_ADMIN_GALLERY_LEVEL, DEFAULT_GALLERY_LEVEL} from "./settings/gallery/galleryLevels.js";
 import MemoryManagement from "./settings/memory/MemoryManagement.jsx";
 import {DEFAULT_ADMIN_MEMORY_LEVEL, DEFAULT_MEMORY_LEVEL} from "./settings/memory/memoryLevels.js";
+import SecuritySettings from "./settings/security/SecuritySettings.jsx";
 import NotificationSettings from "./settings/notifications/NotificationSettings.jsx";
 import InterestOfferScreen from "./interests/InterestOfferScreen.jsx";
 import SharedSessionsScreen from "./sharedsessions/SharedSessionsScreen.jsx";
@@ -65,6 +66,7 @@ export const routes = [
                 children: [
                     {index: true, element: <Navigate to="general" replace/>},
                     {path: "general", element: <GeneralUserSettings/>},
+                    {path: "security", element: <SecuritySettings/>},
                     {path: "notifications", element: <NotificationSettings/>},
                     {path: "connections", element: <ConnectionsSettings/>},
                     {path: "rag", element: <Navigate to={DEFAULT_RAG_LEVEL} replace/>},

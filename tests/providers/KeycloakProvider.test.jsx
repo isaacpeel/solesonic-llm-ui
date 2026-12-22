@@ -385,3 +385,79 @@ describe('KeycloakProvider logout', () => {
         });
     });
 });
+
+const PasskeyConsumer = () => {
+    const {authenticated, addPasskey, removePasskey, lastAction, clearLastAction} = useKeycloak();
+
+    return (
+        <div>
+            <span data-testid="authenticated">{String(authenticated)}</span>
+            <span data-testid="last-action">{JSON.stringify(lastAction)}</span>
+            <button onClick={addPasskey}>add</button>
+            <button onClick={() => removePasskey('passkey-1')}>remove</button>
+            <button onClick={clearLastAction}>clear</button>
+        </div>
+    );
+};
+
+const renderPasskeyConsumer = async () => {
+    render(
+        <KeycloakProvider>
+            <PasskeyConsumer/>
+        </KeycloakProvider>
+    );
+
+    await waitFor(() => {
+        expect(screen.getByTestId('authenticated').textContent).toBe('true');
+    });
+};
+
+describe('KeycloakProvider passkey actions', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        observePageResumed.mockImplementation(() => () => {});
+        mockInit = vi.fn().mockResolvedValue(true);
+        mockTokenParsed = undefined;
+        mockUserInfo = undefined;
+    });
+
+    test('keeps the action result that keycloak-js reports during init, until it is cleared', async () => {
+        mockInit = vi.fn().mockImplementation(async () => {
+            lastKeycloakInstance.onActionUpdate('success', 'webauthn-register-passwordless');
+            return true;
+        });
+
+        await renderPasskeyConsumer();
+
+        expect(JSON.parse(screen.getByTestId('last-action').textContent))
+            .toEqual({status: 'success', action: 'webauthn-register-passwordless'});
+
+        await act(async () => {
+            screen.getByText('clear').click();
+        });
+
+        expect(screen.getByTestId('last-action').textContent).toBe('null');
+    });
+
+    test('starts passkey registration and returns to the Security page', async () => {
+        await renderPasskeyConsumer();
+
+        screen.getByText('add').click();
+
+        expect(lastKeycloakInstance.login).toHaveBeenCalledWith({
+            action: 'webauthn-register-passwordless',
+            redirectUri: `${window.location.origin}/settings/security`,
+        });
+    });
+
+    test('starts removal of the named passkey and returns to the Security page', async () => {
+        await renderPasskeyConsumer();
+
+        screen.getByText('remove').click();
+
+        expect(lastKeycloakInstance.login).toHaveBeenCalledWith({
+            action: 'delete_credential:passkey-1',
+            redirectUri: `${window.location.origin}/settings/security`,
+        });
+    });
+});
