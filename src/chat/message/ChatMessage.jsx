@@ -21,7 +21,7 @@ function toArray(value) {
     return Array.isArray(value) ? value : [];
 }
 
-function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatestResponse = false, onExpandImage, onAnalyzeError, analyzeBusy = false}) {
+function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatestResponse = false, onExpandImage, onAnalyzeError, analyzeBusy = false, onDelete, deleteBusy = false}) {
     const isElicitation = !!message.elicitationResponse;
     const isAIMessage = message.type === AI;
     /* The newest reply's model and speed are shown in the composer instead. */
@@ -105,7 +105,14 @@ function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatest
     return (
         <div className={`chat-message-container ${containerClass}`}>
             {header}
-            <ChatCard message={message} onExpandImage={onExpandImage} footer={analyzeChildren} showResponseMetadata={!isLatestResponse}>
+            <ChatCard
+                message={message}
+                onExpandImage={onExpandImage}
+                footer={analyzeChildren}
+                showResponseMetadata={!isLatestResponse}
+                onDelete={onDelete}
+                deleteBusy={deleteBusy}
+            >
                 {commandBadgeChildren}
                 {attachmentChildren}
                 {elicitationChildren}

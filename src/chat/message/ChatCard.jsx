@@ -57,7 +57,7 @@ const codeChildLanguage = (children) => {
 
 const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
 
-function ChatCard({message, children, footer, onExpandImage, showResponseMetadata = true}) {
+function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, showResponseMetadata = true}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
     const components = useMemo(() => ({
@@ -127,7 +127,11 @@ function ChatCard({message, children, footer, onExpandImage, showResponseMetadat
     const text = isElicitation ? '' : message.text;
     const hasText = text && text.trim() !== '';
     const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !isElicitation;
-    const showMessageFooter = isAIMessage && !isElicitation && hasText && !isStreaming && !message.ephemeral;
+    const isSettledMessage = !isElicitation && !isStreaming && !message.ephemeral;
+    const hasReplyFooter = isAIMessage && isSettledMessage && hasText;
+    const isDeletable = !!onDelete && !!message.messageId && isSettledMessage && !isError
+        && !message.systemGenerated && (isAIMessage || message.type === USER);
+    const showMessageFooter = hasReplyFooter || isDeletable;
 
     const displayText = useMemo(() => {
         if (!hasText) {
@@ -185,7 +189,12 @@ function ChatCard({message, children, footer, onExpandImage, showResponseMetadat
     return (
         <div className="message-with-actions">
             {card}
-            <MessageFooter message={message} showResponseMetadata={showResponseMetadata}/>
+            <MessageFooter
+                message={message}
+                showResponseMetadata={showResponseMetadata && hasReplyFooter}
+                showCopy={hasReplyFooter}
+                onDelete={isDeletable && !deleteBusy ? onDelete : undefined}
+            />
         </div>
     );
 }
@@ -195,6 +204,8 @@ ChatCard.propTypes = {
     children: PropTypes.node,
     footer: PropTypes.node,
     onExpandImage: PropTypes.func,
+    onDelete: PropTypes.func,
+    deleteBusy: PropTypes.bool,
     showResponseMetadata: PropTypes.bool,
 };
 

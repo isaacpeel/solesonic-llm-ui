@@ -670,3 +670,52 @@ describe('ChatMessage Analyze button', () => {
         expect(text.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 });
+
+describe('Delete message', () => {
+    const deleteButton = () => screen.queryByRole('button', {name: 'Delete message'});
+
+    it.each(['USER', 'ASSISTANT'])('is offered on a saved %s message and hands back that message', (type) => {
+        const onDelete = vi.fn();
+        const message = buildMessage({type, text: 'Hello', messageId: 'message-1'});
+
+        render(<ChatMessage message={message} onDelete={onDelete}/>);
+        fireEvent.click(deleteButton());
+
+        expect(onDelete).toHaveBeenCalledWith(message);
+    });
+
+    it('is offered on a reply that is only an image', () => {
+        const message = buildMessage({messageId: 'message-1', generatedImages: [{id: 'image-1', url: '/images/image-1'}]});
+
+        render(<ChatMessage message={message} onDelete={vi.fn()}/>);
+
+        expect(deleteButton()).not.toBeNull();
+        expect(screen.queryByRole('button', {name: 'Copy message as markdown'})).toBeNull();
+    });
+
+    it('is not offered without a handler', () => {
+        render(<ChatMessage message={buildMessage({text: 'Hello', messageId: 'message-1'})}/>);
+
+        expect(deleteButton()).toBeNull();
+    });
+
+    it('is not offered while a turn is running', () => {
+        render(<ChatMessage message={buildMessage({text: 'Hello', messageId: 'message-1'})} onDelete={vi.fn()} deleteBusy/>);
+
+        expect(deleteButton()).toBeNull();
+    });
+
+    it.each([
+        ['has no message id', {type: 'USER', messageId: undefined}],
+        ['is streaming', {isStreaming: true}],
+        ['is the welcome message', {ephemeral: true}],
+        ['is a system message', {type: 'SYSTEM'}],
+        ['is an error', {type: 'ERROR'}],
+        ['is an answered prompt', {type: 'SYSTEM', elicitationResponse: 'accept'}],
+        ['records a cancelled turn', {systemGenerated: true}],
+    ])('is not offered on a message that %s', (_description, overrides) => {
+        render(<ChatMessage message={buildMessage({text: 'Hello', messageId: 'message-1', ...overrides})} onDelete={vi.fn()}/>);
+
+        expect(deleteButton()).toBeNull();
+    });
+});

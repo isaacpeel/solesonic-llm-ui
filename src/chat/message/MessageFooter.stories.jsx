@@ -26,6 +26,29 @@ export const WithoutMetadata = {
     },
 };
 
+export const WithDelete = {
+    args: {
+        message: {
+            type: 'ASSISTANT',
+            text: 'Here is the answer.',
+            responseMetadata: {tokensPerSecond: 222.23},
+        },
+        onDelete: () => {},
+    },
+};
+
+export const DeleteOnly = {
+    args: {
+        message: {
+            type: 'USER',
+            text: 'What is a lighthouse?',
+        },
+        showResponseMetadata: false,
+        showCopy: false,
+        onDelete: () => {},
+    },
+};
+
 export const DefaultModelName = {
     args: {
         message: {
