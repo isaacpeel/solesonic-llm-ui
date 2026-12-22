@@ -209,6 +209,10 @@ function formatChatMessages(chatId, response) {
             return;
         }
 
+        if (message.messageType === USER) {
+            pendingProgressNotifications = [];
+        }
+
         const base = {
             type: message.messageType,
             text: message.message,

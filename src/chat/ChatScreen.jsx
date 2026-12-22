@@ -7,6 +7,7 @@ import {useSharedData} from "../context/useSharedData.jsx";
 import './ChatScreen.css';
 
 import ChatMessage, {USER} from "./message/ChatMessage.jsx";
+import DeleteMessageDialog from "./message/DeleteMessageDialog.jsx";
 import ChatHeader from "./header/ChatHeader.jsx";
 import {ASSISTANT_NAME, latestModelName, latestResponseKey, latestResponseStats} from "./message/messageIdentity.js";
 import ChatInput from "./composer/ChatInput.jsx";
@@ -21,6 +22,7 @@ import useInterestUpdate from '../hooks/useInterestUpdate.js';
 import useInterestOffer from '../hooks/useInterestOffer.js';
 import usePushPresence from '../hooks/usePushPresence.js';
 import useChatHistory from '../hooks/useChatHistory.js';
+import useDeleteMessage from '../hooks/useDeleteMessage.js';
 import useChatUrlSync from '../hooks/useChatUrlSync.js';
 import {useChatTurn} from '../context/useChatTurn.jsx';
 import useElicitation from '../hooks/useElicitation.js';
@@ -84,13 +86,14 @@ function ChatScreen() {
         chatTurn.attachIfInFlight(hydratedChatId, chatDetails);
     }, [chatTurn]);
 
-    const {chatId, chatHistory, setChatHistory, appendErrorMessage} = useChatHistory({
+    const {chatId, chatHistory, setChatHistory, appendErrorMessage, removeMessage} = useChatHistory({
         onChatIdChangedExternally: () => {
             chatSwitchResetRef.current?.();
         },
         onChatNotFound: handleChatNotFound,
         onHydrated: handleHydrated,
     });
+    const messageDeletion = useDeleteMessage({chatId, removeMessage});
     const [isCaptionRowOpen, setIsCaptionRowOpen] = useState(false);
     const [lightboxAttachment, setLightboxAttachment] = useState(null);
     const lightboxInvokerRef = useRef(null);
@@ -266,6 +269,8 @@ function ChatScreen() {
                             onExpandImage={openLightbox}
                             onAnalyzeError={logsAvailable ? analyzeError : undefined}
                             analyzeBusy={loading}
+                            onDelete={messageDeletion.requestDelete}
+                            deleteBusy={loading}
                         />
                         {interestOffer.offer && interestOffer.anchorKey === entry._key && (
                             <InlineInterestOffer
@@ -305,6 +310,17 @@ function ChatScreen() {
                     <AttachmentLightbox
                         attachment={lightboxAttachment}
                         onClose={closeLightbox}
+                    />
+                )}
+
+                {messageDeletion.messageToDelete && (
+                    <DeleteMessageDialog
+                        key={messageDeletion.messageToDelete.messageId}
+                        text={messageDeletion.messageToDelete.text}
+                        streaming={loading}
+                        deleting={messageDeletion.deleting}
+                        onCancel={messageDeletion.cancelDelete}
+                        onConfirm={messageDeletion.confirmDelete}
                     />
                 )}
 

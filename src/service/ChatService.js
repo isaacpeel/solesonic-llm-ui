@@ -648,6 +648,10 @@ const chatService = {
         return await apiClient.delete(`${config.chatsUri}/${chatId}`);
     },
 
+    deleteChatMessage: async (chatId, messageId) => {
+        return await apiClient.delete(`${config.chatsUri}/${chatId}/messages/${messageId}`);
+    },
+
     /*
      * One page of the user's chats, newest first. The endpoint is a Spring `Pageable` one, so the
      * cursor is the page index — built with `URLSearchParams` rather than `buildUrl` so the service

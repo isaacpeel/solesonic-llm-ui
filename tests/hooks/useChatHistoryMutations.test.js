@@ -130,3 +130,55 @@ describe('finalizeLastAIMessage', () => {
         expect(nextHistory[0].messageId).toBe('assistant-1');
     });
 });
+
+describe('removeMessage', () => {
+    it('removes only the entry with the given message id', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [
+            {type: USER, text: 'first', _key: 'user-1', messageId: 'message-1'},
+            {type: AI, text: 'second', _key: 'ai-1', messageId: 'message-2'},
+            {type: USER, text: 'unsaved', _key: 'user-2'},
+        ];
+
+        mutations.removeMessage('message-1');
+
+        expect(applyLastUpdate(previousHistory)).toEqual([previousHistory[1], previousHistory[2]]);
+    });
+
+    it('leaves history alone when no entry matches', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [{type: USER, text: 'first', _key: 'user-1', messageId: 'message-1'}];
+
+        mutations.removeMessage('message-9');
+
+        expect(applyLastUpdate(previousHistory)).toBe(previousHistory);
+    });
+
+    it('does nothing without a message id', () => {
+        const {mutations, setChatHistory} = renderMutations();
+
+        mutations.removeMessage(undefined);
+
+        expect(setChatHistory).not.toHaveBeenCalled();
+    });
+});
+
+describe('finalizeLastAIMessage on a system-generated outcome', () => {
+    it('marks the bubble a cancelled turn left behind', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [{type: AI, text: 'Partial', _key: 'ai-1', isStreaming: true}];
+
+        mutations.finalizeLastAIMessage({message: {id: 'system-1', messageType: 'SYSTEM', message: 'Chat canceled'}});
+
+        expect(applyLastUpdate(previousHistory)[0].systemGenerated).toBe(true);
+    });
+
+    it('does not mark a normal reply', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [{type: AI, text: 'Partial', _key: 'ai-1', isStreaming: true}];
+
+        mutations.finalizeLastAIMessage({message: {id: 'assistant-1', messageType: 'ASSISTANT', message: 'Done'}});
+
+        expect(applyLastUpdate(previousHistory)[0].systemGenerated).toBe(false);
+    });
+});

@@ -115,6 +115,27 @@ describe('deleteChat', () => {
 });
 
 // ---------------------------------------------------------------------------
+// deleteChatMessage
+// ---------------------------------------------------------------------------
+
+describe('deleteChatMessage', () => {
+    it('deletes one message under its chat', async () => {
+        apiClient.delete.mockResolvedValue(null);
+
+        const result = await chatService.deleteChatMessage('67890', 'message-1');
+
+        expect(apiClient.delete).toHaveBeenCalledWith('https://api.example.com/chat/67890/messages/message-1');
+        expect(result).toBeNull();
+    });
+
+    it('propagates the failure', async () => {
+        apiClient.delete.mockRejectedValue(Object.assign(new Error('409'), {status: 409}));
+
+        await expect(chatService.deleteChatMessage('67890', 'message-1')).rejects.toMatchObject({status: 409});
+    });
+});
+
+// ---------------------------------------------------------------------------
 // cancelStream
 // ---------------------------------------------------------------------------
 

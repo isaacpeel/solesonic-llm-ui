@@ -92,6 +92,7 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
                     toolCalls: settledToolCalls(newHistory[lastIndex].toolCalls, response?.message?.toolCalls),
                     timestamp: response?.message?.timestamp ?? newHistory[lastIndex].timestamp ?? new Date().toISOString(),
                     isStreaming: false,
+                    systemGenerated: response?.message?.messageType === SYSTEM,
                     notifications: seedWasNeverFulfilled ? [] : newHistory[lastIndex].notifications,
                     hasSeededNotification: false,
                     visionStepUnconfirmed: seedWasNeverFulfilled,
@@ -307,6 +308,18 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         });
     }, [setChatHistory]);
 
+    const removeMessage = useCallback((messageId) => {
+        if (!messageId) {
+            return;
+        }
+
+        setChatHistory((previousHistory) => {
+            const remainingHistory = previousHistory.filter((message) => message.messageId !== messageId);
+
+            return remainingHistory.length === previousHistory.length ? previousHistory : remainingHistory;
+        });
+    }, [setChatHistory]);
+
     const updateAttachmentStatus = useCallback((attachmentUpdate) => {
         const attachmentId = attachmentUpdate?.attachmentId;
 
@@ -427,6 +440,7 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         appendSystemMessage,
         ensureChatIdFromResponse,
         adoptMessageIdForLastUserMessage,
+        removeMessage,
         updateAttachmentStatus,
         appendNotificationToLastAIMessage,
         recordToolActivityOnLastAIMessage,
