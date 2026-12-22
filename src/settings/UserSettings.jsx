@@ -5,7 +5,8 @@ import {
     CubeTransparentIcon,
     LightBulbIcon,
     NewspaperIcon,
-    PhotoIcon
+    PhotoIcon,
+    ShieldCheckIcon
 } from "@heroicons/react/24/solid";
 import SettingsLayout from "./SettingsLayout.jsx";
 
@@ -14,6 +15,7 @@ const SETTINGS_NAV_GROUPS = [
         label: "Account",
         items: [
             {to: "/settings/general", label: "General", Icon: UserCircleIcon},
+            {to: "/settings/security", label: "Security", Icon: ShieldCheckIcon},
             {to: "/settings/notifications", label: "Notifications", Icon: BellIcon}
         ]
     },

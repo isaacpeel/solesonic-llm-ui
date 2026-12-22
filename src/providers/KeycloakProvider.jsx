@@ -1,4 +1,4 @@
-import {createContext, useContext, useEffect, useState, useRef} from 'react';
+import {createContext, useCallback, useContext, useEffect, useState, useRef} from 'react';
 import Keycloak from 'keycloak-js';
 import keycloakConfig from '../config/keycloak.js';
 import PropTypes from 'prop-types';
@@ -13,6 +13,8 @@ import {shareTokenWithTelemetry} from '../telemetry.js';
 export const KeycloakContext = createContext(null);
 
 const REMOVED_SESSION_STORAGE_KEY = 'solesonic.keycloakSession';
+
+const SECURITY_SETTINGS_PATH = '/settings/security';
 
 const removeStoredSession = () => {
     if (typeof localStorage === 'undefined') {
@@ -43,6 +45,7 @@ export const KeycloakProvider = ({children}) => {
     const [authenticated, setAuthenticated] = useState(false);
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState(null);
+    const [lastAction, setLastAction] = useState(null);
     const didInitRef = useRef(false);
 
     // Initialize Keycloak exactly once
@@ -82,6 +85,10 @@ export const KeycloakProvider = ({children}) => {
         keycloakInstance.onAuthRefreshSuccess = shareToken;
         keycloakInstance.onAuthLogout = () => {
             shareTokenWithTelemetry(null);
+        };
+
+        keycloakInstance.onActionUpdate = (status, action) => {
+            setLastAction({status, action});
         };
 
         keycloakInstance.onAuthError = (errorData) => {
@@ -223,6 +230,17 @@ export const KeycloakProvider = ({children}) => {
         }
     };
 
+    const startAction = (action) => keycloak?.login({
+        action,
+        redirectUri: window.location.origin + SECURITY_SETTINGS_PATH,
+    });
+
+    const addPasskey = () => startAction('webauthn-register-passwordless');
+
+    const removePasskey = (credentialId) => startAction(`delete_credential:${credentialId}`);
+
+    const clearLastAction = useCallback(() => setLastAction(null), []);
+
     // Get current access token
     const getToken = () => {
         return keycloak?.token || null;
@@ -240,6 +258,10 @@ export const KeycloakProvider = ({children}) => {
         login,
         logout,
         refreshUser,
+        addPasskey,
+        removePasskey,
+        lastAction,
+        clearLastAction,
         getToken,
         hasRole,
         hasGroup,
