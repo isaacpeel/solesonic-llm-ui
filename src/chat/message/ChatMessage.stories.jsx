@@ -195,6 +195,41 @@ export const ToolActivityRunning = {
     },
 };
 
+const EXPERT_STEPS = [
+    'Understanding your question...',
+    'Choosing experts...',
+    'Asking the tv expert...',
+    'TV Expert: Planning searches...',
+    'TV Expert: Searching the web (3 queries)...',
+];
+
+const EXPERT_CALL = {toolCallId: 't1', name: 'ask_experts', arguments: '{"question":"Recommend a TV show to watch with my wife"}'};
+
+export const ExpertsRunning = {
+    args: {
+        message: {
+            _key: 'msg-ai-experts-running',
+            type: 'ASSISTANT',
+            text: '',
+            isStreaming: true,
+            notifications: EXPERT_STEPS,
+            toolCalls: [{...EXPERT_CALL, status: 'running', startedAt: Date.now() - 14000, durationMs: null}],
+        },
+    },
+};
+
+export const ExpertsFinished = {
+    args: {
+        message: {
+            _key: 'msg-ai-experts-finished',
+            type: 'ASSISTANT',
+            text: 'Here are five picks for the two of you.',
+            notifications: EXPERT_STEPS,
+            toolCalls: [{...EXPERT_CALL, status: 'ok', startedAt: 0, durationMs: 32600}],
+        },
+    },
+};
+
 export const ToolActivityFinished = {
     args: {
         message: {
