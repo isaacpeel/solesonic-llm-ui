@@ -33,6 +33,19 @@ beforeEach(() => {
     authService.getUserId.mockResolvedValue('user-7');
 });
 
+describe('MemoryService category filter', () => {
+    it('sends each category', async () => {
+        apiClient.get.mockResolvedValue({content: [], page: {}});
+
+        await memoryService.findAllMemories({kinds: ['FACT'], categories: ['tv', 'work']});
+
+        const searchParams = new URL(apiClient.get.mock.calls[0][0]).searchParams;
+
+        expect(searchParams.getAll('category')).toEqual(['tv', 'work']);
+        expect(searchParams.getAll('kind')).toEqual(['FACT']);
+    });
+});
+
 describe('MemoryService owner endpoints', () => {
     it('pages the caller\'s memories by default', async () => {
         apiClient.get.mockResolvedValue({content: [], page: {}});

@@ -76,6 +76,31 @@
     text-decoration: underline;
 }
 
+.memory-row-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.memory-row-category {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11px;
+    color: var(--settings-muted, #b0b0b0);
+    overflow-wrap: anywhere;
+}
+
+.memory-row-category-link {
+    color: var(--settings-accent, #0074d9);
+    text-decoration: none;
+}
+
+.memory-row-category-link:hover {
+    text-decoration: underline;
+}
+
 .memory-row-actions {
     display: flex;
     justify-content: flex-end;

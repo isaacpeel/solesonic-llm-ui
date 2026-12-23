@@ -118,6 +118,34 @@ describe('AllMemories filters', () => {
         );
     });
 
+    it('filters by the category in the URL until its chip is cleared', async () => {
+        memoryService.findAllMemories.mockResolvedValue(paged([]));
+
+        renderAllMemories('?kind=FACT&category=tv');
+
+        await waitFor(() => expect(memoryService.findAllMemories).toHaveBeenCalled());
+        expect(lastFilters()).toMatchObject({kinds: ['FACT'], categories: ['tv']});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Clear category tv'}));
+
+        await waitFor(() => expect(lastFilters().categories).toBeUndefined());
+        expect(lastFilters().kinds).toEqual(['FACT']);
+        expect(screen.queryByText(/Category:/)).toBeNull();
+    });
+
+    it('links each category of a memory to its group, and shows none before it is categorised', async () => {
+        memoryService.findAllMemories.mockResolvedValue(paged([
+            memory({categories: ['tv.favorites']}),
+            memory({id: 'memory-2', content: 'Not sorted yet', categories: []}),
+        ]));
+
+        renderAllMemories();
+
+        const link = await screen.findByRole('link', {name: 'fact.tv.favorites'});
+        expect(link.getAttribute('href')).toBe('/admin/memory/all?kind=FACT&category=tv.favorites');
+        expect(within(rowFor('Not sorted yet')).queryByRole('list', {name: 'Categories'})).toBeNull();
+    });
+
     it('reads its filters from the URL', async () => {
         memoryService.findAllMemories.mockResolvedValue(paged([]));
 

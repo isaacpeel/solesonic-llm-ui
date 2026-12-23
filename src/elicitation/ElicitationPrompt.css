@@ -95,6 +95,10 @@
     @apply whitespace-pre-wrap break-words text-slate-100;
 }
 
+.approval-card-list {
+    @apply list-disc space-y-1 pl-4;
+}
+
 .approval-card-input {
     @apply block w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-100 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500;
 }

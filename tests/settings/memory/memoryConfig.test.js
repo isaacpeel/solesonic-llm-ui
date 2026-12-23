@@ -62,10 +62,10 @@ describe('memoryLevels', () => {
         expect(levels.map((level) => level.level)).toEqual(['mine']);
     });
 
-    it('shows an izzy-bot-admin the three admin levels in the admin section', () => {
+    it('shows an izzy-bot-admin the four admin levels in the admin section', () => {
         const levels = visibleMemoryLevels((groupName) => groupName === IZZY_BOT_ADMIN, 'admin');
 
-        expect(levels.map((level) => level.level)).toEqual(['all', 'reflections', 'status']);
+        expect(levels.map((level) => level.level)).toEqual(['all', 'categories', 'reflections', 'status']);
     });
 
     it('shows a non-admin no admin levels', () => {

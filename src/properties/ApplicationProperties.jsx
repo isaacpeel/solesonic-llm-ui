@@ -19,6 +19,7 @@ config.videosUri = `${config.apiBaseUri}/videos`;
 config.mediaSharesUri = `${config.apiBaseUri}/media/shares`;
 config.soundsUri = `${config.apiBaseUri}/sounds`;
 config.memoriesUri = `${config.apiBaseUri}/memories`;
+config.memoryCategoriesUri = `${config.apiBaseUri}/memory-categories`;
 config.addressesUri = `${config.apiBaseUri}/addresses`;
 config.pushUri = `${config.apiBaseUri}/push`;
 config.llmKeysUri = `${config.apiBaseUri}/llm-keys`;

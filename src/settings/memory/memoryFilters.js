@@ -75,6 +75,10 @@ export const useMemorySearchParams = (sortOptions) => {
         });
     };
 
+    const removeFilterValue = (name, value) => {
+        updateSearchParams((nextSearchParams) => nextSearchParams.delete(name, value));
+    };
+
     return {
         searchParams,
         userIdFilter,
@@ -84,5 +88,6 @@ export const useMemorySearchParams = (sortOptions) => {
         applyUserId,
         changeSort,
         toggleFilter,
+        removeFilterValue,
     };
 };

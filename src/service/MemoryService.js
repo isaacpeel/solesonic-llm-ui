@@ -15,7 +15,7 @@ const appendAll = (searchParams, name, values) => {
     (values ?? []).forEach((value) => searchParams.append(name, value));
 };
 
-const pagedQueryString = ({userId, statuses, kinds, sorts}, page, size) => {
+const pagedQueryString = ({userId, statuses, kinds, categories, sorts}, page, size) => {
     const searchParams = new URLSearchParams({page: String(page), size: String(size)});
 
     if (userId) {
@@ -24,6 +24,7 @@ const pagedQueryString = ({userId, statuses, kinds, sorts}, page, size) => {
 
     appendAll(searchParams, 'status', statuses);
     appendAll(searchParams, 'kind', kinds);
+    appendAll(searchParams, 'category', categories);
     appendAll(searchParams, 'sort', sorts);
 
     return searchParams.toString();

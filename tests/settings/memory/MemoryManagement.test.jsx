@@ -17,6 +17,10 @@ vi.mock('../../../src/settings/memory/AllMemories.jsx', () => ({
     default: () => <div data-testid="all-memories"/>,
 }));
 
+vi.mock('../../../src/settings/memory/MemoryCategories.jsx', () => ({
+    default: () => <div data-testid="memory-categories"/>,
+}));
+
 vi.mock('../../../src/settings/memory/MemoryReflections.jsx', () => ({
     default: () => <div data-testid="memory-reflections"/>,
 }));
@@ -84,25 +88,26 @@ describe('MemoryManagement levels', () => {
         expect(tabs()).toHaveLength(0);
     });
 
-    it('shows an admin the three admin tabs in the admin section', async () => {
+    it('shows an admin the four admin tabs in the admin section', async () => {
         asUser({groups: [IZZY_BOT_ADMIN]});
 
         renderMemory('all', {admin: true});
 
-        await waitFor(() => expect(tabs()).toHaveLength(3));
-        expect(tabs().map((tab) => tab.textContent)).toEqual(['All Memories', 'Reflections', 'Status']);
+        await waitFor(() => expect(tabs()).toHaveLength(4));
+        expect(tabs().map((tab) => tab.textContent)).toEqual(['All Memories', 'Categories', 'Reflections', 'Status']);
     });
 
-    it('renders nothing in the admin section for a non-admin', async () => {
+    it.each(['all', 'categories'])('renders nothing at %s in the admin section for a non-admin', async (level) => {
         asUser();
 
-        const {container} = renderMemory('all', {admin: true});
+        const {container} = renderMemory(level, {admin: true});
 
         await waitFor(() => expect(container.innerHTML).toBe(''));
     });
 
     it.each([
         ['all', 'all-memories'],
+        ['categories', 'memory-categories'],
         ['reflections', 'memory-reflections'],
         ['status', 'memory-status'],
     ])('renders the %s view for an admin', async (level, testId) => {

@@ -549,3 +549,14 @@ describe('MyMemories forget everything', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 });
+
+describe('MyMemories categories', () => {
+    it('shows the owner their categories without links', async () => {
+        memoryService.findMemories.mockResolvedValue(paged([memory({categories: ['tv.favorites']})]));
+
+        render(<MemoryRouter><MyMemories/></MemoryRouter>);
+
+        expect(await screen.findByText('fact.tv.favorites')).toBeDefined();
+        expect(screen.queryByRole('link', {name: 'fact.tv.favorites'})).toBeNull();
+    });
+});

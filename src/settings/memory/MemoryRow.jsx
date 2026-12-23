@@ -16,6 +16,7 @@ import {
     STATUS_LABELS,
     userLabel,
 } from "./memoryLabels.js";
+import {categoryLabel, categoryMemoriesPath} from "./memoryCategoryPaths.js";
 import "./MemoryRow.css";
 
 const badgeModifier = (value) => (value ?? "").toLowerCase();
@@ -39,6 +40,7 @@ function MemoryRow({
     const confidence = memory.origin === MEMORY_ORIGINS.INFERRED ? formatConfidence(memory.confidence) : null;
     const lastConfirmed = formatRelativeTimestamp(memory.lastConfirmed);
     const chatIds = memory.chatIds ?? [];
+    const categories = memory.categories ?? [];
 
     const handleSaved = (updatedMemory) => {
         setEditing(false);
@@ -96,6 +98,22 @@ function MemoryRow({
                     )}
                 </div>
             </div>
+
+            {categories.length > 0 && (
+                <ul className="memory-row-categories" aria-label="Categories">
+                    {categories.map((path) => (
+                        <li key={path}>
+                            {showAdminColumns ? (
+                                <Link to={categoryMemoriesPath(memory.kind, path)} className="memory-row-category memory-row-category-link">
+                                    {categoryLabel(memory.kind, path)}
+                                </Link>
+                            ) : (
+                                <span className="memory-row-category">{categoryLabel(memory.kind, path)}</span>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
 
             {isPending && <p className="memory-row-hint">{PENDING_HINT}</p>}
 
