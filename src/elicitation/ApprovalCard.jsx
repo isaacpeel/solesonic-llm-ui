@@ -30,6 +30,19 @@ function displayValue(value) {
     return `${value}`;
 }
 
+/* Titles have commas and spaces of their own, so a feature's issues read as a list; issue keys stay on one line. */
+function ProposalValue({ name, value }) {
+    if (name === 'issues' && Array.isArray(value) && value.some((entry) => /\s/.test(entry))) {
+        return (
+            <ul className="approval-card-list">
+                {value.map((entry, index) => <li key={`${index}-${entry}`}>{entry}</li>)}
+            </ul>
+        );
+    }
+
+    return displayValue(value);
+}
+
 function awaitsSelection(propertyDef, value) {
     const options = elicitationService.getEnumOptions(propertyDef);
     return Boolean(options) && !options.some((option) => option.value === (value ?? ''));
@@ -128,12 +141,12 @@ function ApprovalCard({ elicitation, values, onChange, onSubmit, submitting }) {
                                     disabled={submitting}
                                 />
                             ) : (
-                                <span className="approval-card-value">
+                                <div className="approval-card-value">
                                     {editable.includes(name) && values[name] !== undefined && values[name] !== ''
                                         && !elicitationService.getEnumOptions(schemaProperties[name])
                                         ? values[name]
-                                        : displayValue(value)}
-                                </span>
+                                        : <ProposalValue name={name} value={value} />}
+                                </div>
                             )}
                         </dd>
                     </div>
@@ -185,6 +198,11 @@ const propertyDefShape = PropTypes.shape({
     format: PropTypes.string,
     maxLength: PropTypes.number,
 });
+
+ProposalValue.propTypes = {
+    name: PropTypes.string.isRequired,
+    value: PropTypes.any,
+};
 
 EditableControl.propTypes = {
     name: PropTypes.string.isRequired,

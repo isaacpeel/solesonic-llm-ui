@@ -6,6 +6,7 @@ import {DEFAULT_ADMIN_MEMORY_LEVEL, DEFAULT_MEMORY_LEVEL, findMemoryLevel, visib
 import {sectionPath, SETTINGS_SECTIONS} from "../settingsSections.js";
 import MyMemories from "./MyMemories.jsx";
 import AllMemories from "./AllMemories.jsx";
+import MemoryCategories from "./MemoryCategories.jsx";
 import MemoryReflections from "./MemoryReflections.jsx";
 import MemoryStatus from "./MemoryStatus.jsx";
 import "./MemoryManagement.css";
@@ -13,6 +14,7 @@ import "./MemoryManagement.css";
 const LEVEL_VIEWS = {
     mine: MyMemories,
     all: AllMemories,
+    categories: MemoryCategories,
     reflections: MemoryReflections,
     status: MemoryStatus,
 };

@@ -1,4 +1,4 @@
-import {FiAlertCircle} from "react-icons/fi";
+import {FiAlertCircle, FiX} from "react-icons/fi";
 
 import memoryService from "../../service/MemoryService.js";
 import usePagedList from "../../hooks/usePagedList.js";
@@ -52,15 +52,18 @@ const AllMemories = () => {
         applyUserId,
         changeSort,
         toggleFilter,
+        removeFilterValue,
     } = useMemorySearchParams(SORT_OPTIONS);
 
     const selectedStatuses = selectedFilterValues(searchParams, "status", STATUS_FILTERS);
     const selectedKinds = selectedFilterValues(searchParams, "kind", KIND_FILTERS);
+    const selectedCategories = searchParams.getAll("category");
 
     const filters = {
         userId: userIdFilter || undefined,
         statuses: subsetOrNone(selectedStatuses, STATUS_FILTERS),
         kinds: subsetOrNone(selectedKinds, KIND_FILTERS),
+        categories: selectedCategories.length > 0 ? selectedCategories : undefined,
         sorts: sortOption.sorts,
     };
 
@@ -151,6 +154,24 @@ const AllMemories = () => {
                     </select>
                 </div>
             </form>
+
+            {selectedCategories.length > 0 && (
+                <div className="all-memories-categories">
+                    {selectedCategories.map((category) => (
+                        <span key={category} className="memory-badge all-memories-category">
+                            Category: {category}
+                            <button
+                                type="button"
+                                className="all-memories-category-clear"
+                                aria-label={`Clear category ${category}`}
+                                onClick={() => removeFilterValue("category", category)}
+                            >
+                                <FiX aria-hidden="true"/>
+                            </button>
+                        </span>
+                    ))}
+                </div>
+            )}
 
             {loadError && (
                 <div className="memory-status-message memory-status-message-error" role="alert">

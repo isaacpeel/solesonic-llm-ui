@@ -15,6 +15,12 @@ export const MEMORY_LEVELS = [
         description: "Every user's memories, superseded ones included. Filter by user, status or kind."
     },
     {
+        level: 'categories',
+        label: 'Categories',
+        requiresGroup: GROUPS.IZZY_BOT_ADMIN,
+        description: "What every user's memories are about. Open a category to see its memories."
+    },
+    {
         level: 'reflections',
         label: 'Reflections',
         requiresGroup: GROUPS.IZZY_BOT_ADMIN,

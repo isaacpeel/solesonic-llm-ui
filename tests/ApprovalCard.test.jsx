@@ -76,6 +76,18 @@ describe('ApprovalCard', () => {
         }, expect.anything());
     });
 
+    it('lists the titles of a feature, and keeps issue keys on one line', () => {
+        const titles = ['Epic: Shared chats', 'Story: Invite, by link', 'Story: Leave a chat'];
+        const { unmount } = render(
+            <Harness elicitation={approvalElicitation({ fields: { issues: titles }, editable: [] })} onSubmit={vi.fn()} />,
+        );
+        expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(titles);
+        unmount();
+
+        render(<Harness elicitation={approvalElicitation({ fields: { issues: ['IB-1', 'IB-2'] }, editable: [] })} onSubmit={vi.fn()} />);
+        expect(screen.getByText('IB-1, IB-2')).toBeTruthy();
+    });
+
     it('rejects as an accepted answer, so the agent hears it', () => {
         const onSubmit = vi.fn();
         render(<Harness elicitation={approvalElicitation()} onSubmit={onSubmit} />);
