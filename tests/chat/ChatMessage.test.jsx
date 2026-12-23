@@ -356,10 +356,11 @@ describe('ChatMessage', () => {
             expect(container.querySelector('.message-actions .message-response-metadata').textContent).toBe('222.2 tok/s');
         });
 
-        it('shows the placeholder rate on an earlier reply the API gave no rate for', () => {
+        it('shows no rate on an earlier reply the API gave none for', () => {
             const {container} = render(<ChatMessage message={buildMessage({text: 'the answer', responseMetadata: {}})}/>);
 
-            expect(container.querySelector('.message-response-metadata').textContent).toBe('--/-- tok/s');
+            expect(container.querySelector('.message-response-metadata')).toBeNull();
+            expect(container.querySelector('.message-actions button')).not.toBeNull();
         });
 
         it('leaves the model and tok/s off the newest reply, which the composer shows', () => {

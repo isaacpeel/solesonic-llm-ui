@@ -3,7 +3,6 @@ import {formatElapsed} from '../../util/formatElapsed.js';
 import './ComposerResponseStats.css';
 
 const AUTO_MODEL_ID = 'auto';
-const UNAVAILABLE_TOKENS_PER_SECOND = '--/--';
 const TIMER_TICK_MILLIS = 100;
 
 /* Floors rather than rounds, so the displayed figure never overstates the measured speed. */
@@ -34,7 +33,7 @@ function PendingTimer() {
 
 /*
  * The newest reply's speed, as the API reported it in responseMetadata.tokensPerSecond; the UI never
- * derives a rate. With "auto" selected the model the router picked is named first, since the picker
+ * derives a rate, and shows nothing for a reply without one. With "auto" selected the model the router picked is named first, since the picker
  * itself only says "auto". While a reply is pending a pulsing dot and the elapsed time stand in.
  */
 function ComposerResponseStats({stats, modelPicker, pending = false}) {
@@ -46,7 +45,7 @@ function ComposerResponseStats({stats, modelPicker, pending = false}) {
         );
     }
 
-    if (!stats) {
+    if (!Number.isFinite(stats?.tokensPerSecond)) {
         return null;
     }
 
@@ -54,9 +53,7 @@ function ComposerResponseStats({stats, modelPicker, pending = false}) {
     const modelName = autoSelected && stats.modelName
         ? modelPicker.labelFor?.(stats.modelName) || stats.modelName
         : null;
-    const tokensPerSecond = Number.isFinite(stats.tokensPerSecond)
-        ? formatTokensPerSecond(stats.tokensPerSecond)
-        : UNAVAILABLE_TOKENS_PER_SECOND;
+    const tokensPerSecond = formatTokensPerSecond(stats.tokensPerSecond);
 
     /* Keyed on the values, so a new reply's figures fade in. */
     return (

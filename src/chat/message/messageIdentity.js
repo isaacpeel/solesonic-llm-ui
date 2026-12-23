@@ -53,7 +53,7 @@ export function latestResponseStats(messages) {
         const metadata = message.responseMetadata;
 
         if (!metadata) {
-            continue;
+            return null;
         }
 
         return {
