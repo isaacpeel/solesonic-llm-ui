@@ -106,6 +106,7 @@ describe('inferContentTypeFromFileName', () => {
     it('infers from each supported document extension, case insensitively', () => {
         expect(inferContentTypeFromFileName('a.pdf')).toBe('application/pdf');
         expect(inferContentTypeFromFileName('a.TXT')).toBe('text/plain');
+        expect(inferContentTypeFromFileName('trace.LOG')).toBe('text/plain');
         expect(inferContentTypeFromFileName('a.md')).toBe('text/markdown');
         expect(inferContentTypeFromFileName('a.markdown')).toBe('text/markdown');
         expect(inferContentTypeFromFileName('a.html')).toBe('text/html');
@@ -153,6 +154,16 @@ describe('withInferredContentType', () => {
         }
     });
 
+    it('accepts a log file as plain text, whatever type the browser gives it', () => {
+        for (const type of ['', 'text/x-log']) {
+            const logFile = withInferredContentType(new File(['line 1'], 'trace.log', {type}));
+
+            expect(logFile.type).toBe('text/plain');
+            expect(logFile.name).toBe('trace.log');
+            expect(validateAttachmentFile(logFile)).toEqual({valid: true, warning: null});
+        }
+    });
+
     it('returns the original file when nothing can be inferred', () => {
         const originalFile = fakeFile({name: 'mystery', type: ''});
 
@@ -183,7 +194,7 @@ describe('isImageAttachment', () => {
 describe('constants and formatting', () => {
     it('exposes an accept attribute covering every supported type', () => {
         expect(ACCEPTED_ATTACHMENT_ACCEPT_ATTRIBUTE).toBe(
-            'image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/markdown,text/html,text/csv,text/xml,application/xml,application/json,application/rtf'
+            'image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/markdown,text/html,text/csv,text/xml,application/xml,application/json,application/rtf,.log'
         );
 
         expect(ACCEPTED_ATTACHMENT_ACCEPT_ATTRIBUTE.split(',')).toContain('text/xml');
