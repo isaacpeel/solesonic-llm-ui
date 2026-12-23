@@ -56,8 +56,8 @@ describe('ComposerResponseStats', () => {
         expect(container.textContent).toBe('42.3 tok/s');
     });
 
-    it('shows the placeholder when the API reported no rate', () => {
-        expect(renderStats({modelName: null, tokensPerSecond: null}, 'large').textContent).toBe('--/-- tok/s');
+    it('shows nothing when the API reported no rate', () => {
+        expect(renderStats({modelName: 'qwen3.5-9b', tokensPerSecond: null}, 'auto').textContent).toBe('');
     });
 });
 
@@ -76,6 +76,14 @@ describe('latestResponseStats', () => {
             reply(null, {isStreaming: true}),
         ]);
         expect(stats).toEqual({modelName: 'qwen3.5-9b', tokensPerSecond: 55});
+    });
+
+    it('does not show an earlier reply\'s speed for a newest reply that has none', () => {
+        expect(latestResponseStats([
+            reply({model: 'auto', routedModel: 'qwen3.5-9b', tokensPerSecond: 55}),
+            {type: 'USER', text: 'move it to done'},
+            reply(null),
+        ])).toBeNull();
     });
 
     it('falls back to model when no routed model was reported', () => {
