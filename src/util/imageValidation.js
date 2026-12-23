@@ -11,7 +11,8 @@ export const ACCEPTED_DOCUMENT_CONTENT_TYPES = [
     'application/rtf',
 ];
 export const ACCEPTED_ATTACHMENT_CONTENT_TYPES = [...ACCEPTED_IMAGE_CONTENT_TYPES, ...ACCEPTED_DOCUMENT_CONTENT_TYPES];
-export const ACCEPTED_ATTACHMENT_ACCEPT_ATTRIBUTE = ACCEPTED_ATTACHMENT_CONTENT_TYPES.join(',');
+//Browsers give .log files no type, or text/x-log, so the picker needs the extension itself.
+export const ACCEPTED_ATTACHMENT_ACCEPT_ATTRIBUTE = [...ACCEPTED_ATTACHMENT_CONTENT_TYPES, '.log'].join(',');
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export const MAX_VISION_BYTES = 5 * 1024 * 1024;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 4;
@@ -24,6 +25,7 @@ const EXTENSION_CONTENT_TYPES = {
     webp: 'image/webp',
     pdf: 'application/pdf',
     txt: 'text/plain',
+    log: 'text/plain',
     md: 'text/markdown',
     markdown: 'text/markdown',
     html: 'text/html',
