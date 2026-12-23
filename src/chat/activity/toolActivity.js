@@ -105,3 +105,11 @@ export function formatDuration(milliseconds) {
     const minutes = Math.floor(seconds / 60);
     return `${minutes}m ${Math.round(seconds % 60)}s`;
 }
+
+const PERCENT_STEP_PATTERN = /^(.*\S)\s(\d{1,3})%$/;
+
+export function percentStep(stepText) {
+    const match = typeof stepText === 'string' ? PERCENT_STEP_PATTERN.exec(stepText) : null;
+
+    return match ? {label: match[1], percent: Number(match[2])} : null;
+}

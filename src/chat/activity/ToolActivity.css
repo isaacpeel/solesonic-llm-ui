@@ -6,8 +6,8 @@
     border: 1px solid var(--border-color);
     border-radius: 8px;
     background-color: var(--primary-color);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 1.35;
     overflow: hidden;
 }
 
@@ -69,6 +69,12 @@
     min-width: 0;
 }
 
+.tool-activity-name,
+.tool-activity-arguments {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+}
+
 .tool-activity-name {
     flex: none;
     color: var(--tool-activity-accent);
@@ -100,6 +106,42 @@
     opacity: 1;
 }
 
+.tool-activity-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 7px 10px 8px;
+    border-top: 1px solid var(--border-color);
+}
+
+.tool-activity-steps--nested {
+    border-top: none;
+    padding-top: 0;
+    padding-left: 32px;
+}
+
+.tool-activity-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tool-activity-step-text {
+    min-width: 0;
+    opacity: 0.85;
+}
+
+.tool-activity-step .progress-bar {
+    flex: 1;
+}
+
+.tool-activity-progress {
+    padding: 0 10px 8px;
+}
+
 .tool-activity-icon {
     flex: none;
     width: 14px;
@@ -120,8 +162,9 @@
 
 .tool-activity-spinner {
     flex: none;
-    width: 12px;
-    height: 12px;
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     border: 2px solid var(--border-color);
     border-top-color: var(--tool-activity-accent);

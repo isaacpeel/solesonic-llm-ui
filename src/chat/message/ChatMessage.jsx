@@ -1,6 +1,5 @@
 import "./ChatMessage.css";
 import ChatCard from "./ChatCard.jsx";
-import ChatNotifications from "./ChatNotifications.jsx";
 import MessageAttachments from "../attachment/MessageAttachments.jsx";
 import UserMessageCommandBadge from "../command/UserMessageCommandBadge.jsx";
 import AnalyzeErrorButton from "./AnalyzeErrorButton.jsx";
@@ -28,7 +27,6 @@ function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatest
     const modelName = isAIMessage && !isLatestResponse ? modelNameOf(message) : null;
     const modelDisplayName = modelName && modelLabel ? modelLabel(modelName) || modelName : modelName;
     const isStreaming = !!message.isStreaming;
-    const notificationLog = toArray(message.notifications);
 
     const containerClass = isElicitation ? SYSTEM : message.type;
 
@@ -79,14 +77,11 @@ function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatest
     ) : null;
 
     const toolActivityChildren = !isElicitation && isAIMessage ? (
-        <ToolActivity toolCalls={message.toolCalls} streaming={isStreaming}/>
-    ) : null;
-
-    const notificationLogChildren = !isElicitation && isAIMessage ? (
-        <ChatNotifications
-            notifications={notificationLog}
-            isStreaming={isStreaming}
-            messageKey={message._key}
+        <ToolActivity
+            toolCalls={message.toolCalls}
+            steps={message.notifications}
+            streaming={isStreaming}
+            answerStarted={!!message.text?.trim()}
         />
     ) : null;
 
@@ -117,7 +112,6 @@ function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatest
                 {attachmentChildren}
                 {elicitationChildren}
                 {toolActivityChildren}
-                {notificationLogChildren}
                 {visionUnconfirmedChildren}
             </ChatCard>
         </div>

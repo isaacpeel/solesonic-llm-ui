@@ -219,7 +219,7 @@ describe('ChatMessage', () => {
                 isStreaming: false,
                 notifications: ['Step 1'],
             })}/>);
-            expect(container.querySelector('.notification-log')).not.toBeNull();
+            expect(container.querySelector('.tool-activity')).not.toBeNull();
         });
 
         it('does not render notification log for USER messages', () => {
@@ -228,7 +228,7 @@ describe('ChatMessage', () => {
                 text: 'Hello',
                 notifications: ['Step 1'],
             })}/>);
-            expect(container.querySelector('.notification-log')).toBeNull();
+            expect(container.querySelector('.tool-activity')).toBeNull();
         });
 
         it('does not render notification log for elicitation messages', () => {
@@ -238,7 +238,7 @@ describe('ChatMessage', () => {
                 elicitationResponse: 'yes',
                 notifications: ['Step 1'],
             })}/>);
-            expect(container.querySelector('.notification-log')).toBeNull();
+            expect(container.querySelector('.tool-activity')).toBeNull();
         });
     });
 
