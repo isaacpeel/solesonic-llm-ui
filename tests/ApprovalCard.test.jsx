@@ -34,14 +34,23 @@ function approvalElicitation({ severity = 'normal', fields, editable = ['summary
     };
 }
 
-function Harness({ elicitation, onSubmit }) {
-    const [values, setValues] = useState({ decision: '', summary: 'Login timeout' });
+function assignElicitation({ options, assignee = '' }) {
+    const elicitation = approvalElicitation({ fields: { issue: 'IB-207', assignee: '(choose)' }, editable: ['assignee'] });
+    elicitation.requestedSchema.properties = {
+        decision: elicitation.requestedSchema.properties.decision,
+        assignee: { type: 'string', title: 'Assignee', default: assignee, oneOf: options },
+    };
+    return elicitation;
+}
+
+function Harness({ elicitation, onSubmit, initialValues = { decision: '', summary: 'Login timeout' } }) {
+    const [values, setValues] = useState(initialValues);
     return (
         <ElicitationPrompt
             elicitation={elicitation}
             values={values}
             onChange={(name, value) => setValues((previous) => ({ ...previous, [name]: value }))}
-            onSubmit={onSubmit}
+            onSubmit={(fields) => onSubmit(fields, values)}
             submitting={false}
         />
     );
@@ -50,6 +59,7 @@ function Harness({ elicitation, onSubmit }) {
 Harness.propTypes = {
     elicitation: PropTypes.object.isRequired,
     onSubmit: PropTypes.func.isRequired,
+    initialValues: PropTypes.object,
 };
 
 describe('ApprovalCard', () => {
@@ -63,7 +73,7 @@ describe('ApprovalCard', () => {
 
         expect(onSubmit).toHaveBeenCalledWith({
             decision: 'approve', interruptId: 'int_1', proposalHash: 'sha256:abc', action: 'accept',
-        });
+        }, expect.anything());
     });
 
     it('rejects as an accepted answer, so the agent hears it', () => {
@@ -72,7 +82,7 @@ describe('ApprovalCard', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
 
-        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ decision: 'reject', action: 'accept' }));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ decision: 'reject', action: 'accept' }), expect.anything());
     });
 
     it('edits an editable field before approving', () => {
@@ -83,6 +93,40 @@ describe('ApprovalCard', () => {
         fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'Session timeout warning' } });
 
         expect(screen.getByRole('button', { name: 'Approve with changes' })).toBeTruthy();
+    });
+
+    it('requires an assignee and submits the first person when picked', () => {
+        const onSubmit = vi.fn();
+        const options = [{ const: 'acc-1', title: 'Isaac One' }, { const: 'acc-2', title: 'Isaac Two' }];
+        render(<Harness elicitation={assignElicitation({ options })} onSubmit={onSubmit}
+                        initialValues={{ decision: '', assignee: '' }} />);
+
+        expect(screen.getByRole('button', { name: 'Approve' }).disabled).toBe(true);
+        expect(screen.getByRole('button', { name: 'Reject' }).disabled).toBe(false);
+        fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+        const dropdown = screen.getByLabelText('Assignee');
+        const approve = screen.getByRole('button', { name: 'Approve with changes' });
+        expect(dropdown.selectedOptions[0].textContent).toBe('Select an option…');
+        expect(approve.disabled).toBe(true);
+
+        fireEvent.change(dropdown, { target: { value: 'acc-1' } });
+        expect(approve.disabled).toBe(false);
+        fireEvent.click(approve);
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ decision: 'approve' }), expect.objectContaining({ assignee: 'acc-1' }));
+    });
+
+    it('accepts Unassigned when the agent offers it', () => {
+        const options = [{ const: '', title: 'Unassigned' }, { const: 'acc-1', title: 'Isaac One' }];
+        render(<Harness elicitation={assignElicitation({ options })} onSubmit={vi.fn()}
+                        initialValues={{ decision: '', assignee: '' }} />);
+
+        expect(screen.getByRole('button', { name: 'Approve' }).disabled).toBe(false);
+        fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+        expect(screen.getByLabelText('Assignee').selectedOptions[0].textContent).toBe('Unassigned');
+        expect(screen.queryByText('Select an option…')).toBeNull();
     });
 
     it('needs the issue key typed before a destructive approval', () => {
@@ -144,6 +188,6 @@ describe('ChoiceCard', () => {
         expect(screen.getByText('Show more issues? (6 more)')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
 
-        expect(onSubmit).toHaveBeenCalledWith({ choice: 'all', interruptId: 'int_9', action: 'accept' });
+        expect(onSubmit).toHaveBeenCalledWith({ choice: 'all', interruptId: 'int_9', action: 'accept' }, expect.anything());
     });
 });

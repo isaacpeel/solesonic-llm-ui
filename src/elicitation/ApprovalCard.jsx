@@ -30,6 +30,11 @@ function displayValue(value) {
     return `${value}`;
 }
 
+function awaitsSelection(propertyDef, value) {
+    const options = elicitationService.getEnumOptions(propertyDef);
+    return Boolean(options) && !options.some((option) => option.value === (value ?? ''));
+}
+
 function EditableControl({ name, propertyDef, value, onChange, disabled }) {
     const options = elicitationService.getEnumOptions(propertyDef);
     const controlClassName = 'approval-card-input';
@@ -39,10 +44,13 @@ function EditableControl({ name, propertyDef, value, onChange, disabled }) {
             <select
                 className={controlClassName}
                 aria-label={propertyDef?.title || fieldLabel(name)}
-                value={value ?? ''}
+                value={awaitsSelection(propertyDef, value) ? '' : value ?? ''}
                 onChange={(event) => onChange(name, event.target.value)}
                 disabled={disabled}
             >
+                {awaitsSelection(propertyDef, value) && (
+                    <option value="" disabled>Select an option…</option>
+                )}
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
@@ -90,6 +98,7 @@ function ApprovalCard({ elicitation, values, onChange, onSubmit, submitting }) {
     const destructive = interrupt.severity === 'destructive';
     const requiredWord = confirmationWord(interrupt);
     const confirmed = !destructive || confirmation.trim().toUpperCase() === requiredWord.toUpperCase();
+    const selectionMissing = editable.some((name) => awaitsSelection(schemaProperties[name], values[name]));
     const fields = interrupt.proposal.fields || {};
     const expiresAt = interrupt.expiresAt ? new Date(interrupt.expiresAt) : null;
 
@@ -149,7 +158,7 @@ function ApprovalCard({ elicitation, values, onChange, onSubmit, submitting }) {
                     type="button"
                     className="elicitation-button-primary"
                     onClick={() => answer('approve')}
-                    disabled={submitting || !confirmed}
+                    disabled={submitting || !confirmed || selectionMissing}
                 >
                     {editing ? 'Approve with changes' : 'Approve'}
                 </button>
