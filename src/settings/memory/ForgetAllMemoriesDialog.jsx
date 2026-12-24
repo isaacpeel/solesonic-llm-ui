@@ -3,27 +3,22 @@ import {createPortal} from "react-dom";
 import log from "loglevel";
 
 import "./DeleteMemoryDialog.css";
-import "./ForgetAllMemoriesDialog.css";
 import {handleDialogKeyDown} from "../../util/dialogFocus.js";
 import memoryService from "../../service/MemoryService.js";
 
-const CONFIRMATION_WORD = "forget";
 const FORGET_FAILED_ERROR = "Could not forget your memories. Please try again.";
 
 function ForgetAllMemoriesDialog({onCancel, onForgotten}) {
-    const [typedConfirmation, setTypedConfirmation] = useState("");
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState(null);
 
     const dialogRef = useRef(null);
-    const confirmationInputRef = useRef(null);
-
-    const confirmed = typedConfirmation.trim().toLowerCase() === CONFIRMATION_WORD;
+    const cancelButtonRef = useRef(null);
 
     useEffect(() => {
         const previouslyFocused = document.activeElement;
 
-        confirmationInputRef.current?.focus();
+        cancelButtonRef.current?.focus();
 
         return () => {
             previouslyFocused?.focus?.();
@@ -31,7 +26,7 @@ function ForgetAllMemoriesDialog({onCancel, onForgotten}) {
     }, []);
 
     const handleConfirm = async () => {
-        if (!confirmed || deleting) {
+        if (deleting) {
             return;
         }
 
@@ -69,31 +64,18 @@ function ForgetAllMemoriesDialog({onCancel, onForgotten}) {
                     This cannot be undone.
                 </p>
 
-                <label className="forget-all-memories-label" htmlFor="forget-all-memories-confirmation">
-                    Type {CONFIRMATION_WORD} to confirm
-                </label>
-                <input
-                    ref={confirmationInputRef}
-                    id="forget-all-memories-confirmation"
-                    type="text"
-                    className="forget-all-memories-input"
-                    value={typedConfirmation}
-                    onChange={(event) => setTypedConfirmation(event.target.value)}
-                    disabled={deleting}
-                    autoComplete="off"
-                />
-
                 {deleteError && <p className="memory-dialog-error" role="alert">{deleteError}</p>}
 
                 <div className="memory-dialog-actions">
-                    <button type="button" className="memory-dialog-cancel" disabled={deleting} onClick={onCancel}>
+                    <button ref={cancelButtonRef} type="button" className="memory-dialog-cancel" disabled={deleting}
+                            onClick={onCancel}>
                         Cancel
                     </button>
 
                     <button
                         type="button"
                         className="memory-dialog-confirm"
-                        disabled={!confirmed || deleting}
+                        disabled={deleting}
                         onClick={handleConfirm}
                     >
                         {deleting ? "Forgetting…" : "Forget everything"}

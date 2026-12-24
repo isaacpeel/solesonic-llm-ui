@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import ElicitationPrompt from '../src/elicitation/ElicitationPrompt.jsx';
-import { confirmationWord } from '../src/elicitation/interrupts.js';
+import { openUntil } from '../src/elicitation/openUntil.js';
 
 function approvalElicitation({ severity = 'normal', fields, editable = ['summary'] } = {}) {
     const interrupt = {
@@ -76,7 +76,7 @@ describe('ApprovalCard', () => {
         }, expect.anything());
     });
 
-    it('lists the titles of a feature, and keeps issue keys on one line', () => {
+    it('lists the titles of a feature, and issue keys with their titles when the agent sends them', () => {
         const titles = ['Epic: Shared chats', 'Story: Invite, by link', 'Story: Leave a chat'];
         const { unmount } = render(
             <Harness elicitation={approvalElicitation({ fields: { issues: titles }, editable: [] })} onSubmit={vi.fn()} />,
@@ -84,8 +84,12 @@ describe('ApprovalCard', () => {
         expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(titles);
         unmount();
 
-        render(<Harness elicitation={approvalElicitation({ fields: { issues: ['IB-1', 'IB-2'] }, editable: [] })} onSubmit={vi.fn()} />);
-        expect(screen.getByText('IB-1, IB-2')).toBeTruthy();
+        const issues = ['IB-1', 'IB-12', 'IB-3'];
+        const summaries = ['IB-12: Roll back: automatically', 'IB-1: Deploy'];
+        render(<Harness elicitation={approvalElicitation({ fields: { issues, summaries }, editable: [] })} onSubmit={vi.fn()} />);
+        expect(screen.getAllByRole('listitem').map((item) => [...item.children].map((part) => part.textContent)))
+            .toEqual([['IB-1', 'Deploy'], ['IB-12', 'Roll back: automatically'], ['IB-3']]);
+        expect(screen.queryByText('Summaries')).toBeNull();
     });
 
     it('rejects as an accepted answer, so the agent hears it', () => {
@@ -97,14 +101,16 @@ describe('ApprovalCard', () => {
         expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ decision: 'reject', action: 'accept' }), expect.anything());
     });
 
-    it('edits an editable field before approving', () => {
+    it('edits a text field in place before approving', () => {
         const onSubmit = vi.fn();
         render(<Harness elicitation={approvalElicitation()} onSubmit={onSubmit} />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+        expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
         fireEvent.change(screen.getByLabelText('Summary'), { target: { value: 'Session timeout warning' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
 
-        expect(screen.getByRole('button', { name: 'Approve with changes' })).toBeTruthy();
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ decision: 'approve' }), expect.objectContaining({ summary: 'Session timeout warning' }));
     });
 
     it('requires an assignee and submits the first person when picked', () => {
@@ -113,13 +119,12 @@ describe('ApprovalCard', () => {
         render(<Harness elicitation={assignElicitation({ options })} onSubmit={onSubmit}
                         initialValues={{ decision: '', assignee: '' }} />);
 
-        expect(screen.getByRole('button', { name: 'Approve' }).disabled).toBe(true);
         expect(screen.getByRole('button', { name: 'Reject' }).disabled).toBe(false);
-        fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+        expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
 
         const dropdown = screen.getByLabelText('Assignee');
-        const approve = screen.getByRole('button', { name: 'Approve with changes' });
-        expect(dropdown.selectedOptions[0].textContent).toBe('Select an option…');
+        const approve = screen.getByRole('button', { name: 'Approve' });
+        expect(dropdown.selectedOptions[0].textContent).toBe('Choose a person');
         expect(approve.disabled).toBe(true);
 
         fireEvent.change(dropdown, { target: { value: 'acc-1' } });
@@ -136,28 +141,54 @@ describe('ApprovalCard', () => {
                         initialValues={{ decision: '', assignee: '' }} />);
 
         expect(screen.getByRole('button', { name: 'Approve' }).disabled).toBe(false);
-        fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
         expect(screen.getByLabelText('Assignee').selectedOptions[0].textContent).toBe('Unassigned');
-        expect(screen.queryByText('Select an option…')).toBeNull();
+        expect(screen.queryByText('Choose a person')).toBeNull();
     });
 
-    it('needs the issue key typed before a destructive approval', () => {
+    it.each([
+        ['one issue', { issue: 'PROJ-42', summary: 'Old' }],
+        ['several issues', { issues: ['PROJ-1', 'PROJ-2'] }],
+    ])('approves a destructive change to %s with one click and nothing to type', (_name, fields) => {
         const onSubmit = vi.fn();
-        const elicitation = approvalElicitation({ severity: 'destructive', fields: { issue: 'PROJ-42', summary: 'Old' }, editable: [] });
+        render(<Harness elicitation={approvalElicitation({ severity: 'destructive', fields, editable: [] })}
+                        onSubmit={onSubmit} />);
+
+        expect(screen.queryByRole('textbox')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ decision: 'approve' }), expect.anything());
+    });
+
+    it('leaves out what the proposal has no value for', () => {
+        const fields = { project: 'IB', priority: null, labels: [], parent: '' };
+        render(<Harness elicitation={approvalElicitation({ fields, editable: [] })} onSubmit={vi.fn()} />);
+
+        expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Project']);
+    });
+
+    it('names the buttons after a delete and says that it is final', () => {
+        const onSubmit = vi.fn();
+        const elicitation = approvalElicitation({ severity: 'destructive', fields: { issue: 'IB-42', summary: 'Old' }, editable: [] });
+        elicitation._meta['solesonic/interrupt'].proposal.type = 'jira.issue.delete';
+        elicitation._meta['solesonic/interrupt'].message = 'Permanently delete IB-42?';
         render(<Harness elicitation={elicitation} onSubmit={onSubmit} />);
 
-        const approve = screen.getByRole('button', { name: 'Approve' });
-        expect(approve.disabled).toBe(true);
-        expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+        expect(screen.getByText("Jira can't bring a deleted issue back.")).toBeTruthy();
+        expect(screen.queryByText('IB-42')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'proj-42' } });
-        expect(approve.disabled).toBe(false);
+        expect(onSubmit.mock.calls.map(([fields]) => fields.decision)).toEqual(['reject', 'approve']);
     });
 
-    it('confirms with CONFIRM when the proposal names no issue', () => {
-        expect(confirmationWord({ proposal: { fields: { sprint: 'Sprint 14' } } })).toBe('CONFIRM');
-        expect(confirmationWord({ proposal: { fields: { issues: ['PROJ-1', 'PROJ-2'] } } })).toBe('CONFIRM');
-        expect(confirmationWord({ proposal: { fields: { issues: ['PROJ-7'] } } })).toBe('PROJ-7');
+    it('says until when it is open relative to today', () => {
+        const now = new Date(2026, 11, 31, 22, 0);
+
+        expect(openUntil(new Date(2026, 11, 31, 23, 5).toISOString(), now)).toMatch(/^Open until today, 11:05/);
+        expect(openUntil(new Date(2027, 0, 1, 13, 12).toISOString(), now)).toMatch(/^Open until tomorrow, /);
+        expect(openUntil(new Date(2027, 0, 3, 13, 12).toISOString(), now)).toMatch(/^Open until \D+ \d+, /);
+        expect(openUntil('nonsense', now)).toBeNull();
+        expect(openUntil(undefined, now)).toBeNull();
     });
 
     it('leaves an ordinary form to the form renderer', () => {

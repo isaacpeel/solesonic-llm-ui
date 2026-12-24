@@ -431,13 +431,39 @@ export const JiraStoryApproval = {
     ),
 };
 
-export const JiraStoryApprovalEditing = {
+const JIRA_ASSIGN_KEYS = ['PROJ-217', 'PROJ-218', 'PROJ-219', 'PROJ-220'];
+
+const JIRA_ASSIGN_APPROVAL = {
+    ...JIRA_STORY_APPROVAL,
+    elicitationId: 'elicit-jira-assign',
+    message: 'Assign 4 issues?',
+    requestedSchema: {type: 'object', required: ['decision'], properties: {
+        decision: JIRA_STORY_APPROVAL.requestedSchema.properties.decision,
+        assignee: {type: 'string', title: 'Assignee', default: '',
+            oneOf: [{const: 'acc-ana', title: 'Ana Diaz'}, {const: 'acc-ben', title: 'Ben Ito'}]},
+    }},
+    _meta: {...JIRA_META, 'solesonic/interrupt': {
+        ...JIRA_STORY_INTERRUPT,
+        id: 'int_7f3c0004',
+        message: 'Assign 4 issues?',
+        proposal: {type: 'jira.issue.assign', fields: {
+            assignee: '(choose)',
+            issues: JIRA_ASSIGN_KEYS,
+            summaries: [
+                'PROJ-217: CI/CD pipeline replacing SSH-based deployments',
+                'PROJ-218: Deploy application through pipeline with pass/fail status',
+                'PROJ-219: Automatic rollback on failed pipeline deployment',
+                'PROJ-220: Document onboarding a new application to the pipeline',
+            ],
+        }},
+        editable: ['assignee'],
+    }},
+};
+
+export const JiraAssignApproval = {
     render: () => (
-        <ControlledElicitationPrompt elicitation={JIRA_STORY_APPROVAL} initialValues={JIRA_STORY_VALUES} submitting={false}/>
+        <ControlledElicitationPrompt elicitation={JIRA_ASSIGN_APPROVAL} initialValues={{decision: '', assignee: ''}} submitting={false}/>
     ),
-    play: async ({canvasElement}) => {
-        await userEvent.click(within(canvasElement).getByRole('button', {name: 'Edit'}));
-    },
 };
 
 export const JiraDestructiveApproval = {
