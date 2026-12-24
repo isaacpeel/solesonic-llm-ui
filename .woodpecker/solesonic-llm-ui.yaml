@@ -1,0 +1,22 @@
+when:
+  - event: manual
+
+clone:
+  - name: git
+    image: woodpeckerci/plugin-git
+    settings:
+      tags: true
+
+steps:
+  - name: checkout
+    image: bash
+    commands: ['"$DEPLOY" checkout solesonic-llm-ui']
+  - name: build
+    image: bash
+    commands: ['"$DEPLOY" build solesonic-llm-ui']
+  - name: test
+    image: bash
+    commands: ['"$DEPLOY" test solesonic-llm-ui']
+  - name: deploy
+    image: bash
+    commands: ['"$DEPLOY" deploy solesonic-llm-ui']
