@@ -75,38 +75,216 @@
 .elicitation-dropdown-check {
     @apply h-4 w-4 flex-shrink-0 text-sky-400;
 }
+
+.approval-card {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 45%;
+    margin: 14px auto;
+    padding: 20px;
+    background-color: var(--primary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    color: var(--text-color);
+    font-size: 16px;
+    line-height: 24px;
+}
+
 .approval-card-destructive {
-    @apply border-rose-500;
+    border-color: #b85c5c;
 }
 
-.approval-card-fields {
-    @apply space-y-2 text-sm;
+.approval-card-title {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+    color: #f2f2f2;
+    overflow-wrap: anywhere;
 }
 
-.approval-card-field {
-    @apply grid grid-cols-[7rem_1fr] gap-2;
-}
-
-.approval-card-field dt {
-    @apply text-xs font-medium text-slate-300 pt-0.5;
-}
-
-.approval-card-value {
-    @apply whitespace-pre-wrap break-words text-slate-100;
-}
-
-.approval-card-list {
-    @apply list-disc space-y-1 pl-4;
+.approval-card-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: #b4b4b4;
 }
 
 .approval-card-input {
-    @apply block w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-100 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    font: inherit;
+    color: var(--text-color);
+    background-color: var(--input-well-color);
+    border: 1px solid #6a6a6a;
+    border-radius: 8px;
+}
+
+.approval-card-select {
+    appearance: none;
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b4b4b4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    text-overflow: ellipsis;
 }
 
 .approval-card-textarea {
-    @apply min-h-32;
+    field-sizing: content;
+    min-height: 144px;
+    max-height: 384px;
+    resize: vertical;
 }
 
-.approval-card-confirm {
-    @apply mt-3 block space-y-1 text-xs text-rose-200;
+.approval-card-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    margin: 0;
+}
+
+.approval-card-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.approval-card-passage {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.approval-card-issues {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+
+.approval-card-issue {
+    display: grid;
+    grid-template-columns: minmax(56px, max-content) minmax(0, 1fr);
+    gap: 12px;
+}
+
+.approval-card-issue-key {
+    color: #b4b4b4;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.approval-card-warning {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: #f5a3a3;
+}
+
+.approval-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.approval-card-expiry {
+    flex: 1 1 160px;
+    font-size: 13px;
+    line-height: 18px;
+    color: #b4b4b4;
+}
+
+.approval-card-actions,
+.approval-card-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.approval-card-button {
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--text-color);
+    background-color: transparent;
+    border: 1px solid #5c5c5c;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.approval-card-button:hover:not(:disabled) {
+    background-color: var(--secondary-color);
+}
+
+.approval-card-button-primary {
+    color: var(--send-ink);
+    background-color: var(--send-color);
+    border-color: var(--send-color);
+}
+
+.approval-card-button-destructive {
+    color: #2a0d0d;
+    background-color: #f28b8b;
+    border-color: #f28b8b;
+}
+
+.approval-card-button-primary:hover:not(:disabled) {
+    background-color: #92b3f9;
+}
+
+.approval-card-button-destructive:hover:not(:disabled) {
+    background-color: #f6a5a5;
+}
+
+.approval-card-button:disabled {
+    color: #b8b8b8;
+    background-color: var(--secondary-color);
+    border-color: var(--secondary-color);
+    cursor: not-allowed;
+}
+
+.approval-card-button:focus-visible,
+.approval-card-input:focus-visible {
+    outline: 2px solid var(--send-color);
+    outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+    .approval-card {
+        gap: 16px;
+        width: 94%;
+        padding: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .approval-card-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .approval-card-expiry {
+        flex: none;
+        text-align: center;
+    }
+
+    .approval-card-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }

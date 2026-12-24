@@ -12,13 +12,13 @@ function ChoiceCard({ elicitation, onSubmit, submitting }) {
 
     return (
         <div className="elicitation-container approval-card" data-testid="choice-card">
-            <div className="elicitation-container-title">{interrupt.message || elicitation.message}</div>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h2 className="approval-card-title">{interrupt.message || elicitation.message}</h2>
+            <div className="approval-card-choices">
                 {options.map((option, index) => (
                     <button
                         key={option.value}
                         type="button"
-                        className={index === 0 ? 'elicitation-button-primary' : 'elicitation-button-secondary'}
+                        className={`approval-card-button ${index === 0 ? 'approval-card-button-primary' : ''}`}
                         onClick={() => onSubmit({ choice: option.value, interruptId: interrupt.id, action: 'accept' })}
                         disabled={submitting}
                     >

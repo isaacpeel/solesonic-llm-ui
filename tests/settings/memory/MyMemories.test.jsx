@@ -524,7 +524,7 @@ describe('MyMemories forget everything', () => {
         memoryService.deleteAllMemories.mockResolvedValue(null);
     });
 
-    it('needs the typed word before it deletes everything', async () => {
+    it('deletes everything once the dialog is confirmed, with nothing to type', async () => {
         renderMyMemories();
 
         await waitFor(() => expect(rowFor('Lives in Denver')).not.toBeNull());
@@ -534,13 +534,8 @@ describe('MyMemories forget everything', () => {
         const dialog = screen.getByRole('dialog');
         const confirmButton = within(dialog).getByRole('button', {name: 'Forget everything'});
 
-        expect(confirmButton.disabled).toBe(true);
-
-        fireEvent.change(within(dialog).getByLabelText(/Type forget to confirm/), {target: {value: 'forg'}});
-        expect(confirmButton.disabled).toBe(true);
-
-        fireEvent.change(within(dialog).getByLabelText(/Type forget to confirm/), {target: {value: 'forget'}});
-        expect(confirmButton.disabled).toBe(false);
+        expect(within(dialog).queryByRole('textbox')).toBeNull();
+        expect(memoryService.deleteAllMemories).not.toHaveBeenCalled();
 
         fireEvent.click(confirmButton);
 
