@@ -93,6 +93,10 @@ The UI is configured via Vite environment variables. Required for Keycloak authe
 - `VITE_KEYCLOAK_REALM` — Keycloak realm name
 - `VITE_KEYCLOAK_CLIENT_ID` — Keycloak client ID for this application
 
+Optional:
+
+- `VITE_HYPERDX_APP_URL` — Where people open HyperDX (e.g., `https://logs.your-domain.com`). When set, members of the `izzy-bot-admin` group get a link on each reply and failed turn that opens its trace. It is not `VITE_HYPERDX_URL`, which is where the browser sends telemetry.
+
 Example `.env`:
 
 ```

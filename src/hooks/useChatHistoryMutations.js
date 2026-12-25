@@ -5,6 +5,18 @@ import {generateMessageKey} from '../util/keys.js';
 import {commandsOfLastUserMessage} from '../util/analyzeRequest.js';
 import {applyToolActivity, settledToolCalls} from '../chat/activity/toolActivity.js';
 
+function withTurnTraceId(history, traceId) {
+    if (!traceId) {
+        return history;
+    }
+
+    const turnStart = history.findLastIndex((message) => message.type === USER);
+
+    return history.map((message, index) => index > turnStart && message.type === AI && !message.ephemeral && !message.traceId
+        ? {...message, traceId}
+        : message);
+}
+
 function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) {
     const appendErrorMessage = useCallback((text, details = {}) => {
         if (!text || typeof text !== 'string') {
@@ -99,7 +111,7 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
                 };
             }
 
-            return newHistory;
+            return withTurnTraceId(newHistory, response?.message?.traceId);
         });
     }, [setChatHistory]);
 

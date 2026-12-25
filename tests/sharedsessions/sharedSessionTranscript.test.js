@@ -291,6 +291,42 @@ describe('sharedSessionTranscript', () => {
 });
 
 
+describe('trace ids', () => {
+    const traceId = '0f62dc07eedbceba0def93c375d32671';
+    const started = () => applyFrame({...EMPTY_TRANSCRIPT, session: SESSION}, runStarted('run-1', 'm9', 'towel', 'Alex'), ALEX);
+
+    it('stay on stored replies and stored failures', () => {
+        const {messages} = transcriptFromMessages([
+            {id: 'a1', messageType: 'ASSISTANT', message: 'Welcome!', traceId},
+            {id: 's1', messageType: 'SYSTEM', message: 'It failed.', progressData: {message: 'It failed.', code: 'internal', traceId}},
+        ], SESSION, ALEX);
+
+        expect(messages.map((message) => message.traceId)).toEqual([traceId, traceId]);
+    });
+
+    it('come with the finished run', () => {
+        const state = applyFrame(started(), frame('RUN_FINISHED', {
+            result: {message: {messageType: 'ASSISTANT', message: 'Top answer!', traceId}},
+        }), ALEX);
+
+        expect(state.messages.at(-1)).toMatchObject({type: 'ASSISTANT', traceId});
+    });
+
+    it('come with the failure frame ahead of the error', () => {
+        let state = applyFrame(started(), frame('CUSTOM', {name: 'failure', value: {message: 'It failed.', code: 'internal', traceId}}), ALEX);
+        state = applyFrame(state, frame('RUN_ERROR', {message: 'It failed.', code: 'internal'}), ALEX);
+
+        expect(state.messages.at(-1)).toMatchObject({type: 'ERROR', text: 'It failed.', traceId});
+    });
+
+    it('are absent when a run fails without one', () => {
+        let state = applyFrame(started(), frame('CUSTOM', {name: 'failure', value: {message: 'It failed.', code: 'internal'}}), ALEX);
+        state = applyFrame(state, frame('RUN_ERROR', {message: 'It failed.', code: 'internal'}), ALEX);
+
+        expect(state.messages.at(-1).traceId).toBeUndefined();
+    });
+});
+
 describe('failures and the Analyze button', () => {
     it('a failed run keeps its code and the commands of the turn that failed', () => {
         let state = applyFrame({...EMPTY_TRANSCRIPT, session: SESSION}, runStarted('run-1', 'm9', 'towel', 'Alex'), ALEX);

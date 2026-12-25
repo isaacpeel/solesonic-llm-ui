@@ -3,6 +3,8 @@ import {ArrowDownIcon} from '@heroicons/react/20/solid';
 import {toast} from 'react-toastify';
 import log from 'loglevel';
 import {useSharedData} from "../context/useSharedData.jsx";
+import {useKeycloak} from "../providers/KeycloakProvider.jsx";
+import {GROUPS} from "../authorizer/roles.js";
 
 import './ChatScreen.css';
 
@@ -94,6 +96,8 @@ function ChatScreen() {
         onHydrated: handleHydrated,
     });
     const messageDeletion = useDeleteMessage({chatId, removeMessage});
+    const {hasGroup} = useKeycloak();
+    const showTraceLink = hasGroup(GROUPS.IZZY_BOT_ADMIN);
     const [isCaptionRowOpen, setIsCaptionRowOpen] = useState(false);
     const [lightboxAttachment, setLightboxAttachment] = useState(null);
     const lightboxInvokerRef = useRef(null);
@@ -269,6 +273,7 @@ function ChatScreen() {
                             analyzeBusy={loading}
                             onDelete={messageDeletion.requestDelete}
                             deleteBusy={loading}
+                            showTraceLink={showTraceLink}
                         />
                         {interestOffer.offer && interestOffer.anchorKey === entry._key && (
                             <InlineInterestOffer

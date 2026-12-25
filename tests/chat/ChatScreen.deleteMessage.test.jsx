@@ -20,6 +20,8 @@ vi.mock('../../src/service/SlashCommandService.js', () => ({default: {fetchComma
 
 vi.mock('../../src/context/useSharedData.jsx', () => ({useSharedData: vi.fn()}));
 
+vi.mock('../../src/providers/KeycloakProvider.jsx', () => ({useKeycloak: () => ({hasGroup: () => false})}));
+
 vi.mock('../../src/context/useChatTurn.jsx', () => ({
     useChatTurn: () => ({
         turnInProgress: turn.inProgress,

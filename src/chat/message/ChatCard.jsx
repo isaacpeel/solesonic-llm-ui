@@ -6,6 +6,7 @@ import remarkBreaks from "remark-breaks";
 import {ExclamationTriangleIcon} from "@heroicons/react/20/solid";
 import {buildStreamingMarkdownDisplay} from "../../util/streamingMarkdown.js";
 import {renderLatexArrows} from "../../util/latexArrows.js";
+import {traceUrlFor} from "../../util/traceLink.js";
 import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
 import MessageGeneratedVideos from "./MessageGeneratedVideos.jsx";
 import MessageFooter from "./MessageFooter.jsx";
@@ -57,7 +58,7 @@ const codeChildLanguage = (children) => {
 
 const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
 
-function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, showResponseMetadata = true}) {
+function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, showResponseMetadata = true, showTraceLink = false}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
     const components = useMemo(() => ({
@@ -131,7 +132,10 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
     const hasReplyFooter = isAIMessage && isSettledMessage && hasText;
     const isDeletable = !!onDelete && !!message.messageId && isSettledMessage && !isError
         && !message.systemGenerated && (isAIMessage || message.type === USER);
-    const showMessageFooter = hasReplyFooter || isDeletable;
+    const isTraceable = showTraceLink && isSettledMessage && !message.systemGenerated
+        && (isAIMessage || message.type === ERROR);
+    const traceUrl = isTraceable ? traceUrlFor(message) : null;
+    const showMessageFooter = hasReplyFooter || isDeletable || !!traceUrl;
 
     const displayText = useMemo(() => {
         if (!hasText) {
@@ -193,6 +197,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
                 message={message}
                 showResponseMetadata={showResponseMetadata && hasReplyFooter}
                 showCopy={hasReplyFooter}
+                traceUrl={traceUrl}
                 onDelete={isDeletable && !deleteBusy ? onDelete : undefined}
             />
         </div>
@@ -207,6 +212,7 @@ ChatCard.propTypes = {
     onDelete: PropTypes.func,
     deleteBusy: PropTypes.bool,
     showResponseMetadata: PropTypes.bool,
+    showTraceLink: PropTypes.bool,
 };
 
 export default ChatCard;
