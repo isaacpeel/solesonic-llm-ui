@@ -27,6 +27,12 @@ describe('SoundBlockedButton', () => {
         expect(container.querySelector('.sound-blocked-button').textContent).toContain('Play sound');
     });
 
+    it('shows the label it is given', () => {
+        const {container} = render(<SoundBlockedButton blockedSound={true} label="Play reply" onPlay={vi.fn()}/>);
+
+        expect(container.querySelector('.sound-blocked-button').textContent).toContain('Play reply');
+    });
+
     it('plays the sound on click', () => {
         const onPlay = vi.fn();
         const {container} = render(<SoundBlockedButton blockedSound={themeCue} onPlay={onPlay}/>);

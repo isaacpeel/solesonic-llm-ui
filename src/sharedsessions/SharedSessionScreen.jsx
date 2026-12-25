@@ -8,7 +8,11 @@ import MessageComposer from '../chat/composer/MessageComposer.jsx';
 import ChatInput from '../chat/composer/ChatInput.jsx';
 import AttachmentLightbox from '../chat/attachment/AttachmentLightbox.jsx';
 import ElicitationPrompt from '../elicitation/ElicitationPrompt.jsx';
+import SoundBlockedButton from '../chat/SoundBlockedButton.jsx';
+import SpeechBar, {isSpeechBarOpen} from '../chat/SpeechBar.jsx';
 import useSoundPlayer from '../hooks/useSoundPlayer.js';
+import useSpeechPlayer from '../hooks/useSpeechPlayer.js';
+import useAutoSpeak from '../hooks/useAutoSpeak.js';
 import useSharedSessionStream from '../hooks/useSharedSessionStream.js';
 import useScrollToBottom from '../hooks/useScrollToBottom.js';
 import useKeyboardInset from '../hooks/useKeyboardInset.js';
@@ -21,6 +25,7 @@ import {buildAnalyzeRequest, LOGS_COMMAND} from '../util/analyzeRequest.js';
 import sharedSessionService, {SESSION_STATUSES, describeSessionError} from '../service/SharedSessionService.js';
 import authService from '../service/AuthService.js';
 import {useSharedData} from '../context/useSharedData.jsx';
+import {useSpeechPreferences} from '../context/useSpeechPreferences.jsx';
 import {useKeycloak} from '../providers/KeycloakProvider.jsx';
 import {GROUPS} from '../authorizer/roles.js';
 import {resolveElicitationAction} from '../service/ElicitationService.js';
@@ -140,6 +145,18 @@ const SharedSessionScreenBody = ({sessionId}) => {
 
     useEffect(() => attachSoundSurface(), [attachSoundSurface]);
 
+    const {autoSpeak, speed} = useSpeechPreferences();
+    const speechPlayer = useSpeechPlayer({speed});
+    const {stop: stopSpeech, unlock: unlockSpeech, dismissBlocked: dismissBlockedSpeech, toggle: toggleSpeech} = speechPlayer;
+
+    const handleToggleSpeech = useCallback((message) => toggleSpeech(message._key, message.text), [toggleSpeech]);
+
+    /* Runs inside the send gesture, so Safari will still allow the reply that lands later. */
+    const prepareSpeechForSend = useCallback(() => {
+        stopSpeech();
+        unlockSpeech();
+    }, [stopSpeech, unlockSpeech]);
+
     useEffect(() => {
         let cancelled = false;
 
@@ -171,6 +188,8 @@ const SharedSessionScreenBody = ({sessionId}) => {
         const text = presentForViewer(message.text, viewerName);
         return text === message.text ? message : {...message, text};
     }), [messages, viewerName]);
+
+    useAutoSpeak({messages: presentedMessages, enabled: autoSpeak, turnInProgress: !!activeRun, player: speechPlayer});
 
     const conversation = isConversationSession(session);
     const agent = sharedAgentForSession(session);
@@ -256,8 +275,12 @@ const SharedSessionScreenBody = ({sessionId}) => {
     }, []);
 
     const logsAvailable = useCommandAvailable(conversation ? fetchSharedCommands : null, LOGS_COMMAND);
-    const analyzeError = useCallback((errorMessage) => runSend(() => sharedSessionService.send(
-        sessionId, buildAnalyzeRequest(errorMessage), {commands: [LOGS_COMMAND]})), [sessionId, runSend]);
+    const analyzeError = useCallback((errorMessage) => {
+        prepareSpeechForSend();
+
+        return runSend(() => sharedSessionService.send(
+            sessionId, buildAnalyzeRequest(errorMessage), {commands: [LOGS_COMMAND]}));
+    }, [sessionId, runSend, prepareSpeechForSend]);
 
     const handleSubmit = useCallback(async () => {
         const text = inputValue.trim();
@@ -266,6 +289,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
             return false;
         }
 
+        prepareSpeechForSend();
         setInputValue('');
 
         if (!await runSend(() => sharedSessionService.send(sessionId, text))) {
@@ -274,7 +298,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
         }
 
         return true;
-    }, [sessionId, inputValue, runSend, sending]);
+    }, [sessionId, inputValue, runSend, sending, prepareSpeechForSend]);
 
     const handleConversationSubmit = useCallback(async () => {
         if (sending || attachmentTray.hasPendingUploads) {
@@ -288,6 +312,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
             return false;
         }
 
+        prepareSpeechForSend();
         setInputValue('');
         setSending(true);
         setNotice(null);
@@ -309,29 +334,34 @@ const SharedSessionScreenBody = ({sessionId}) => {
         attachmentTray.clearTray();
 
         return true;
-    }, [sessionId, inputValue, selectedCommand, sending, runSend, attachmentTray, chatModel]);
+    }, [sessionId, inputValue, selectedCommand, sending, runSend, attachmentTray, chatModel, prepareSpeechForSend]);
 
     const handlePromptSubmit = useCallback(async (overrides) => {
         if (!elicitationId) {
             return;
         }
 
+        dismissBlockedSpeech();
+        unlockSpeech();
+
         const fields = {...promptValues, ...(overrides ?? {})};
 
         await runSend(() => sharedSessionService.answerPrompt(sessionId, elicitationId, resolveElicitationAction(fields), fields));
-    }, [elicitationId, sessionId, promptValues, runSend]);
+    }, [elicitationId, sessionId, promptValues, runSend, dismissBlockedSpeech, unlockSpeech]);
 
     const handlePromptChange = useCallback((propertyName, value) => {
         setPromptValues((current) => ({...current, [propertyName]: value}));
     }, []);
 
     const handleCancel = useCallback(async () => {
+        stopSpeech();
+
         try {
             await sharedSessionService.cancel(sessionId);
         } catch (caughtError) {
             log.warn('[SharedSessionScreen] Could not stop the run', caughtError);
         }
-    }, [sessionId]);
+    }, [sessionId, stopSpeech]);
 
     const handleLeave = useCallback(async () => {
         try {
@@ -378,9 +408,10 @@ const SharedSessionScreenBody = ({sessionId}) => {
     const trayStateClassName = conversation && attachmentTray.trayEntries.length > 0
         ? (isCaptionRowOpen ? ' chat-app--caption-open' : ' chat-app--tray-open')
         : '';
+    const speechStateClassName = isSpeechBarOpen(speechPlayer) ? ' chat-app--speech-open' : '';
 
     return (
-        <div className={`chat-app shared-session-screen${trayStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
+        <div className={`chat-app shared-session-screen${trayStateClassName}${speechStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
             <div className="chat-content" ref={scrollContainerRef}>
                 <SharedSessionHeader
                     title={agent.label}
@@ -429,10 +460,18 @@ const SharedSessionScreenBody = ({sessionId}) => {
                                 onAnalyzeError={logsAvailable && takesMessages ? analyzeError : undefined}
                                 analyzeBusy={!!activeRun || sending}
                                 showTraceLink={showTraceLink}
+                                speaking={speechPlayer.activeKey === message._key}
+                                onToggleSpeech={handleToggleSpeech}
                             />
                         </div>
                     );
                 })}
+
+                <SoundBlockedButton
+                    blockedSound={speechPlayer.blocked}
+                    label="Play reply"
+                    onPlay={speechPlayer.resume}
+                />
 
                 {notice && <div className="chat-attachment-notice shared-sessions-notice--error" role="alert">{notice}</div>}
 
@@ -513,6 +552,8 @@ const SharedSessionScreenBody = ({sessionId}) => {
                     />
                 )}
             </div>
+
+            <SpeechBar player={speechPlayer}/>
 
             {addingPeople && (
                 <AddPeopleDialog

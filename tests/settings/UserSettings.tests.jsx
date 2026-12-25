@@ -202,7 +202,7 @@ describe('General profile panel', () => {
 
         expect(screen.getByText('ada@example.com')).toBeDefined();
         expect(screen.getAllByText('Ada Lovelace').length).toBeGreaterThan(0);
-        expect(document.querySelector('.general-settings-profile-grid input:not(.agent-sounds-setting-toggle)')).toBeNull();
+        expect(document.querySelector('.general-settings-profile-grid input:not(.agent-sounds-setting-toggle, #auto-speak-setting-toggle, #speech-speed-setting)')).toBeNull();
     });
 
     it('omits the Location row when the identity provider supplies no claim', () => {

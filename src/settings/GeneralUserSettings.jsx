@@ -5,6 +5,7 @@ import {useKeycloak} from '../providers/KeycloakProvider.jsx';
 import addressService from '../service/AddressService.js';
 import userPreferencesService from '../service/UserPreferencesService.js';
 import AgentSoundsSetting from './AgentSoundsSetting.jsx';
+import SpeechSettings from './SpeechSettings.jsx';
 import AvatarPicker from './AvatarPicker.jsx';
 import './GeneralUserSettings.css';
 
@@ -231,6 +232,7 @@ const GeneralUserSettings = () => {
                 ))}
 
                 <AgentSoundsSetting/>
+                <SpeechSettings/>
             </div>
 
             <div className="general-settings-address-form">

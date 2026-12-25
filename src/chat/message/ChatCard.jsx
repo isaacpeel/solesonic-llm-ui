@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import {ExclamationTriangleIcon} from "@heroicons/react/20/solid";
 import {buildStreamingMarkdownDisplay} from "../../util/streamingMarkdown.js";
+import {speechSegments} from "../../util/speechText.js";
 import {renderLatexArrows} from "../../util/latexArrows.js";
 import {traceUrlFor} from "../../util/traceLink.js";
 import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
@@ -58,7 +59,7 @@ const codeChildLanguage = (children) => {
 
 const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
 
-function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, showResponseMetadata = true, showTraceLink = false}) {
+function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, showResponseMetadata = true, showTraceLink = false, speaking = false, onToggleSpeech}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
     const components = useMemo(() => ({
@@ -130,6 +131,11 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
     const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !isElicitation;
     const isSettledMessage = !isElicitation && !isStreaming && !message.ephemeral;
     const hasReplyFooter = isAIMessage && isSettledMessage && hasText;
+    const mayBeSpoken = !!onToggleSpeech && hasReplyFooter && !isError && !message.systemGenerated;
+    const isSpeakable = useMemo(
+        () => mayBeSpoken && speechSegments(text, {isFinal: true}).length > 0,
+        [mayBeSpoken, text],
+    );
     const isDeletable = !!onDelete && !!message.messageId && isSettledMessage && !isError
         && !message.systemGenerated && (isAIMessage || message.type === USER);
     const isTraceable = showTraceLink && isSettledMessage && !message.systemGenerated
@@ -199,6 +205,8 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
                 showCopy={hasReplyFooter}
                 traceUrl={traceUrl}
                 onDelete={isDeletable && !deleteBusy ? onDelete : undefined}
+                speaking={speaking}
+                onToggleSpeech={isSpeakable ? onToggleSpeech : undefined}
             />
         </div>
     );
@@ -213,6 +221,8 @@ ChatCard.propTypes = {
     deleteBusy: PropTypes.bool,
     showResponseMetadata: PropTypes.bool,
     showTraceLink: PropTypes.bool,
+    speaking: PropTypes.bool,
+    onToggleSpeech: PropTypes.func,
 };
 
 export default ChatCard;

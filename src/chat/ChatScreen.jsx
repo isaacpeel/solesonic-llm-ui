@@ -16,6 +16,7 @@ import ChatInput from "./composer/ChatInput.jsx";
 import ElicitationPrompt from "../elicitation/ElicitationPrompt.jsx";
 import AttachmentLightbox from "./attachment/AttachmentLightbox.jsx";
 import SoundBlockedButton from "./SoundBlockedButton.jsx";
+import SpeechBar, {isSpeechBarOpen} from "./SpeechBar.jsx";
 import InterestOfferBanner from "../interests/InterestOfferBanner.jsx";
 import isEmptyNewConversation from "../interests/isEmptyNewConversation.js";
 import NewsUpdateBanner from "../interests/NewsUpdateBanner.jsx";
@@ -27,6 +28,8 @@ import useChatHistory from '../hooks/useChatHistory.js';
 import useDeleteMessage from '../hooks/useDeleteMessage.js';
 import useChatUrlSync from '../hooks/useChatUrlSync.js';
 import {useChatTurn} from '../context/useChatTurn.jsx';
+import {useSpeechPreferences} from '../context/useSpeechPreferences.jsx';
+import useAutoSpeak from '../hooks/useAutoSpeak.js';
 import useElicitation from '../hooks/useElicitation.js';
 import useSlashCommands from '../hooks/useSlashCommands.js';
 import useSlashCommandSelection from '../hooks/useSlashCommandSelection.js';
@@ -143,6 +146,8 @@ function ChatScreen() {
         getSelectedCommandRef,
         getMessageTextRef,
         soundPlayer,
+        speechPlayer,
+        recovering,
     } = chatTurn;
 
     const {attachSoundSurface} = soundPlayer;
@@ -158,10 +163,20 @@ function ChatScreen() {
 
     useEffect(attachSoundSurface, [attachSoundSurface]);
 
+    const {autoSpeak} = useSpeechPreferences();
+    const {stop: stopSpeech, toggle: toggleSpeech} = speechPlayer;
+
+    useAutoSpeak({messages: chatHistory, enabled: autoSpeak, recovering: recovering || recoveryFailed, turnInProgress: loading, player: speechPlayer});
+    useEffect(() => stopSpeech, [stopSpeech]);
+
+    const handleToggleSpeech = useCallback((message) => toggleSpeech(message._key, message.text), [toggleSpeech]);
+
     /* Runs first, inside the send gesture, so Safari will still allow the cue that lands later. */
     const prepareSoundForTurn = () => {
         soundPlayer.dismissBlockedSound();
         soundPlayer.unlockSoundPlayer();
+        speechPlayer.dismissBlocked();
+        speechPlayer.unlock();
     };
 
     const composerRef = useRef(null);
@@ -246,9 +261,10 @@ function ChatScreen() {
     const trayStateClassName = attachmentTray.trayEntries.length > 0
         ? (isCaptionRowOpen ? ' chat-app--caption-open' : ' chat-app--tray-open')
         : '';
+    const speechStateClassName = isSpeechBarOpen(speechPlayer) ? ' chat-app--speech-open' : '';
 
     return (
-        <div className={`chat-app${trayStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
+        <div className={`chat-app${trayStateClassName}${speechStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
             <div className="chat-content" ref={scrollContainerRef}>
                 <ChatHeader
                     title={chatTitle}
@@ -274,6 +290,8 @@ function ChatScreen() {
                             onDelete={messageDeletion.requestDelete}
                             deleteBusy={loading}
                             showTraceLink={showTraceLink}
+                            speaking={speechPlayer.activeKey === entry._key}
+                            onToggleSpeech={handleToggleSpeech}
                         />
                         {interestOffer.offer && interestOffer.anchorKey === entry._key && (
                             <InlineInterestOffer
@@ -307,6 +325,12 @@ function ChatScreen() {
                 <SoundBlockedButton
                     blockedSound={soundPlayer.blockedSound}
                     onPlay={soundPlayer.playBlockedSound}
+                />
+
+                <SoundBlockedButton
+                    blockedSound={speechPlayer.blocked}
+                    label="Play reply"
+                    onPlay={speechPlayer.resume}
                 />
 
                 {lightboxAttachment && (
@@ -378,6 +402,8 @@ function ChatScreen() {
               * Sits outside the scroll container so it stays pinned above the composer while
               * the transcript scrolls underneath it.
               */}
+            <SpeechBar player={speechPlayer}/>
+
             {isScrolledAwayFromBottom && (
                 <button
                     type="button"

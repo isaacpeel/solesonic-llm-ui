@@ -1,0 +1,47 @@
+.speech-bar {
+    position: fixed;
+    left: 50%;
+    transform: translate(-50%, 0);
+    bottom: calc(var(--composer-clearance, 70px) + 4px + var(--keyboard-inset, 0px));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 4px 12px 4px 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background-color: var(--secondary-color);
+    color: var(--text-color);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.speech-bar-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--transition-speed);
+}
+
+.speech-bar-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.speech-bar-button:hover {
+    background-color: var(--icon-hover-bg);
+}
+
+.speech-bar-button:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
