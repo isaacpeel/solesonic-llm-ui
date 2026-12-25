@@ -23,7 +23,7 @@ function MediaTile({item, admin, onOpen}) {
     });
     const thumbnailMissing = !item.thumbnailUrl || thumbnail.error;
     const pictureId = isVideo ? (thumbnailMissing ? item.referenceImageId : null) : item.id;
-    const picture = useGeneratedImageUrl(pictureId, {deferred: !isVisible});
+    const picture = useGeneratedImageUrl(pictureId, {admin, deferred: !isVisible});
     const objectUrl = thumbnail.objectUrl ?? picture.objectUrl;
     const loading = thumbnail.loading || picture.loading;
     const error = picture.error;

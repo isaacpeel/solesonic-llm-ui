@@ -75,8 +75,8 @@ ReferenceThumbnail.propTypes = {
     label: PropTypes.string.isRequired
 };
 
-function VideoReferences({referenceImageId, referenceAttachmentId}) {
-    const generatedImage = useGeneratedImageUrl(referenceImageId);
+function VideoReferences({admin, referenceImageId, referenceAttachmentId}) {
+    const generatedImage = useGeneratedImageUrl(referenceImageId, {admin});
     const attachment = useAttachmentUrl(referenceAttachmentId);
 
     if (!referenceImageId && !referenceAttachmentId) {
@@ -95,6 +95,7 @@ function VideoReferences({referenceImageId, referenceAttachmentId}) {
 }
 
 VideoReferences.propTypes = {
+    admin: PropTypes.bool,
     referenceImageId: PropTypes.string,
     referenceAttachmentId: PropTypes.string
 };

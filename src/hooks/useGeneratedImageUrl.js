@@ -1,6 +1,11 @@
 import {useEffect, useState} from 'react';
 import log from 'loglevel';
-import {acquireGeneratedImageObjectUrl, releaseGeneratedImageObjectUrl} from '../util/generatedImageObjectUrlCache.js';
+import {
+    acquireAdminGeneratedImageObjectUrl,
+    acquireGeneratedImageObjectUrl,
+    releaseAdminGeneratedImageObjectUrl,
+    releaseGeneratedImageObjectUrl
+} from '../util/generatedImageObjectUrlCache.js';
 
 /**
  * Resolves a generated image id to a displayable blob URL.
@@ -8,7 +13,7 @@ import {acquireGeneratedImageObjectUrl, releaseGeneratedImageObjectUrl} from '..
  * `deferred` holds the fetch back until the caller says the image is worth loading — that
  * is how §7.8's lazy-load below the fold is honoured for images sitting in scrollback.
  */
-function useGeneratedImageUrl(imageId, {deferred = false} = {}) {
+function useGeneratedImageUrl(imageId, {deferred = false, admin = false} = {}) {
     const [objectUrl, setObjectUrl] = useState(/** @type {string | null} */ (null));
     const [loading, setLoading] = useState(!deferred && !!imageId);
     const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -27,7 +32,10 @@ function useGeneratedImageUrl(imageId, {deferred = false} = {}) {
         setLoading(true);
         setError(null);
 
-        acquireGeneratedImageObjectUrl(imageId)
+        const acquireObjectUrl = admin ? acquireAdminGeneratedImageObjectUrl : acquireGeneratedImageObjectUrl;
+        const releaseObjectUrl = admin ? releaseAdminGeneratedImageObjectUrl : releaseGeneratedImageObjectUrl;
+
+        acquireObjectUrl(imageId)
             .then((resolvedObjectUrl) => {
                 if (!isEffectActive) {
                     return;
@@ -50,9 +58,9 @@ function useGeneratedImageUrl(imageId, {deferred = false} = {}) {
 
         return () => {
             isEffectActive = false;
-            releaseGeneratedImageObjectUrl(imageId);
+            releaseObjectUrl(imageId);
         };
-    }, [imageId, deferred]);
+    }, [imageId, deferred, admin]);
 
     return {objectUrl, loading, error};
 }

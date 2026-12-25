@@ -14,7 +14,7 @@ vi.mock('../../../src/providers/KeycloakProvider.jsx', () => ({
 }));
 
 vi.mock('../../../src/hooks/useGeneratedImageUrl.js', () => ({
-    default: (imageId) => ({objectUrl: imageId ? `blob:${imageId}` : null, loading: false, error: null}),
+    default: (imageId, {admin = false} = {}) => ({objectUrl: imageId ? `blob:${admin ? 'admin:' : ''}${imageId}` : null, loading: false, error: null}),
 }));
 
 vi.mock('../../../src/service/GeneratedImageService.js', () => ({
@@ -447,6 +447,29 @@ describe('MediaGallery admin section', () => {
 
         await waitFor(() => expect(screen.getByText('Could not load users')).toBeDefined());
         expect(tileLabels()).toHaveLength(2);
+    });
+
+    it('loads another user\'s image through the admin endpoint, in the tile and the viewer', async () => {
+        asUser({roles: ['image-admin']});
+        renderGallery({admin: true});
+
+        const tile = await screen.findByRole('button', {name: 'Open image Sunset'});
+        await waitFor(() => expect(tile.querySelector('img')?.getAttribute('src')).toBe('blob:admin:img-new'));
+
+        fireEvent.click(tile);
+
+        const viewer = await screen.findByRole('dialog');
+        expect(viewer.querySelector('img[src="blob:admin:img-new"]')).not.toBeNull();
+    });
+
+    it('loads the image another user\'s video was made from through the admin endpoint', async () => {
+        asUser({roles: ['image-admin']});
+        renderGallery({admin: true});
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Open video a fox runs'}));
+
+        const link = await screen.findByRole('link', {name: 'Open reference image full size'});
+        expect(link.getAttribute('href')).toBe('blob:admin:img-source');
     });
 
     it('plays another user\'s video through the admin content endpoint', async () => {

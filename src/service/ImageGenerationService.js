@@ -205,6 +205,10 @@ const imageGenerationService = {
     fetchGeneratedImageBlob: async (imageId) => {
         return await apiClient.getBlob(`${config.imagesUri}/${imageId}`);
     },
+
+    fetchGeneratedImageBlobAdmin: async (imageId) => {
+        return await apiClient.getBlob(`${config.imagesUri}/admin/${imageId}`);
+    },
 };
 
 export default imageGenerationService;

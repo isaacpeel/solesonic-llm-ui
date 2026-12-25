@@ -290,6 +290,18 @@ describe('fetchGeneratedImageBlob', () => {
     });
 });
 
+describe('fetchGeneratedImageBlobAdmin', () => {
+    it('reads any user\'s image through the admin path', async () => {
+        const responseBlob = {size: 10};
+        apiClient.getBlob.mockResolvedValue(responseBlob);
+
+        const result = await imageGenerationService.fetchGeneratedImageBlobAdmin('image-1');
+
+        expect(apiClient.getBlob).toHaveBeenCalledWith('http://api.test/images/admin/image-1');
+        expect(result).toBe(responseBlob);
+    });
+});
+
 describe('normalizeGeneratedImage', () => {
     it('defaults the size to the only size the tool produces', () => {
         const normalized = normalizeGeneratedImage({imageId: 'image-1'});
