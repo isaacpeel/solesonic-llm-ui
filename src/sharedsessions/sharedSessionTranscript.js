@@ -1,6 +1,7 @@
 import {AI, ERROR, SYSTEM, USER} from '../chat/message/ChatMessage.jsx';
 import {
     CUSTOM,
+    CUSTOM_FAILURE,
     CUSTOM_IMAGE,
     CUSTOM_PROGRESS,
     RUN_ERROR,
@@ -92,6 +93,7 @@ export function transcriptFromMessages(chatMessages, session, viewerUserId) {
                 timestamp: chatMessage.timestamp,
                 code: failure.code,
                 occurredAt: typeof failure.occurredAt === 'string' ? failure.occurredAt : chatMessage.timestamp,
+                traceId: failure.traceId ?? null,
                 analyzable: isAnalyzableCode(failure.code),
                 failedCommands: commandsOfLastUserMessage(messages, USER),
             });
@@ -135,6 +137,7 @@ export function transcriptFromMessages(chatMessages, session, viewerUserId) {
         if (chatMessage.messageType === AI) {
             message.responseMetadata = chatMessage.responseMetadata ?? null;
             message.responseMetadataCalls = chatMessage.responseMetadataCalls ?? null;
+            message.traceId = chatMessage.traceId ?? null;
 
             if (savedToolCalls(chatMessage.toolCalls)) {
                 message.toolCalls = savedToolCalls(chatMessage.toolCalls);
@@ -223,6 +226,7 @@ function runFinished(state, data) {
         timestamp: finishedMessage?.timestamp ?? message.timestamp,
         responseMetadata: finishedMessage?.responseMetadata ?? message.responseMetadata ?? null,
         responseMetadataCalls: finishedMessage?.responseMetadataCalls ?? message.responseMetadataCalls ?? null,
+        traceId: finishedMessage?.traceId ?? null,
         toolCalls: settledToolCalls(message.toolCalls, finishedMessage?.toolCalls),
         generatedImages: withNewImages(message.generatedImages, finishedImages),
         isStreaming: false,
@@ -276,6 +280,12 @@ export function applyFrame(state, frame, viewerUserId) {
                     const toolCalls = applyToolActivity(message.toolCalls, data.value);
                     return toolCalls === message.toolCalls ? message : {...message, toolCalls};
                 });
+            }
+
+            if (data?.name === CUSTOM_FAILURE) {
+                return typeof data.value?.traceId === 'string'
+                    ? updateRunMessage(state, (message) => ({...message, traceId: data.value.traceId}))
+                    : state;
             }
 
             if (data?.name === CUSTOM_IMAGE) {

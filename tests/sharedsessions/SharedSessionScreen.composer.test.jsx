@@ -6,6 +6,8 @@ vi.mock('../../src/hooks/useSharedSessionStream.js', () => ({default: vi.fn()}))
 
 vi.mock('../../src/service/AuthService.js', () => ({default: {getUserId: vi.fn()}}));
 
+vi.mock('../../src/providers/KeycloakProvider.jsx', () => ({useKeycloak: () => ({hasGroup: () => false})}));
+
 vi.mock('../../src/hooks/useSoundPlayer.js', () => ({
     default: () => ({playSound: () => undefined, attachSoundSurface: () => undefined}),
 }));

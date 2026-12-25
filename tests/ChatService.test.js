@@ -745,6 +745,17 @@ describe('handleStreamChunk', () => {
         });
     });
 
+    it('a chat failure carries the trace id of the turn', () => {
+        const callbacks = makeCallbacks();
+
+        chatService.handleStreamChunk(customFrame(CUSTOM_FAILURE, {
+            message: 'It failed.', code: 'internal', traceId: '0f62dc07eedbceba0def93c375d32671',
+        }), callbacks);
+
+        expect(callbacks.appendErrorMessage).toHaveBeenCalledWith('It failed.',
+            expect.objectContaining({traceId: '0f62dc07eedbceba0def93c375d32671'}));
+    });
+
     it('CUSTOM failure stays quiet when it carries no text', () => {
         const callbacks = makeCallbacks();
 

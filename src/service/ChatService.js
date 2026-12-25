@@ -246,8 +246,9 @@ function surfaceErrorText(errorText, appendErrorMessage, details) {
 function failureDetails(failureData) {
     const code = typeof failureData?.code === 'string' ? failureData.code : undefined;
     const occurredAt = typeof failureData?.occurredAt === 'string' ? failureData.occurredAt : undefined;
+    const traceId = typeof failureData?.traceId === 'string' ? failureData.traceId : undefined;
 
-    return {code, occurredAt, analyzable: isAnalyzableCode(code)};
+    return {code, occurredAt, traceId, analyzable: isAnalyzableCode(code)};
 }
 
 /*

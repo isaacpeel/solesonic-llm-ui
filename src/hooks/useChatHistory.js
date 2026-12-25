@@ -177,6 +177,7 @@ function failureMessage(chatId, message, index, earlierMessages) {
         analyzable: isAnalyzableCode(failure.code),
         failedCommands: commandsOfLastUserMessage(earlierMessages, USER),
         messageId: message.id,
+        ...(failure.traceId ? {traceId: failure.traceId} : {}),
         _key: message.id ?? `${chatId || 'new'}-${index}`,
     };
 }
@@ -221,6 +222,7 @@ function formatChatMessages(chatId, response) {
             responseMetadataCalls: message.responseMetadataCalls ?? null,
             ...(savedToolCalls(message.toolCalls) ? {toolCalls: savedToolCalls(message.toolCalls)} : {}),
             messageId: message.id,
+            ...(message.traceId ? {traceId: message.traceId} : {}),
             /* ISO-8601 with an offset, same shape as the chat-level one parseChatTimestamp reads. */
             timestamp: message.timestamp,
             attachments: Array.isArray(message.attachments) ? message.attachments : [],

@@ -612,6 +612,77 @@ describe('ChatMessage', () => {
     });
 });
 
+describe('ChatMessage trace link', () => {
+    const TRACE_ID = '0f62dc07eedbceba0def93c375d32671';
+    const traceLink = () => screen.queryByRole('link', {name: 'Open trace in HyperDX'});
+    const renderMessage = (overrides, props) => render(
+        <ChatMessage message={buildMessage({text: 'the answer', traceId: TRACE_ID, ...overrides})} showTraceLink {...props}/>);
+
+    beforeEach(() => {
+        vi.stubEnv('VITE_HYPERDX_APP_URL', 'https://logs.example.com');
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('opens the trace of a finished reply in a new tab without an opener or referrer', () => {
+        renderMessage();
+
+        expect(traceLink().getAttribute('href')).toBe(`https://logs.example.com/trace/${TRACE_ID}?source=Traces`);
+        expect(traceLink().getAttribute('target')).toBe('_blank');
+        expect(traceLink().getAttribute('rel')).toBe('noopener noreferrer');
+    });
+
+    it('is off unless the screen turns it on', () => {
+        renderMessage({}, {showTraceLink: undefined});
+
+        expect(traceLink()).toBeNull();
+    });
+
+    it('shows on a finished reply that has no text', () => {
+        const {container} = renderMessage({text: '', notifications: ['Drawing']});
+
+        expect(traceLink()).not.toBeNull();
+        expect(container.querySelector('.message-copy-button')).toBeNull();
+    });
+
+    it.each([
+        ['a streaming reply', {isStreaming: true}],
+        ['the welcome message', {ephemeral: true}],
+        ['a user message', {type: 'USER'}],
+        ['a system message', {type: 'SYSTEM'}],
+        ['an answered prompt', {elicitationResponse: 'accept'}],
+        ['the notice of a cancelled turn', {systemGenerated: true}],
+        ['a reply without a trace id', {traceId: null}],
+    ])('does not show on %s', (_, overrides) => {
+        renderMessage(overrides);
+
+        expect(traceLink()).toBeNull();
+    });
+
+    it('does not show, and leaves no empty footer, without the HyperDX address', () => {
+        vi.stubEnv('VITE_HYPERDX_APP_URL', '');
+        const {container} = renderMessage({type: 'ERROR'});
+
+        expect(traceLink()).toBeNull();
+        expect(container.querySelector('.message-actions')).toBeNull();
+    });
+
+    it('is the only thing in the footer of a failed turn', () => {
+        const {container} = renderMessage({type: 'ERROR', messageId: 'error-1'}, {onDelete: vi.fn()});
+
+        expect(traceLink()).not.toBeNull();
+        expect(container.querySelectorAll('.message-actions-buttons > *')).toHaveLength(1);
+    });
+
+    it('leaves an error with no trace without a footer', () => {
+        const {container} = renderMessage({type: 'ERROR', traceId: undefined});
+
+        expect(container.querySelector('.message-actions')).toBeNull();
+    });
+});
+
 describe('ChatMessage Analyze button', () => {
     const failure = {
         type: 'ERROR', text: 'An unexpected error occurred. Please try again.', _key: 'error-1',

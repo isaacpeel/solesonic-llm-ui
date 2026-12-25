@@ -1,7 +1,7 @@
 import {describe, it, expect, vi} from 'vitest';
 import {renderHook} from '@testing-library/react';
 import useChatHistoryMutations from '../../src/hooks/useChatHistoryMutations.js';
-import {AI, ERROR, USER} from '../../src/chat/message/ChatMessage.jsx';
+import {AI, ERROR, SYSTEM, USER} from '../../src/chat/message/ChatMessage.jsx';
 
 function renderMutations() {
     const setChatHistory = vi.fn();
@@ -128,6 +128,42 @@ describe('finalizeLastAIMessage', () => {
         const nextHistory = applyLastUpdate(previousHistory);
 
         expect(nextHistory[0].messageId).toBe('assistant-1');
+    });
+});
+
+describe('the trace id of a finished turn', () => {
+    const traceId = '0f62dc07eedbceba0def93c375d32671';
+    const finish = (history, message = {message: 'done', traceId}) => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        mutations.finalizeLastAIMessage({message});
+
+        return applyLastUpdate(history).map((entry) => entry.traceId);
+    };
+
+    it('is put on the reply', () => {
+        expect(finish([{type: USER, text: 'q'}, {type: AI, text: 'a'}])).toEqual([undefined, traceId]);
+    });
+
+    it('is put on every reply of a turn that a prompt split, and on no earlier turn', () => {
+        expect(finish([
+            {type: AI, text: 'an older reply'},
+            {type: USER, text: 'q'},
+            {type: AI, text: 'before the prompt'},
+            {type: SYSTEM, text: 'prompt', elicitationResponse: 'yes'},
+            {type: AI, text: 'after the prompt'},
+        ])).toEqual([undefined, undefined, traceId, undefined, traceId]);
+    });
+
+    it('reaches the reply before a prompt that was dismissed', () => {
+        expect(finish([
+            {type: USER, text: 'q'},
+            {type: AI, text: 'before the prompt'},
+            {type: SYSTEM, text: 'prompt', elicitationResponse: 'Typed instead'},
+        ])).toEqual([undefined, traceId, undefined]);
+    });
+
+    it('is absent when the finished frame has none', () => {
+        expect(finish([{type: USER, text: 'q'}, {type: AI, text: 'a'}], {message: 'done'})).toEqual([undefined, undefined]);
     });
 });
 

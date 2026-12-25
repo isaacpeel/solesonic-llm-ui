@@ -49,6 +49,30 @@ export const DeleteOnly = {
     },
 };
 
+export const WithTraceLink = {
+    args: {
+        message: {
+            type: 'ASSISTANT',
+            text: 'Here is the answer.',
+            responseMetadata: {tokensPerSecond: 222.23},
+        },
+        traceUrl: 'https://logs.example.com/trace/0f62dc07eedbceba0def93c375d32671?source=Traces',
+        onDelete: () => {},
+    },
+};
+
+export const TraceLinkOnly = {
+    args: {
+        message: {
+            type: 'ERROR',
+            text: 'The request timed out. Please try again.',
+        },
+        showResponseMetadata: false,
+        showCopy: false,
+        traceUrl: 'https://logs.example.com/trace/0f62dc07eedbceba0def93c375d32671?source=Traces',
+    },
+};
+
 export const DefaultModelName = {
     args: {
         message: {

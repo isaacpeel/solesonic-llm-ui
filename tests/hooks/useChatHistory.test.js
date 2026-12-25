@@ -968,6 +968,37 @@ describe('attachment-aware chat history', () => {
         });
     });
 
+    describe('traceId mapping', () => {
+        it('comes back on a reply and on a failed turn, and is absent where there is none', async () => {
+            sharedState.chatId = 'chat-1';
+            chatService.findChatDetails.mockResolvedValue({
+                chatMessages: [
+                    {id: 'u1', messageType: 'USER', message: 'hello'},
+                    {id: 'a1', messageType: 'ASSISTANT', message: 'hi', traceId: '0f62dc07eedbceba0def93c375d32671'},
+                    {id: 'a2', messageType: 'ASSISTANT', message: 'older'},
+                    {
+                        id: 's1', messageType: 'SYSTEM', message: 'It failed.',
+                        progressData: {message: 'It failed.', code: 'internal', traceId: '1f62dc07eedbceba0def93c375d32671'},
+                    },
+                    {id: 's2', messageType: 'SYSTEM', message: 'It failed.', progressData: {message: 'It failed.', code: 'internal'}},
+                ],
+            });
+
+            renderHook(() => useChatHistory());
+
+            await waitFor(() => {
+                const history = sharedState.setChatHistory.mock.calls
+                    .map(([update]) => update)
+                    .filter((update) => typeof update === 'function')
+                    .at(-1)([]);
+
+                expect(history.map((message) => message.traceId)).toEqual([
+                    undefined, '0f62dc07eedbceba0def93c375d32671', undefined, '1f62dc07eedbceba0def93c375d32671', undefined,
+                ]);
+            });
+        });
+    });
+
     describe('elicitationResponse mapping', () => {
         it('prefers the resolved summary over the raw action', async () => {
             sharedState.chatId = 'chat-1';

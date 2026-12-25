@@ -21,6 +21,8 @@ import {buildAnalyzeRequest, LOGS_COMMAND} from '../util/analyzeRequest.js';
 import sharedSessionService, {SESSION_STATUSES, describeSessionError} from '../service/SharedSessionService.js';
 import authService from '../service/AuthService.js';
 import {useSharedData} from '../context/useSharedData.jsx';
+import {useKeycloak} from '../providers/KeycloakProvider.jsx';
+import {GROUPS} from '../authorizer/roles.js';
 import {resolveElicitationAction} from '../service/ElicitationService.js';
 import SharedSessionHeader from './SharedSessionHeader.jsx';
 import ModelSelect from '../chat/header/ModelSelect.jsx';
@@ -117,6 +119,8 @@ const SharedSessionScreenBody = ({sessionId}) => {
     const sharedData = useSharedData();
     const setReloadHistoryTrigger = sharedData?.setReloadHistoryTrigger;
     const headerActionsElement = sharedData?.headerActionsElement ?? null;
+    const {hasGroup} = useKeycloak();
+    const showTraceLink = hasGroup(GROUPS.IZZY_BOT_ADMIN);
 
     const [viewerUserId, setViewerUserId] = useState(null);
     const [inputValue, setInputValue] = useState('');
@@ -424,6 +428,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
                                 onExpandImage={openLightbox}
                                 onAnalyzeError={logsAvailable && takesMessages ? analyzeError : undefined}
                                 analyzeBusy={!!activeRun || sending}
+                                showTraceLink={showTraceLink}
                             />
                         </div>
                     );
