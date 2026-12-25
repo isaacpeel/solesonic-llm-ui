@@ -48,6 +48,16 @@ describe('ComposerResponseStats', () => {
         }
     });
 
+    it('shows the pending label in place of the timer when one is given', () => {
+        const {container} = render(
+            <ComposerResponseStats stats={null} modelPicker={{displayModel: 'auto', labelFor}} pending pendingLabel="Izzy-Bot is responding"/>
+        );
+
+        expect(container.querySelector('[role="status"]').textContent).toBe('Izzy-Bot is responding');
+        expect(container.querySelector('.composer-response-stats-dot')).not.toBeNull();
+        expect(container.querySelector('.composer-response-stats-speed')).toBeNull();
+    });
+
     it('shows the reply\'s figures, without the dot, once it lands', () => {
         const container = renderStats({modelName: 'qwen3.5-9b', tokensPerSecond: 42.37}, 'large');
 

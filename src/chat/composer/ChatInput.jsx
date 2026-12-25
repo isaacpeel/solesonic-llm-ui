@@ -50,6 +50,7 @@ function ChatInput({
     modelPicker,
     modelFallbackLabel,
     responseStats = null,
+    busyLabel = null,
     placeholder,
     ariaLabel,
     maxLength,
@@ -196,11 +197,12 @@ function ChatInput({
             setEntryCaption={setEntryCaption}
             trayError={trayError}
             loading={loading}
+            showProgress={loading && !!busyLabel}
             onCaptionOpenChange={onCaptionOpenChange}
             footerStart={modelPicker ? (
                 <>
                     <ModelSelect chatModel={modelPicker} fallbackLabel={modelFallbackLabel} placement="above"/>
-                    <ComposerResponseStats stats={responseStats} modelPicker={modelPicker} pending={loading}/>
+                    <ComposerResponseStats stats={responseStats} modelPicker={modelPicker} pending={loading} pendingLabel={busyLabel}/>
                 </>
             ) : null}
         >

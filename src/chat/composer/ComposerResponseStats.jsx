@@ -34,9 +34,21 @@ function PendingTimer() {
 /*
  * The newest reply's speed, as the API reported it in responseMetadata.tokensPerSecond; the UI never
  * derives a rate, and shows nothing for a reply without one. With "auto" selected the model the router picked is named first, since the picker
- * itself only says "auto". While a reply is pending a pulsing dot and the elapsed time stand in.
+ * itself only says "auto". While a reply is pending a pulsing dot stands in, with pendingLabel beside
+ * it when one is given and the elapsed time otherwise.
  */
-function ComposerResponseStats({stats, modelPicker, pending = false}) {
+function ComposerResponseStats({stats, modelPicker, pending = false, pendingLabel = null}) {
+    if (pending && pendingLabel) {
+        return (
+            <span className="composer-response-stats" role="status">
+                <span className="composer-response-stats-content">
+                    <span className="composer-response-stats-dot" aria-hidden="true"/>
+                    <span className="composer-response-stats-pending-label">{pendingLabel}</span>
+                </span>
+            </span>
+        );
+    }
+
     if (pending) {
         return (
             <span className="composer-response-stats" aria-label="Response in progress" aria-busy="true">
