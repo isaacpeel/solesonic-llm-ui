@@ -76,6 +76,7 @@ function useChatStream({
     mergeMetadataIntoLastAIMessage,
     recordToolActivityOnLastAIMessage,
     playSound,
+    stopSpeech,
     activeElicitation,
     setActiveElicitation,
     setElicitationSubmitting,
@@ -475,6 +476,7 @@ function useChatStream({
     };
 
     const sendTurn = async (selectedCommand, submittedMessageText, turnComposer) => {
+        stopSpeech?.();
         turnInFlightRef.current = true;
         attachedTurnRef.current = false;
 
@@ -861,6 +863,7 @@ function useChatStream({
             return;
         }
 
+        stopSpeech?.();
         unqueueMessage();
         stoppingRef.current = true;
         setStreamActive(false);
@@ -886,7 +889,7 @@ function useChatStream({
                 setAttachedTurnActive(true);
             }
         }
-    }, [streamActive, attachedTurnActive, unqueueMessage]);
+    }, [streamActive, attachedTurnActive, unqueueMessage, stopSpeech]);
 
     return {
         loading,

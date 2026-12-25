@@ -3,6 +3,8 @@ import {useSharedData} from './useSharedData.jsx';
 import useChatStream from '../hooks/useChatStream.js';
 import useChatHistoryMutations from '../hooks/useChatHistoryMutations.js';
 import useSoundPlayer from '../hooks/useSoundPlayer.js';
+import useSpeechPlayer from '../hooks/useSpeechPlayer.js';
+import {useSpeechPreferences} from './useSpeechPreferences.jsx';
 import {reloadChatHistoryInto} from '../hooks/useChatHistory.js';
 
 const ChatTurnContext = createContext(null);
@@ -16,6 +18,9 @@ export function ChatTurnProvider({children}) {
     const historyMutations = useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef});
     const soundPlayer = useSoundPlayer();
     const {playSound, stopSound} = soundPlayer;
+    const {speed} = useSpeechPreferences();
+    const speechPlayer = useSpeechPlayer({speed});
+    const {stop: stopSpeech} = speechPlayer;
 
     const [activeElicitation, setActiveElicitation] = useState(null);
     const [elicitationValues, setElicitationValues] = useState({});
@@ -37,6 +42,7 @@ export function ChatTurnProvider({children}) {
         setChatHistory,
         ...historyMutations,
         playSound,
+        stopSpeech,
         reloadChatHistory,
         activeElicitation,
         setActiveElicitation,
@@ -51,10 +57,11 @@ export function ChatTurnProvider({children}) {
     const releaseTurn = useCallback(() => {
         abortActiveStream();
         stopSound();
+        stopSpeech();
         setActiveElicitation(null);
         setElicitationSubmitting(false);
         setElicitationValues({});
-    }, [abortActiveStream, stopSound]);
+    }, [abortActiveStream, stopSound, stopSpeech]);
 
     useEffect(() => {
         setStreamingChatId(turnInProgress ? chatId : null);
@@ -90,6 +97,7 @@ export function ChatTurnProvider({children}) {
             ...chatStream,
             releaseTurn,
             soundPlayer,
+            speechPlayer,
             activeElicitation, setActiveElicitation,
             elicitationValues, setElicitationValues,
             elicitationSubmitting, setElicitationSubmitting,

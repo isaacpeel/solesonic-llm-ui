@@ -1,0 +1,23 @@
+.speech-speed-slider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.speech-speed-slider input {
+    width: 120px;
+    min-width: 0;
+    accent-color: var(--send-color);
+    cursor: pointer;
+}
+
+.speech-speed-slider input:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+.speech-speed-value {
+    min-width: 40px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}

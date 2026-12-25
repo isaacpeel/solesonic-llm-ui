@@ -30,6 +30,7 @@ vi.mock('../../src/context/useChatTurn.jsx', () => ({
         getSelectedCommandRef: {current: null},
         getMessageTextRef: {current: null},
         soundPlayer: {attachSoundSurface: () => undefined},
+        speechPlayer: {activeKey: null, paused: false, blocked: false, stop: () => undefined, toggle: () => undefined, feed: () => undefined, rekey: () => undefined, drop: () => undefined},
     }),
 }));
 
