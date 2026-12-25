@@ -98,7 +98,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
 
     const item = items[index];
     const isVideo = item?.kind === MEDIA_KINDS.VIDEO;
-    const image = useGeneratedImageUrl(item && !isVideo ? item.id : null);
+    const image = useGeneratedImageUrl(item && !isVideo ? item.id : null, {admin});
     const video = useVideoObjectUrl(isVideo ? item.id : null, {admin, enabled: item?.status === VIDEO_COMPLETED});
     const poster = useVideoThumbnailUrl(isVideo ? item.id : null, {
         admin,
@@ -394,6 +394,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                         {isVideo && (
                             <VideoReferences
                                 key={`references:${item.key}`}
+                                admin={admin}
                                 referenceImageId={item.referenceImageId}
                                 referenceAttachmentId={item.referenceAttachmentId}
                             />
