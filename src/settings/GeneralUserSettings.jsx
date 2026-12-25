@@ -22,9 +22,25 @@ const addressFieldsFrom = (source) => ({
     zip: source?.zip ?? '',
 });
 
-const timezoneOptions = typeof Intl.supportedValuesOf === 'function'
+const deviceTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const listedTimezones = typeof Intl.supportedValuesOf === 'function'
     ? Intl.supportedValuesOf('timeZone')
-    : [Intl.DateTimeFormat().resolvedOptions().timeZone];
+    : [];
+
+const timezoneOptionsWith = (savedTimezone) => {
+    const otherTimezones = new Set([...listedTimezones, savedTimezone]);
+    otherTimezones.delete(deviceTimezone);
+    otherTimezones.delete('');
+
+    return [deviceTimezone, ...[...otherTimezones].sort()];
+};
+
+const unsavedTimezoneLabels = {
+    loading: 'Loading...',
+    loaded: 'Not set',
+    failed: 'Could not load',
+};
 
 const usStateOptions = [
     {code: 'AL', name: 'Alabama'},
@@ -97,17 +113,18 @@ const GeneralUserSettings = () => {
     const [savedAddressForm, setSavedAddressForm] = useState(emptyAddressForm);
     const [isSavingAddress, setIsSavingAddress] = useState(false);
 
-    const defaultTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const [timezone, setTimezone] = useState(defaultTimezone);
+    const [timezone, setTimezone] = useState('');
+    const [timezoneStatus, setTimezoneStatus] = useState('loading');
     const [isSavingTimezone, setIsSavingTimezone] = useState(false);
 
     const loadPreferences = useCallback(async () => {
+        let loadedPreferences = false;
+
         try {
             const userPreferences = await userPreferencesService.get();
-
-            if (userPreferences?.timeZone) {
-                setTimezone(userPreferences.timeZone);
-            }
+            loadedPreferences = true;
+            setTimezone(userPreferences?.timeZone ?? '');
+            setTimezoneStatus('loaded');
 
             if (!userPreferences?.addressId) {
                 setAddressId(null);
@@ -122,6 +139,12 @@ const GeneralUserSettings = () => {
             setSavedAddressForm(addressFieldsFrom(loadedAddress));
         } catch (caughtError) {
             log.error('[GeneralUserSettings] Failed to load preferences:', caughtError);
+
+            if (!loadedPreferences) {
+                setTimezone('');
+                setTimezoneStatus('failed');
+            }
+
             setAddressId(null);
             setAddressForm(emptyAddressForm);
             setSavedAddressForm(emptyAddressForm);
@@ -260,13 +283,17 @@ const GeneralUserSettings = () => {
                     <div className="general-settings-profile-value">
                         <select
                             className="general-settings-timezone-select"
+                            aria-label="Timezone"
                             value={timezone}
                             onChange={handleTimezoneChange}
-                            disabled={isSavingTimezone}
+                            disabled={isSavingTimezone || timezoneStatus !== 'loaded'}
                         >
-                            {timezoneOptions.map((timezoneOption) => (
+                            {!timezone && (
+                                <option value="" disabled>{unsavedTimezoneLabels[timezoneStatus]}</option>
+                            )}
+                            {timezoneOptionsWith(timezone).map((timezoneOption) => (
                                 <option key={timezoneOption} value={timezoneOption}>
-                                    {timezoneOption}
+                                    {timezoneOption === deviceTimezone ? `${timezoneOption} (this device)` : timezoneOption}
                                 </option>
                             ))}
                         </select>
