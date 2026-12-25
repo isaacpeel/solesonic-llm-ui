@@ -12,6 +12,7 @@ function ComposerAttachments({
     setEntryCaption,
     trayError,
     loading,
+    showProgress = false,
     onCaptionOpenChange,
     footerStart = null,
     children,
@@ -126,6 +127,8 @@ function ComposerAttachments({
                 )}
 
                 <div className="chat-input-row">{children}</div>
+
+                {showProgress && <div className="composer-field-progress" aria-hidden="true"/>}
             </div>
 
             <div className="composer-strip">

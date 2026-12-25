@@ -318,3 +318,27 @@ describe('ChatInput shared chat options', () => {
         expect(textarea.maxLength).toBe(8000);
     });
 });
+
+describe('ChatInput busy status', () => {
+    const modelPicker = buildModelPicker({pickerOpen: false});
+    const busyLabel = 'Izzy-Bot is responding';
+
+    it('shows the label and the progress bar in the field only while a reply is pending', () => {
+        const {container, rerender} = renderChatInput({modelPicker, busyLabel, loading: true});
+
+        expect(container.querySelector('.composer-strip').textContent).toContain(busyLabel);
+        expect(container.querySelector('.composer-field .composer-field-progress')).not.toBeNull();
+
+        rerender(<ChatInput {...defaultChatInputProps()} modelPicker={modelPicker} busyLabel={busyLabel}/>);
+
+        expect(container.querySelector('.composer-strip').textContent).not.toContain(busyLabel);
+        expect(container.querySelector('.composer-field-progress')).toBeNull();
+    });
+
+    it('keeps the timer and shows no progress bar without a label', () => {
+        const {container} = renderChatInput({modelPicker, loading: true});
+
+        expect(container.querySelector('.composer-response-stats').textContent).toBe('0.0s');
+        expect(container.querySelector('.composer-field-progress')).toBeNull();
+    });
+});

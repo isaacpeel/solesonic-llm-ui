@@ -32,6 +32,7 @@
 }
 
 .composer-field {
+    position: relative;
     background-color: var(--input-well-color);
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -42,6 +43,43 @@
 .composer-field:focus-within {
     border-color: var(--send-color);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(122, 162, 247, 0.2);
+}
+
+.composer-field-progress {
+    position: absolute;
+    right: 4px;
+    bottom: -1px;
+    left: 4px;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.composer-field-progress::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    background-color: var(--send-color);
+    animation: composer-field-progress-slide 1.4s linear infinite;
+}
+
+@keyframes composer-field-progress-slide {
+    from {
+        left: -40%;
+    }
+    to {
+        left: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .composer-field-progress::after {
+        left: 0;
+        width: 100%;
+        animation: none;
+    }
 }
 
 .chat-input-row {

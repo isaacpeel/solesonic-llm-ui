@@ -253,8 +253,6 @@ function ChatScreen() {
                         placeholder: firstUserText ?? 'Conversation name',
                         onRename: handleRenameChat,
                     } : undefined}
-                    subtitle={loading ? `${ASSISTANT_NAME} is responding…` : null}
-                    busy={loading}
                 />
 
                 <NewsUpdateBanner update={interestUpdate}/>
@@ -367,6 +365,7 @@ function ChatScreen() {
                     modelPicker={chatModel}
                     modelFallbackLabel={modelFallback}
                     responseStats={responseStats}
+                    busyLabel={`${ASSISTANT_NAME} is responding`}
                 />
             </div>
 
