@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import log from 'loglevel';
 import {ArrowDownTrayIcon, ShareIcon} from '@heroicons/react/20/solid';
 import {MediaAction, MediaActions, MediaDetails, MediaDetailsToggle} from '../media/MediaActions.jsx';
+import {mediaShapeOfSize} from '../media/mediaShape.js';
 import useVideoStatus from '../hooks/useVideoStatus.js';
 import useSignedInUserId from '../hooks/useSignedInUserId.js';
 import ShareMediaDialog from '../mediashare/ShareMediaDialog.jsx';
@@ -123,6 +124,7 @@ function GeneratedVideo({video}) {
         return null;
     }
 
+    const {orientation, frameStyle} = mediaShapeOfSize(current.size);
     const lengthText = Number.isFinite(current.seconds) ? `${current.seconds} s video` : 'Video';
     const detailsId = `generated-video-details-${current.videoId}`;
     const detailRows = [
@@ -134,8 +136,8 @@ function GeneratedVideo({video}) {
     ].filter(Boolean);
 
     return (
-        <div className="generated-video" data-status={current.status}>
-            <div className="generated-video-frame" ref={frameRef}>
+        <div className="generated-video" data-status={current.status} data-orientation={orientation}>
+            <div className="generated-video-frame" style={frameStyle} ref={frameRef}>
                 {pending && (
                     <div className="generated-video-status" role="status">
                         <span className="generated-video-status-title">Generating {lengthText.toLowerCase()}…</span>

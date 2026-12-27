@@ -6,7 +6,10 @@
     width: 100%;
 }
 
-/* 16:9 up front, so the clip drops in without pushing the page down. */
+.generated-video[data-orientation="portrait"] {
+    max-width: 320px;
+}
+
 .generated-video-frame {
     position: relative;
     width: 100%;

@@ -6,10 +6,10 @@
     width: 100%;
 }
 
-/*
- * Square up front. The output is always 1024x1024, so holding the aspect ratio before the
- * bytes land keeps the arrival from shoving everything below it down the page.
- */
+.generated-image[data-orientation="portrait"] {
+    max-width: 320px;
+}
+
 .generated-image-frame {
     position: relative;
     width: 100%;

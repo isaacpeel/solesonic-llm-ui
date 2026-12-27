@@ -45,6 +45,13 @@ describe('GeneratedVideo', () => {
         expect(screen.queryByText('Starting')).not.toBeNull();
     });
 
+    it('gives the frame the shape the video was asked for', () => {
+        const {container} = render(<GeneratedVideo video={{videoId: 'v1', status: 'in_progress', seconds: 5, size: '720x1280'}}/>);
+
+        expect(container.querySelector('.generated-video').dataset.orientation).toBe('portrait');
+        expect(container.querySelector('.generated-video-frame').style.aspectRatio).toBe('720 / 1280');
+    });
+
     it('explains a failure', () => {
         render(<GeneratedVideo video={{videoId: 'v1', status: 'failed', errorCode: 'GENERATION_TIMEOUT'}}/>);
 

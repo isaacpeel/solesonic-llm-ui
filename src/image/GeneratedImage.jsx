@@ -3,15 +3,12 @@ import PropTypes from 'prop-types';
 import {ArrowsPointingOutIcon, FilmIcon, ShareIcon} from '@heroicons/react/20/solid';
 import useGeneratedImageUrl from '../hooks/useGeneratedImageUrl.js';
 import {MediaAction, MediaActions, MediaDetails, MediaDetailsToggle} from '../media/MediaActions.jsx';
+import {mediaShape} from '../media/mediaShape.js';
 import useSignedInUserId from '../hooks/useSignedInUserId.js';
 import ShareMediaDialog from '../mediashare/ShareMediaDialog.jsx';
 import {MEDIA_SHARE_KINDS} from '../service/MediaShareService.js';
 import './GeneratedImage.css';
 
-/*
- * Output is always square, so the frame reserves its final aspect ratio up front and the
- * image drops in without reflowing anything below it.
- */
 function buildDownloadFileName(prompt, imageId) {
     const promptSlug = (prompt || '')
         .toLowerCase()
@@ -81,6 +78,7 @@ function GeneratedImage({image, onExpand, onAnimate}) {
         return null;
     }
 
+    const {orientation, frameStyle} = mediaShape(image.width, image.height);
     const altText = image.prompt || 'Generated image';
     const canShare = Boolean(image.userId) && image.userId === signedInUserId && !error;
     const present = (value) => value !== null && value !== undefined;
@@ -93,8 +91,8 @@ function GeneratedImage({image, onExpand, onAnimate}) {
     ].filter(Boolean);
 
     return (
-        <div className="generated-image">
-            <div className="generated-image-frame" ref={frameRef}>
+        <div className="generated-image" data-orientation={orientation}>
+            <div className="generated-image-frame" style={frameStyle} ref={frameRef}>
                 {objectUrl && (
                     <img
                         className="generated-image-picture"
