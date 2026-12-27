@@ -3,6 +3,7 @@ import {useSharedData} from '../context/useSharedData.jsx';
 import chatService from '../service/ChatService.js';
 import {normalizeGeneratedImage} from '../service/ImageGenerationService.js';
 import {normalizeGeneratedVideo} from '../service/VideoGenerationService.js';
+import {normalizeGenerated3dModel} from '../service/Model3dService.js';
 import {
     appendProgressNotificationText,
     formatProgressNotificationText
@@ -236,6 +237,9 @@ function formatChatMessages(chatId, response) {
                 : [],
             generatedVideos: Array.isArray(message.generatedVideos)
                 ? message.generatedVideos.map((generatedVideo) => normalizeGeneratedVideo(generatedVideo))
+                : [],
+            generated3dModels: Array.isArray(message.generated3dModels)
+                ? message.generated3dModels.map((generated3dModel) => normalizeGenerated3dModel(generated3dModel))
                 : [],
             _key: message.id ?? `${chatId || 'new'}-${index}`,
         };

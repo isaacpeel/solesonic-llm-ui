@@ -17,6 +17,53 @@ function withTurnTraceId(history, traceId) {
         : message);
 }
 
+/*
+ * A video or 3D model arrives more than once: when it is started (on the turn that asked for it) and again
+ * when it ends, by which time other turns may follow. A known one is updated wherever it is; a new one is
+ * added to the last assistant turn.
+ */
+function upsertIntoHistory(setChatHistory, listField, idField, items) {
+    if (!Array.isArray(items) || items.length === 0) {
+        return;
+    }
+
+    setChatHistory((previousHistory) => {
+        const byId = new Map(items.map((item) => [item[idField], item]));
+        let changed = false;
+
+        const updatedHistory = previousHistory.map((message) => {
+            const existingItems = Array.isArray(message[listField]) ? message[listField] : [];
+
+            if (!existingItems.some((existingItem) => byId.has(existingItem[idField]))) {
+                return message;
+            }
+
+            changed = true;
+
+            const updatedItems = existingItems.map((existingItem) => {
+                const update = byId.get(existingItem[idField]);
+                byId.delete(existingItem[idField]);
+
+                return update ? {...existingItem, ...update} : existingItem;
+            });
+
+            return {...message, [listField]: updatedItems};
+        });
+
+        const lastIndex = updatedHistory.length - 1;
+
+        if (byId.size > 0 && lastIndex >= 0 && updatedHistory[lastIndex].type === AI) {
+            const lastMessage = updatedHistory[lastIndex];
+            const existingItems = Array.isArray(lastMessage[listField]) ? lastMessage[listField] : [];
+
+            updatedHistory[lastIndex] = {...lastMessage, [listField]: [...existingItems, ...byId.values()]};
+            changed = true;
+        }
+
+        return changed ? updatedHistory : previousHistory;
+    });
+}
+
 function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) {
     const appendErrorMessage = useCallback((text, details = {}) => {
         if (!text || typeof text !== 'string') {
@@ -170,60 +217,12 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         });
     }, [setChatHistory]);
 
-    /*
-     * A video arrives more than once: when it is started (on the turn that asked for it) and again
-     * when it ends, by which time other turns may follow. A known video is updated wherever it is;
-     * a new one is added to the last assistant turn.
-     */
     const upsertGeneratedVideos = useCallback((generatedVideos) => {
-        if (!Array.isArray(generatedVideos) || generatedVideos.length === 0) {
-            return;
-        }
+        upsertIntoHistory(setChatHistory, 'generatedVideos', 'videoId', generatedVideos);
+    }, [setChatHistory]);
 
-        setChatHistory((previousHistory) => {
-            const byId = new Map(generatedVideos.map((generatedVideo) => [generatedVideo.videoId, generatedVideo]));
-            let changed = false;
-
-            const updatedHistory = previousHistory.map((message) => {
-                if (!Array.isArray(message.generatedVideos) || message.generatedVideos.length === 0) {
-                    return message;
-                }
-
-                let messageChanged = false;
-                const videos = message.generatedVideos.map((existingVideo) => {
-                    const update = byId.get(existingVideo.videoId);
-
-                    if (!update) {
-                        return existingVideo;
-                    }
-
-                    byId.delete(existingVideo.videoId);
-                    messageChanged = true;
-
-                    return {...existingVideo, ...update};
-                });
-
-                if (!messageChanged) {
-                    return message;
-                }
-
-                changed = true;
-
-                return {...message, generatedVideos: videos};
-            });
-
-            const lastIndex = updatedHistory.length - 1;
-
-            if (byId.size > 0 && lastIndex >= 0 && updatedHistory[lastIndex].type === AI) {
-                const lastMessage = updatedHistory[lastIndex];
-                const existingVideos = Array.isArray(lastMessage.generatedVideos) ? lastMessage.generatedVideos : [];
-
-                updatedHistory[lastIndex] = {...lastMessage, generatedVideos: [...existingVideos, ...byId.values()]};
-                changed = true;
-            }
-
-            return changed ? updatedHistory : previousHistory;
-        });
+    const upsertGenerated3dModels = useCallback((generated3dModels) => {
+        upsertIntoHistory(setChatHistory, 'generated3dModels', 'modelId', generated3dModels);
     }, [setChatHistory]);
 
     /* In memory only: history never stores it, so a reloaded chat cannot replay a cue. */
@@ -447,6 +446,7 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         updateSeededNotificationText,
         attachGeneratedImagesToLastAIMessage,
         upsertGeneratedVideos,
+        upsertGenerated3dModels,
         mergeMetadataIntoLastAIMessage,
         stopStreamingLastAIMessage,
         appendSystemMessage,

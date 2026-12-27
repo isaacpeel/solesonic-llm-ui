@@ -41,8 +41,8 @@ function DeleteMessageDialog({text, streaming, deleting, onCancel, onConfirm}) {
 
                 <p className="delete-chat-dialog-body">
                     {label && <span className="delete-chat-dialog-label">{`"${label}"`}</span>}
-                    This message, its attachments, generated images and videos, and anything remembered
-                    only from it will be permanently deleted. This cannot be undone.
+                    This message, its attachments, generated images, videos and 3D models, and
+                    anything remembered only from it will be permanently deleted. This cannot be undone.
                 </p>
 
                 <div className="delete-chat-dialog-actions">

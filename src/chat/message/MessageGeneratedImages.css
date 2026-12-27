@@ -11,7 +11,8 @@
     gap: 8px;
 }
 
-.message-generated-videos {
+.message-generated-videos,
+.message-generated-3d-models {
     display: flex;
     flex-direction: column;
     gap: 12px;

@@ -99,6 +99,10 @@ export default defineConfig(({mode}) => {
                 output: {
                     manualChunks(id) {
                         // Split dependencies into separate chunks
+                        if (id.includes('node_modules/three/')) {
+                            return 'three';
+                        }
+
                         if (id.includes('node_modules')) {
                             return 'vendor'; // This will create a separate chunk for vendor dependencies
                         }

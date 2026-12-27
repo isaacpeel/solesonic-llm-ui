@@ -5,6 +5,7 @@ import config from "../properties/ApplicationProperties";
 import {getProgressNotificationText} from './ProgressNotificationService.js';
 import {normalizeGeneratedImage} from './ImageGenerationService.js';
 import {normalizeGeneratedVideo} from './VideoGenerationService.js';
+import {normalizeGenerated3dModel} from './Model3dService.js';
 import {SYSTEM as SYSTEM_MESSAGE_TYPE} from '../chat/message/ChatMessage.jsx';
 import {isAnalyzableCode} from '../util/analyzeRequest.js';
 import {TOOL_ACTIVITY_EVENT} from '../chat/activity/toolActivity.js';
@@ -25,6 +26,7 @@ export const CUSTOM_PROGRESS = "progress";
 export const CUSTOM_ATTACHMENT = "attachment";
 export const CUSTOM_IMAGE = "image";
 export const CUSTOM_VIDEO = "video";
+export const CUSTOM_MODEL_3D = "model3d";
 export const CUSTOM_FAILURE = "failure";
 export const CUSTOM_CANCEL = "cancel";
 export const CUSTOM_INTEREST_OFFER = "interest_offer";
@@ -133,6 +135,16 @@ export function extractGeneratedVideos(payload) {
     return candidates
         .map((candidate) => normalizeGeneratedVideo(candidate))
         .filter((generatedVideo) => !!generatedVideo.videoId);
+}
+
+export function extractGenerated3dModels(payload) {
+    const candidates = Array.isArray(payload?.generated3dModels)
+        ? payload.generated3dModels
+        : payload?.modelId ? [payload] : [];
+
+    return candidates
+        .map((candidate) => normalizeGenerated3dModel(candidate))
+        .filter((generated3dModel) => !!generated3dModel.modelId);
 }
 
 /*
@@ -358,6 +370,7 @@ function handleRunFinished(runFinishedData, {
     appendSystemMessage,
     attachGeneratedImages,
     attachGeneratedVideos,
+    attachGenerated3dModels,
     setActiveElicitation,
     setElicitationSubmitting,
 }) {
@@ -375,6 +388,12 @@ function handleRunFinished(runFinishedData, {
 
         if (finishedVideos.length > 0) {
             attachGeneratedVideos?.(finishedVideos);
+        }
+
+        const finished3dModels = extractGenerated3dModels(result?.message ?? result);
+
+        if (finished3dModels.length > 0) {
+            attachGenerated3dModels?.(finished3dModels);
         }
 
         /*
@@ -403,7 +422,7 @@ function handleRunError(runErrorData, {appendErrorMessage, stopStreamingLastAIMe
     setElicitationSubmitting(false);
 }
 
-function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
+function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, attachGenerated3dModels, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
     const customValue = customEventData?.value;
 
     switch (customEventData?.name) {
@@ -430,6 +449,15 @@ function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, 
 
             if (streamedVideos.length > 0) {
                 attachGeneratedVideos?.(streamedVideos);
+            }
+
+            break;
+        }
+        case CUSTOM_MODEL_3D: {
+            const streamed3dModels = extractGenerated3dModels(customValue);
+
+            if (streamed3dModels.length > 0) {
+                attachGenerated3dModels?.(streamed3dModels);
             }
 
             break;

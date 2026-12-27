@@ -1,0 +1,77 @@
+import {describe, it, expect, vi, beforeEach} from 'vitest';
+import {render, screen, waitFor, fireEvent} from '@testing-library/react';
+
+vi.mock('../../src/service/Model3dService.js', async (importOriginal) => {
+    const actual = await importOriginal();
+    return {...actual, fetchModel3dFile: vi.fn(), getModel3dMetadata: vi.fn()};
+});
+
+vi.mock('../../src/model3d/Model3dViewer.jsx', () => ({
+    default: ({stl, label}) => <div role="img" aria-label={label} data-bytes={stl.byteLength}/>,
+}));
+
+import Generated3dModel from '../../src/model3d/Generated3dModel.jsx';
+import {fetchModel3dFile} from '../../src/service/Model3dService.js';
+
+const PART = {
+    modelId: '12345678-aaaa', kind: 'part', status: 'completed', prompt: 'A plate, 60 x 40 mm',
+    formats: ['stl', '3mf', 'step'], dimensionsMm: [60, 40.04, 5.55],
+};
+
+describe('Generated3dModel', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        globalThis.URL.createObjectURL = vi.fn(() => 'blob:model');
+        globalThis.URL.revokeObjectURL = vi.fn();
+        fetchModel3dFile.mockImplementation(async () => new Blob(['solid']));
+    });
+
+    it('shows what is being done while it is made, and loads nothing', () => {
+        render(<Generated3dModel model={{...PART, status: 'in_progress', progress: 40, progressMessage: 'Building the part'}}/>);
+
+        expect(screen.getByRole('status').textContent).toContain('Designing 3D part');
+        expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
+        expect(screen.queryByText('Building the part')).not.toBeNull();
+        expect(fetchModel3dFile).not.toHaveBeenCalled();
+    });
+
+    it('explains a failure in the words the API sent', () => {
+        render(<Generated3dModel model={{...PART, status: 'failed', errorMessage: 'No design passed its checks.'}}/>);
+
+        expect(screen.getByRole('alert').textContent).toBe('No design passed its checks.');
+    });
+
+    it('draws the STL and shows the measured size', async () => {
+        render(<Generated3dModel model={PART}/>);
+
+        const viewer = await screen.findByRole('img', {name: PART.prompt});
+        expect(viewer.dataset.bytes).toBe('5');
+        expect(fetchModel3dFile).toHaveBeenCalledWith(PART.modelId, 'stl', expect.anything());
+        expect(screen.queryByText(/60 × 40 × 5.5 mm · Check the measurements/)).not.toBeNull();
+    });
+
+    it('downloads each format under a readable name', async () => {
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function record() {
+            click.names = [...(click.names || []), this.download];
+        });
+        render(<Generated3dModel model={PART}/>);
+        await screen.findByRole('img', {name: PART.prompt});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Download STEP'}));
+
+        await waitFor(() => expect(click.names).toEqual(['a-plate-60-x-40-mm-12345678.step']));
+        expect(fetchModel3dFile).toHaveBeenLastCalledWith(PART.modelId, 'step');
+        expect(screen.queryByRole('button', {name: 'Download 3MF'})).not.toBeNull();
+        click.mockRestore();
+    });
+
+    it('says when a download fails', async () => {
+        render(<Generated3dModel model={PART}/>);
+        await screen.findByRole('img', {name: PART.prompt});
+        fetchModel3dFile.mockRejectedValueOnce(new Error('offline'));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Download STL'}));
+
+        expect((await screen.findByRole('alert')).textContent).toContain('could not be downloaded');
+    });
+});
