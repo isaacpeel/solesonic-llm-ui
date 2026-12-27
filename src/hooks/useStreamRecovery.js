@@ -22,8 +22,9 @@ const RESUME_RETRY_DELAYS_MILLISECONDS = [0, 1000, 2000, 4000, 8000, 15000, 1500
 
 /*
  * True once the server holds the outcome of this turn: an assistant reply with text or a
- * generated image, or the system message a cancelled turn writes. An answered elicitation is also
- * a system message, but it lands mid-turn, so it settles nothing. Anchored on the user message id
+ * generated image, the system message a cancelled turn writes, or a stored failure (progress data
+ * with a code). An answered elicitation and a progress row are also system messages, but they land
+ * mid-turn, so they settle nothing. Anchored on the user message id
  * adopted from RUN_STARTED so a turn cannot be satisfied by an older reply already in the chat;
  * with no id — the frame never arrived — the last USER row is the best available anchor.
  */
@@ -52,11 +53,15 @@ export function hasSettledTurn(chatDetails, userMessageId) {
     }
 
     return chatMessages.slice(userMessageIndex + 1).some((chatMessage) => {
+        if (chatMessage.progressData) {
+            return typeof chatMessage.progressData.code === 'string';
+        }
+
         if (chatMessage.messageType === SYSTEM) {
             return !chatMessage.elicitationId;
         }
 
-        if (chatMessage.messageType !== AI || chatMessage.progressData) {
+        if (chatMessage.messageType !== AI) {
             return false;
         }
 

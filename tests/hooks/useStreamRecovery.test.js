@@ -81,6 +81,29 @@ describe('hasSettledTurn', () => {
         expect(hasSettledTurn(chatDetails, 'user-1')).toBe(false);
     });
 
+    it('does not count the system progress rows an image writes while it renders', () => {
+        const chatDetails = {
+            chatMessages: [
+                {id: 'user-1', messageType: 'USER', message: 'make it landscape'},
+                {id: 'progress-1', messageType: 'SYSTEM', message: 'Preparing the image', progressData: {message: 'Preparing the image', progress: '2', total: '100'}},
+                {id: 'progress-2', messageType: 'SYSTEM', message: 'Generating the image', progressData: {message: 'Generating the image', progress: '45', total: '100'}},
+            ],
+        };
+
+        expect(hasSettledTurn(chatDetails, 'user-1')).toBe(false);
+    });
+
+    it('counts a stored failure', () => {
+        const chatDetails = {
+            chatMessages: [
+                {id: 'user-1', messageType: 'USER', message: 'question'},
+                {id: 'failure-1', messageType: 'SYSTEM', message: 'It failed.', progressData: {message: 'It failed.', code: 'TIMEOUT'}},
+            ],
+        };
+
+        expect(hasSettledTurn(chatDetails, 'user-1')).toBe(true);
+    });
+
     it('does not count an empty reply', () => {
         const chatDetails = {
             chatMessages: [
