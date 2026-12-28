@@ -15,6 +15,7 @@ export function normalizeGenerated3dModel(payload) {
         name: payload?.name ?? null,
         chatMessageId: payload?.chatMessageId ?? null,
         kind: payload?.kind ?? null,
+        edited: payload?.edited === true,
         prompt: payload?.prompt || '',
         status: payload?.status || MODEL_3D_QUEUED,
         progress: Number.isFinite(payload?.progress) ? payload.progress : 0,
@@ -25,6 +26,14 @@ export function normalizeGenerated3dModel(payload) {
         dimensionsMm: Array.isArray(payload?.dimensionsMm) ? payload.dimensionsMm : null,
         created: payload?.created ?? null,
     };
+}
+
+export function model3dMadeAs(kind, edited) {
+    if (edited) {
+        return 'Change to a 3D model';
+    }
+
+    return kind === MODEL_3D_PART ? 'CAD part' : 'Sculpt from a picture';
 }
 
 export function isModel3dPending(model) {

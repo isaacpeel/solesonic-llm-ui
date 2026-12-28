@@ -164,6 +164,17 @@ describe('withInferredContentType', () => {
         }
     });
 
+    it('accepts a 3D model by its extension, whatever type the browser gives it', () => {
+        for (const [name, type, expected] of [['clip.STL', 'application/vnd.ms-pki.stl', 'model/stl'], ['clip.3mf', '', 'model/3mf'],
+            ['clip.step', '', 'model/step'], ['clip.stp', 'application/octet-stream', 'model/step']]) {
+            const modelFile = withInferredContentType(new File(['solid'], name, {type}));
+
+            expect(modelFile.type).toBe(expected);
+            expect(validateAttachmentFile(modelFile)).toEqual({valid: true, warning: null});
+            expect(isImageAttachment({contentType: expected, fileName: name})).toBe(false);
+        }
+    });
+
     it('returns the original file when nothing can be inferred', () => {
         const originalFile = fakeFile({name: 'mystery', type: ''});
 
@@ -194,7 +205,7 @@ describe('isImageAttachment', () => {
 describe('constants and formatting', () => {
     it('exposes an accept attribute covering every supported type', () => {
         expect(ACCEPTED_ATTACHMENT_ACCEPT_ATTRIBUTE).toBe(
-            'image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/markdown,text/html,text/csv,text/xml,application/xml,application/json,application/rtf,.log'
+            'image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/markdown,text/html,text/csv,text/xml,application/xml,application/json,application/rtf,model/stl,model/3mf,model/step,.log,.stl,.3mf,.step,.stp'
         );
 
         expect(ACCEPTED_ATTACHMENT_ACCEPT_ATTRIBUTE.split(',')).toContain('text/xml');

@@ -9,6 +9,7 @@ import {
     MODEL_3D_FAILED,
     MODEL_3D_PART,
     isModel3dPending,
+    model3dMadeAs,
 } from '../service/Model3dService.js';
 import ProgressBar from '../common/ProgressBar.jsx';
 import {sizeText} from './dimensionLines.js';
@@ -64,11 +65,12 @@ function Generated3dModel({model}) {
     };
 
     const isPart = current.kind === MODEL_3D_PART;
+    const pendingTitle = isPart ? 'Designing 3D part…' : 'Sculpting 3D model…';
     const size = sizeText(current.dimensionsMm);
     const detailsId = `generated-3d-model-details-${modelId}`;
     const detailRows = [
         current.prompt && {label: 'Prompt', value: current.prompt, copyText: current.prompt, prose: true},
-        {label: 'Made as', value: isPart ? 'CAD part' : 'Sculpt from a picture'},
+        {label: 'Made as', value: model3dMadeAs(current.kind, current.edited)},
     ].filter(Boolean);
 
     return (
@@ -77,7 +79,7 @@ function Generated3dModel({model}) {
                 {pending && (
                     <div className="generated-3d-model-status" role="status">
                         <span className="generated-3d-model-status-title">
-                            {isPart ? 'Designing 3D part…' : 'Sculpting 3D model…'}
+                            {current.edited ? 'Changing 3D model…' : pendingTitle}
                         </span>
                         <div className="generated-3d-model-progress">
                             <ProgressBar percent={current.progress} label={current.progressMessage || 'Waiting to start'}/>
@@ -135,6 +137,7 @@ Generated3dModel.propTypes = {
     model: PropTypes.shape({
         modelId: PropTypes.string,
         kind: PropTypes.string,
+        edited: PropTypes.bool,
         prompt: PropTypes.string,
         status: PropTypes.string,
         formats: PropTypes.arrayOf(PropTypes.string),

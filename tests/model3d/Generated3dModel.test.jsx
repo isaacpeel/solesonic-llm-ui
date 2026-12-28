@@ -37,6 +37,15 @@ describe('Generated3dModel', () => {
         expect(fetchModel3dFile).not.toHaveBeenCalled();
     });
 
+    it('says that a model is a change to another one', async () => {
+        const {rerender} = render(<Generated3dModel model={{...PART, edited: true, status: 'in_progress'}}/>);
+        expect(screen.getByRole('status').textContent).toContain('Changing 3D model');
+
+        rerender(<Generated3dModel model={{...PART, modelId: '87654321-bbbb', edited: true}}/>);
+        fireEvent.click(await screen.findByRole('button', {name: /details/i}));
+        expect(screen.queryByText('Change to a 3D model')).not.toBeNull();
+    });
+
     it('explains a failure in the words the API sent', () => {
         render(<Generated3dModel model={{...PART, status: 'failed', errorMessage: 'No design passed its checks.'}}/>);
 

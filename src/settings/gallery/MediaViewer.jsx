@@ -19,7 +19,7 @@ import log from "loglevel";
 
 import useGeneratedImageUrl from "../../hooks/useGeneratedImageUrl.js";
 import {isVideoPending, VIDEO_COMPLETED, VIDEO_FAILED, videoErrorMessage} from "../../service/VideoGenerationService.js";
-import {isModel3dPending, MODEL_3D_COMPLETED, MODEL_3D_FAILED, MODEL_3D_PART} from "../../service/Model3dService.js";
+import {isModel3dPending, model3dMadeAs, MODEL_3D_COMPLETED, MODEL_3D_FAILED, MODEL_3D_PART} from "../../service/Model3dService.js";
 import {sizeText} from "../../model3d/dimensionLines.js";
 import {downloadModel3d} from "../../model3d/downloadModel3d.js";
 import Model3dPreview from "../../model3d/Model3dPreview.jsx";
@@ -88,14 +88,13 @@ const summaryParts = (item) => {
 
 const detailRows = (item, admin) => {
     const isVideo = item.kind === MEDIA_KINDS.VIDEO;
-    const modelMadeAs = item.modelKind === MODEL_3D_PART ? "CAD part" : "Sculpt from a picture";
 
     return [
         {label: "Created", value: formatDate(item.created, {dateStyle: "medium", timeStyle: "short"})},
         {label: "Length", value: isVideo && Number.isFinite(item.seconds) ? `${item.seconds} s` : null},
         {label: "Resolution", value: resolutionOf(item)},
         {label: "Size", value: sizeText(item.dimensionsMm)},
-        {label: "Made as", value: item.kind === MEDIA_KINDS.MODEL_3D ? modelMadeAs : null},
+        {label: "Made as", value: item.kind === MEDIA_KINDS.MODEL_3D ? model3dMadeAs(item.modelKind, item.edited) : null},
         {label: "File size", value: formatBytes(item.fileSizeBytes)},
         {label: "Format", value: item.contentType},
         {label: "Model", value: item.model},
