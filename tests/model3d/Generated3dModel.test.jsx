@@ -56,15 +56,15 @@ describe('Generated3dModel', () => {
         render(<Generated3dModel model={PART}/>);
 
         const viewer = await screen.findByRole('img', {name: PART.prompt});
-        const button = screen.getByRole('button', {name: 'Dimensions'});
+        const toggle = screen.getByRole('switch', {name: 'Dimensions'});
         expect(viewer.dataset.dimensions).toBe('60 40.04 5.55');
-        expect(button.getAttribute('aria-pressed')).toBe('true');
+        expect(toggle.getAttribute('aria-checked')).toBe('true');
 
-        fireEvent.click(button);
+        fireEvent.click(toggle);
         expect(viewer.dataset.dimensions).toBe('none');
-        expect(button.getAttribute('aria-pressed')).toBe('false');
+        expect(toggle.getAttribute('aria-checked')).toBe('false');
 
-        fireEvent.click(button);
+        fireEvent.click(toggle);
         expect(viewer.dataset.dimensions).toBe('60 40.04 5.55');
     });
 
@@ -72,7 +72,7 @@ describe('Generated3dModel', () => {
         render(<Generated3dModel model={{...PART, dimensionsMm: null}}/>);
         await screen.findByRole('img', {name: PART.prompt});
 
-        expect(screen.queryByRole('button', {name: 'Dimensions'})).toBeNull();
+        expect(screen.queryByRole('switch', {name: 'Dimensions'})).toBeNull();
     });
 
     it('downloads each format under a readable name', async () => {

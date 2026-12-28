@@ -161,6 +161,18 @@ function Generated3dModel({model}) {
                         />
                     </Suspense>
                 )}
+                {completed && stl && size && (
+                    <button
+                        type="button"
+                        className="generated-3d-model-dimensions-toggle"
+                        role="switch"
+                        aria-checked={showDimensions}
+                        onClick={() => setShowDimensions((previousValue) => !previousValue)}
+                    >
+                        Dimensions
+                        <span className="generated-3d-model-dimensions-track" aria-hidden="true"/>
+                    </button>
+                )}
                 {completed && !stl && !loadError && <Spinner/>}
                 {completed && loadError && (
                     <div className="generated-3d-model-status generated-3d-model-status--error" role="alert">
@@ -176,13 +188,6 @@ function Generated3dModel({model}) {
             )}
             {completed && (
                 <MediaActions>
-                    {size && stl && (
-                        <MediaAction
-                            label="Dimensions"
-                            onClick={() => setShowDimensions((previousValue) => !previousValue)}
-                            aria-pressed={showDimensions}
-                        />
-                    )}
                     {current.formats.map((format) => (
                         <MediaAction
                             key={format}

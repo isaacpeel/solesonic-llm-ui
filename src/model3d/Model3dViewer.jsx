@@ -3,12 +3,7 @@ import PropTypes from 'prop-types';
 import log from 'loglevel';
 import {
     AmbientLight,
-    BufferGeometry,
     DirectionalLight,
-    Float32BufferAttribute,
-    Group,
-    LineBasicMaterial,
-    LineSegments,
     Mesh,
     MeshStandardMaterial,
     PerspectiveCamera,
@@ -18,52 +13,12 @@ import {
 } from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {STLLoader} from 'three/addons/loaders/STLLoader.js';
-import {CSS2DObject, CSS2DRenderer} from 'three/addons/renderers/CSS2DRenderer.js';
-import {dimensionLines, formatMm} from './dimensionLines.js';
+import {createDimensionOverlay} from './dimensionOverlay.js';
 
 const FIELD_OF_VIEW_DEGREES = 35;
 const MODEL_COLOR = '#9db7d9';
-const PLAIN_MARGIN = 1.05;
-const DIMENSIONS_MARGIN = 1.3;
-
-function createDimensions(container, boxSize) {
-    const group = new Group();
-    const geometry = new BufferGeometry();
-    const material = new LineBasicMaterial({color: getComputedStyle(container).color});
-    const lines = new LineSegments(geometry, material);
-    lines.frustumCulled = false;
-    group.add(lines);
-
-    const labels = boxSize.map(() => {
-        const element = document.createElement('span');
-        element.className = 'generated-3d-model-dimension';
-        const label = new CSS2DObject(element);
-        group.add(label);
-
-        return label;
-    });
-
-    group.visible = false;
-
-    return {
-        group,
-        place: (cameraPosition) => {
-            const placed = dimensionLines(boxSize, cameraPosition);
-            geometry.setAttribute('position', new Float32BufferAttribute(placed.flatMap(({segments}) => segments.flat(2)), 3));
-            placed.forEach(({labelPosition}, index) => labels[index].position.set(...labelPosition));
-        },
-        show: (dimensionsMm) => {
-            group.visible = Boolean(dimensionsMm);
-            dimensionsMm?.forEach((side, index) => {
-                labels[index].element.textContent = `${formatMm(side)} mm`;
-            });
-        },
-        dispose: () => {
-            geometry.dispose();
-            material.dispose();
-        },
-    };
-}
+const MODEL_MARGIN = 1.05;
+const DIMENSIONS_SPACE = 40;
 
 function showModel(container, stl) {
     const geometry = new STLLoader().parse(stl);
@@ -77,17 +32,11 @@ function showModel(container, stl) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     container.appendChild(renderer.domElement);
 
-    const labelRenderer = new CSS2DRenderer();
-    labelRenderer.domElement.className = 'generated-3d-model-dimensions';
-    labelRenderer.domElement.setAttribute('aria-hidden', 'true');
-    container.appendChild(labelRenderer.domElement);
+    const dimensions = createDimensionOverlay(container, boxSize);
 
     const scene = new Scene();
     scene.add(new Mesh(geometry, material));
     scene.add(new AmbientLight('#ffffff', 0.9));
-
-    const dimensions = createDimensions(container, boxSize);
-    scene.add(dimensions.group);
 
     const camera = new PerspectiveCamera(FIELD_OF_VIEW_DEGREES, 1, radius / 50, radius * 20);
     camera.up.set(0, 0, 1);
@@ -102,13 +51,20 @@ function showModel(container, stl) {
     controls.enablePan = false;
     renderer.domElement.style.touchAction = 'pan-y';
 
-    const draw = () => {
-        if (dimensions.group.visible) {
-            dimensions.place(camera.position);
-        }
+    const projected = new Vector3();
 
+    const draw = () => {
         renderer.render(scene, camera);
-        labelRenderer.render(scene, camera);
+
+        if (dimensions.isVisible()) {
+            const {clientWidth: width, clientHeight: height} = container;
+
+            dimensions.draw((corner) => {
+                projected.fromArray(corner).project(camera);
+
+                return [(projected.x + 1) * width / 2, (1 - projected.y) * height / 2];
+            }, {width, height});
+        }
     };
 
     const fit = () => {
@@ -120,15 +76,16 @@ function showModel(container, stl) {
 
         const halfAngle = (FIELD_OF_VIEW_DEGREES * Math.PI) / 360;
         const narrowest = Math.min(1, clientWidth / clientHeight);
-        const margin = dimensions.group.visible ? DIMENSIONS_MARGIN : PLAIN_MARGIN;
-        const distance = (radius * margin) / Math.sin(Math.atan(Math.tan(halfAngle) * narrowest));
+        const space = dimensions.isVisible() ? DIMENSIONS_SPACE : 0;
+        const shortestSide = Math.min(clientWidth, clientHeight);
+        const modelShare = Math.max(0.5, 1 - (2 * space) / shortestSide);
+        const distance = (radius * MODEL_MARGIN) / modelShare / Math.sin(Math.atan(Math.tan(halfAngle) * narrowest));
         const direction = camera.position.lengthSq() > 0 ? camera.position.clone() : camera.position.clone().set(0.7, -1, 0.6);
 
         camera.position.copy(direction.normalize().multiplyScalar(distance));
         camera.aspect = clientWidth / clientHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(clientWidth, clientHeight);
-        labelRenderer.setSize(clientWidth, clientHeight);
         controls.update();
         draw();
     };
@@ -152,7 +109,6 @@ function showModel(container, stl) {
         renderer.dispose();
         renderer.forceContextLoss();
         renderer.domElement.remove();
-        labelRenderer.domElement.remove();
     };
 
     return {showDimensions, dispose};
