@@ -2046,6 +2046,39 @@ describe('attaching to a turn already in flight', () => {
         expect(routedEvents().map((rawEvent) => rawEvent.event)).toEqual(['RUN_STARTED', 'TEXT_MESSAGE_CONTENT', 'RUN_FINISHED']);
     });
 
+    it('brings back the card of a question that is still unanswered, without showing its turn twice', async () => {
+        chatService.chatStreamResume.mockImplementation(async (chatId, lastEventId, {onChunk}) => {
+            onChunk(frame('RUN_STARTED', {threadId: 'chat-1', input: {messages: [{id: 'user-1', role: 'user'}]}}, '20-0'));
+            onChunk(frame('TEXT_MESSAGE_CONTENT', {delta: 'I can sculpt this.'}, '21-0'));
+            onChunk(frame('TOOL_CALL_ARGS', {toolCallId: 'elicitation-1', delta: JSON.stringify({elicitationId: 'elicitation-1'})}, '22-0'));
+
+            return new Promise(() => {});
+        });
+
+        const {result} = renderHook(() => useChatStream(options));
+
+        act(() => {
+            result.current.attachIfInFlight('chat-1', chatAwaitingReply([
+                {id: 'ai-1', messageType: 'ASSISTANT', message: 'I can sculpt this.'},
+                {id: 'system-1', messageType: 'SYSTEM', message: 'Make this 3D model?', elicitationId: 'elicitation-1', elicitationResponse: null},
+            ]));
+        });
+
+        await waitFor(() => {
+            expect(routedEvents().map((rawEvent) => rawEvent.event)).toEqual(['RUN_STARTED', 'TEXT_MESSAGE_CONTENT', 'TOOL_CALL_ARGS']);
+        });
+
+        const attach = options.setChatHistory.mock.calls[0][0];
+        const historyAfterAttach = attach([
+            {type: 'ASSISTANT', text: 'earlier answer', messageId: 'ai-0'},
+            {type: 'USER', text: 'draw a lighthouse', messageId: 'user-1'},
+            {type: 'ASSISTANT', text: 'I can sculpt this.', messageId: 'ai-1'},
+            {type: 'SYSTEM', text: 'Make this 3D model?', messageId: 'system-1'},
+        ]);
+
+        expect(historyAfterAttach.map((message) => message.text)).toEqual(['earlier answer', 'draw a lighthouse', '']);
+    });
+
     it('does not attach to a chat whose own turn this tab is already streaming', async () => {
         const readSignal = hangingStreamUntilAborted();
         const {result} = renderHook(() => useChatStream(options));

@@ -17,7 +17,7 @@ import {AI, USER} from '../chat/message/ChatMessage.jsx';
 import {generateMessageKey} from '../util/keys.js';
 import {isPageHidden, observePageHidden, observePageResumed} from '../util/pageLifecycle.js';
 import activeTurnRegistry from '../util/activeTurnRegistry.js';
-import useStreamRecovery, {hasSettledTurn} from './useStreamRecovery.js';
+import useStreamRecovery, {hasSettledTurn, isUnansweredElicitation} from './useStreamRecovery.js';
 
 /*
  * A cold vision model can take tens of seconds to load before it reports anything. One static
@@ -325,7 +325,17 @@ function useChatStream({
         const registryEntry = activeTurnRegistry.read(attachChatId);
         const runStartedEventId = registryEntry?.userMessageId === lastUserMessage.id ? registryEntry.runStartedEventId : null;
         const answeredElicitationIds = new Set(
-            chatMessages.filter((chatMessage) => chatMessage.elicitationId).map((chatMessage) => chatMessage.elicitationId),
+            chatMessages
+                .filter((chatMessage) => chatMessage.elicitationId && !isUnansweredElicitation(chatMessage))
+                .map((chatMessage) => chatMessage.elicitationId),
+        );
+
+        /* The replay brings these back, the question as its card, so the stored copies would show twice. */
+        const replayedMessageIds = new Set(
+            chatMessages
+                .slice(chatMessages.indexOf(lastUserMessage) + 1)
+                .filter((chatMessage) => chatMessage.messageType === AI || isUnansweredElicitation(chatMessage))
+                .map((chatMessage) => chatMessage.id),
         );
 
         let reachedThisTurn = !!runStartedEventId;
@@ -347,7 +357,7 @@ function useChatStream({
         };
 
         setChatHistory((previousHistory) => [
-            ...previousHistory,
+            ...previousHistory.filter((message) => !replayedMessageIds.has(message.messageId)),
             {type: AI, text: '', _key: generateMessageKey('ai'), isStreaming: true, notifications: []},
         ]);
 

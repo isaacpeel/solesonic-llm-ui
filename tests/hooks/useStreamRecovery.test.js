@@ -148,6 +148,22 @@ describe('hasSettledTurn', () => {
         expect(hasSettledTurn(chatDetails, 'user-1')).toBe(false);
     });
 
+    it('does not count what was said before a question that is still unanswered', () => {
+        const chatDetails = {
+            chatMessages: [
+                {id: 'user-1', messageType: 'USER', message: 'make a wrist rest'},
+                {id: 'ai-1', messageType: 'ASSISTANT', message: 'I can sculpt this wrist rest.'},
+                {id: 'system-1', messageType: 'SYSTEM', message: 'Make this 3D model?', elicitationId: 'elicitation-1', elicitationResponse: null},
+            ],
+        };
+
+        expect(hasSettledTurn(chatDetails, 'user-1')).toBe(false);
+
+        chatDetails.chatMessages.push({id: 'ai-2', messageType: 'ASSISTANT', message: 'The question expired.'});
+
+        expect(hasSettledTurn(chatDetails, 'user-1')).toBe(true);
+    });
+
     it('is false for an empty or malformed response', () => {
         expect(hasSettledTurn(null, 'user-1')).toBe(false);
         expect(hasSettledTurn({chatMessages: []}, 'user-1')).toBe(false);

@@ -20,11 +20,16 @@ const RECOVERY_POLL_DELAYS_MILLISECONDS = [0, 1000, 2000, 4000, 8000, ...Array(2
 /* Indexed by consecutive attempts that did not advance the cursor. */
 const RESUME_RETRY_DELAYS_MILLISECONDS = [0, 1000, 2000, 4000, 8000, 15000, 15000, 15000, 15000, 15000];
 
+export function isUnansweredElicitation(chatMessage) {
+    return !!chatMessage.elicitationId && !chatMessage.elicitationResponse;
+}
+
 /*
  * True once the server holds the outcome of this turn: an assistant reply with text or a
  * generated image, the system message a cancelled turn writes, or a stored failure (progress data
  * with a code). An answered elicitation and a progress row are also system messages, but they land
- * mid-turn, so they settle nothing. Anchored on the user message id
+ * mid-turn, so they settle nothing. Neither does anything said before a question that is still
+ * unanswered: an expert's reply is stored just before its approval card. Anchored on the user message id
  * adopted from RUN_STARTED so a turn cannot be satisfied by an older reply already in the chat;
  * with no id — the frame never arrived — the last USER row is the best available anchor.
  */
@@ -52,7 +57,10 @@ export function hasSettledTurn(chatDetails, userMessageId) {
         return false;
     }
 
-    return chatMessages.slice(userMessageIndex + 1).some((chatMessage) => {
+    const turnMessages = chatMessages.slice(userMessageIndex + 1);
+    const openQuestionIndex = turnMessages.findLastIndex(isUnansweredElicitation);
+
+    return turnMessages.slice(openQuestionIndex + 1).some((chatMessage) => {
         if (chatMessage.progressData) {
             return typeof chatMessage.progressData.code === 'string';
         }
