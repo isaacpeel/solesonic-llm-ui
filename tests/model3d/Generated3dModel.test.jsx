@@ -7,7 +7,9 @@ vi.mock('../../src/service/Model3dService.js', async (importOriginal) => {
 });
 
 vi.mock('../../src/model3d/Model3dViewer.jsx', () => ({
-    default: ({stl, label}) => <div role="img" aria-label={label} data-bytes={stl.byteLength}/>,
+    default: ({stl, label, dimensionsMm}) => (
+        <div role="img" aria-label={label} data-bytes={stl.byteLength} data-dimensions={dimensionsMm?.join(' ') ?? 'none'}/>
+    ),
 }));
 
 import Generated3dModel from '../../src/model3d/Generated3dModel.jsx';
@@ -48,6 +50,29 @@ describe('Generated3dModel', () => {
         expect(viewer.dataset.bytes).toBe('5');
         expect(fetchModel3dFile).toHaveBeenCalledWith(PART.modelId, 'stl', expect.anything());
         expect(screen.queryByText(/60 × 40 × 5.5 mm · Check the measurements/)).not.toBeNull();
+    });
+
+    it('draws the dimensions until they are switched off', async () => {
+        render(<Generated3dModel model={PART}/>);
+
+        const viewer = await screen.findByRole('img', {name: PART.prompt});
+        const button = screen.getByRole('button', {name: 'Dimensions'});
+        expect(viewer.dataset.dimensions).toBe('60 40.04 5.55');
+        expect(button.getAttribute('aria-pressed')).toBe('true');
+
+        fireEvent.click(button);
+        expect(viewer.dataset.dimensions).toBe('none');
+        expect(button.getAttribute('aria-pressed')).toBe('false');
+
+        fireEvent.click(button);
+        expect(viewer.dataset.dimensions).toBe('60 40.04 5.55');
+    });
+
+    it('offers no dimensions for a model without a measured size', async () => {
+        render(<Generated3dModel model={{...PART, dimensionsMm: null}}/>);
+        await screen.findByRole('img', {name: PART.prompt});
+
+        expect(screen.queryByRole('button', {name: 'Dimensions'})).toBeNull();
     });
 
     it('downloads each format under a readable name', async () => {

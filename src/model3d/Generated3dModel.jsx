@@ -12,6 +12,7 @@ import {
     isModel3dPending,
 } from '../service/Model3dService.js';
 import ProgressBar from '../common/ProgressBar.jsx';
+import {formatMm} from './dimensionLines.js';
 import './Generated3dModel.css';
 
 const Model3dViewer = lazy(() => import('./Model3dViewer.jsx'));
@@ -29,7 +30,7 @@ function fileName(prompt, modelId, format) {
 }
 
 function sizeText(dimensionsMm) {
-    return dimensionsMm ? `${dimensionsMm.map((side) => Number(side.toFixed(1))).join(' × ')} mm` : null;
+    return dimensionsMm ? `${dimensionsMm.map(formatMm).join(' × ')} mm` : null;
 }
 
 function saveBlob(blob, name) {
@@ -56,6 +57,7 @@ function Generated3dModel({model}) {
     const [loadError, setLoadError] = useState(false);
     const [downloading, setDownloading] = useState(null);
     const [downloadError, setDownloadError] = useState(false);
+    const [showDimensions, setShowDimensions] = useState(true);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
     const frameRef = useRef(null);
 
@@ -152,7 +154,11 @@ function Generated3dModel({model}) {
                 )}
                 {completed && stl && (
                     <Suspense fallback={<Spinner/>}>
-                        <Model3dViewer stl={stl} label={current.prompt || 'Generated 3D model'}/>
+                        <Model3dViewer
+                            stl={stl}
+                            label={current.prompt || 'Generated 3D model'}
+                            dimensionsMm={showDimensions ? current.dimensionsMm : null}
+                        />
                     </Suspense>
                 )}
                 {completed && !stl && !loadError && <Spinner/>}
@@ -170,6 +176,13 @@ function Generated3dModel({model}) {
             )}
             {completed && (
                 <MediaActions>
+                    {size && stl && (
+                        <MediaAction
+                            label="Dimensions"
+                            onClick={() => setShowDimensions((previousValue) => !previousValue)}
+                            aria-pressed={showDimensions}
+                        />
+                    )}
                     {current.formats.map((format) => (
                         <MediaAction
                             key={format}
