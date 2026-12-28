@@ -6,6 +6,7 @@ import MediaGallery from '../../../src/settings/gallery/MediaGallery.jsx';
 import {useKeycloak} from '../../../src/providers/KeycloakProvider.jsx';
 import generatedImageService from '../../../src/service/GeneratedImageService.js';
 import * as videoService from '../../../src/service/VideoGenerationService.js';
+import * as model3dService from '../../../src/service/Model3dService.js';
 import mediaAdminService from '../../../src/service/MediaAdminService.js';
 import attachmentService from '../../../src/service/AttachmentService.js';
 
@@ -50,6 +51,21 @@ vi.mock('../../../src/service/VideoGenerationService.js', async (importOriginal)
     deleteVideoAdmin: vi.fn(),
 }));
 
+vi.mock('../../../src/service/Model3dService.js', async (importOriginal) => ({
+    ...(await importOriginal()),
+    listModels3d: vi.fn(),
+    listAllModels3d: vi.fn(),
+    fetchModel3dFile: vi.fn(),
+    fetchModel3dFileAdmin: vi.fn(),
+    renameModel3d: vi.fn(),
+    deleteModel3d: vi.fn(),
+    deleteModel3dAdmin: vi.fn(),
+}));
+
+vi.mock('../../../src/model3d/Model3dViewer.jsx', () => ({
+    default: ({label}) => <div role="img" aria-label={label}/>,
+}));
+
 const paged = (content) => ({content, page: {totalPages: content.length > 0 ? 1 : 0}});
 
 const IMAGE_NEW = {imageId: 'img-new', name: 'Sunset', prompt: 'a sunset', width: 512, height: 512, contentType: 'image/webp', created: '2026-12-06T10:00:00Z'};
@@ -57,6 +73,9 @@ const IMAGE_OLD = {imageId: 'img-old', prompt: 'a forest', created: '2026-12-01T
 const VIDEO_MID = {videoId: 'vid-mid', prompt: 'a fox runs', status: 'completed', seconds: 8, size: '1280x720',
     contentType: 'video/mp4', thumbnailUrl: '/videos/vid-mid/thumbnail', thumbnailContentType: 'image/jpeg',
     referenceImageId: 'img-source', created: '2026-12-04T10:00:00Z'};
+
+const MODEL = {modelId: '12345678-aaaa', kind: 'part', prompt: 'a bracket', status: 'completed', formats: ['stl', '3mf', 'step'],
+    dimensionsMm: [60, 40, 4], created: '2026-12-05T10:00:00Z'};
 
 function asUser({roles = []} = {}) {
     useKeycloak.mockReturnValue({hasRole: (role) => roles.includes(role)});
@@ -73,7 +92,7 @@ function renderGallery({admin = false} = {}) {
     );
 }
 
-const tileLabels = () => screen.queryAllByRole('button', {name: /^Open (image|video) /})
+const tileLabels = () => screen.queryAllByRole('button', {name: /^Open (image|video|3D model) /})
     .map((tile) => tile.getAttribute('aria-label'));
 
 beforeEach(() => {
@@ -84,6 +103,10 @@ beforeEach(() => {
     generatedImageService.findAllImages.mockResolvedValue(paged([{...IMAGE_NEW, userId: 'u-1', username: 'ada'}]));
     videoService.listVideos.mockResolvedValue(paged([videoService.normalizeGeneratedVideo(VIDEO_MID)]));
     videoService.listAllVideos.mockResolvedValue(paged([videoService.normalizeGeneratedVideo({...VIDEO_MID, userId: 'u-2', username: 'bob'})]));
+    model3dService.listModels3d.mockResolvedValue(paged([]));
+    model3dService.listAllModels3d.mockResolvedValue(paged([]));
+    model3dService.fetchModel3dFile.mockImplementation(async () => new Blob(['solid']));
+    model3dService.fetchModel3dFileAdmin.mockImplementation(async () => new Blob(['solid']));
     mediaAdminService.findOwners.mockResolvedValue([
         {userId: 'u-1', username: 'ada'},
         {userId: 'u-2', username: 'bob'},
@@ -144,7 +167,7 @@ describe('MediaGallery feed', () => {
 
         renderGallery();
 
-        await waitFor(() => expect(screen.getByText('No images or videos yet.')).toBeDefined());
+        await waitFor(() => expect(screen.getByText('No images, videos or 3D models yet.')).toBeDefined());
     });
 
     it('has no user filter outside the admin section', async () => {
@@ -393,6 +416,91 @@ describe('MediaViewer reference images', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Previous'}));
         expect(screen.getByRole('dialog', {name: 'Image viewer'})).toBeDefined();
         expect(screen.queryByText('Reference images')).toBeNull();
+    });
+});
+
+describe('MediaGallery 3D models', () => {
+    const openModel = async (model = MODEL) => {
+        asUser();
+        model3dService.listModels3d.mockResolvedValue(paged([model3dService.normalizeGenerated3dModel(model)]));
+        renderGallery();
+        fireEvent.click(await screen.findByRole('button', {name: 'Open 3D model a bracket'}));
+
+        return screen.getByRole('dialog', {name: '3D model viewer'});
+    };
+
+    it('lists models among the other media, without loading their files', async () => {
+        asUser();
+        model3dService.listModels3d.mockResolvedValue(paged([model3dService.normalizeGenerated3dModel(MODEL)]));
+
+        renderGallery();
+
+        await waitFor(() => expect(tileLabels()).toEqual([
+            'Open image Sunset', 'Open 3D model a bracket', 'Open video a fox runs', 'Open image a forest',
+        ]));
+        expect(model3dService.fetchModel3dFile).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('radio', {name: '3D models'}));
+        await waitFor(() => expect(tileLabels()).toEqual(['Open 3D model a bracket']));
+    });
+
+    it('opens a model with its preview, size and files, and no sharing', async () => {
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function record() {
+            click.names = [...(click.names || []), this.download];
+        });
+        const viewer = await openModel();
+
+        expect(await within(viewer).findByRole('img', {name: 'a bracket'})).toBeDefined();
+        expect(within(viewer).getByText(/^3D model · 60 × 40 × 4 mm · /)).toBeDefined();
+        expect(within(viewer).getByText('CAD part')).toBeDefined();
+        expect(within(viewer).queryByRole('button', {name: /^Share/})).toBeNull();
+
+        fireEvent.click(within(viewer).getByRole('button', {name: 'Download STEP'}));
+
+        await waitFor(() => expect(click.names).toEqual(['a-bracket-12345678.step']));
+        click.mockRestore();
+    });
+
+    it('says why a model failed, and offers no files', async () => {
+        const viewer = await openModel({...MODEL, status: 'failed', errorMessage: 'No design passed its checks.'});
+
+        expect(within(viewer).getByText('No design passed its checks.')).toBeDefined();
+        expect(within(viewer).queryByRole('button', {name: /^Download/})).toBeNull();
+        expect(model3dService.fetchModel3dFile).not.toHaveBeenCalled();
+    });
+
+    it('renames and deletes a model', async () => {
+        model3dService.renameModel3d.mockResolvedValue(model3dService.normalizeGenerated3dModel({...MODEL, name: 'Bracket'}));
+        model3dService.deleteModel3d.mockResolvedValue(null);
+        const viewer = await openModel();
+
+        fireEvent.click(within(viewer).getByRole('button', {name: 'Rename a bracket'}));
+        fireEvent.change(within(viewer).getByLabelText('Name'), {target: {value: 'Bracket'}});
+        fireEvent.click(within(viewer).getByRole('button', {name: 'Save name'}));
+
+        await waitFor(() => expect(within(viewer).getByRole('heading', {name: 'Bracket'})).toBeDefined());
+        expect(within(viewer).getByText('CAD part')).toBeDefined();
+
+        fireEvent.click(within(viewer).getByRole('button', {name: 'Delete Bracket'}));
+        fireEvent.click(within(screen.getByRole('dialog', {name: 'Delete 3D model?'})).getByRole('button', {name: 'Delete'}));
+
+        await waitFor(() => expect(model3dService.deleteModel3d).toHaveBeenCalledWith(MODEL.modelId));
+        await waitFor(() => expect(tileLabels()).toHaveLength(3));
+    });
+
+    it('uses the admin endpoints for another user\'s model', async () => {
+        asUser({roles: ['image-admin']});
+        model3dService.listAllModels3d.mockResolvedValue(paged([
+            model3dService.normalizeGenerated3dModel({...MODEL, userId: 'u-1', username: 'ada'}),
+        ]));
+        renderGallery({admin: true});
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Open 3D model a bracket'}));
+
+        expect(await screen.findByRole('img', {name: 'a bracket'})).toBeDefined();
+        expect(screen.getByText('by ada')).toBeDefined();
+        expect(model3dService.fetchModel3dFileAdmin).toHaveBeenCalledWith(MODEL.modelId, 'stl', expect.anything());
+        expect(model3dService.fetchModel3dFile).not.toHaveBeenCalled();
     });
 });
 

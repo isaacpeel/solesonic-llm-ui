@@ -102,6 +102,11 @@
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
 }
 
+.media-viewer-stage .generated-3d-model-frame {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
 .media-viewer-poster {
     position: absolute;
     max-width: calc(100% - 168px);

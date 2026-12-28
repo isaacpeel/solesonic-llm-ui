@@ -1,4 +1,4 @@
-import {lazy, Suspense, useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import log from 'loglevel';
 import {ArrowDownTrayIcon} from '@heroicons/react/20/solid';
@@ -8,56 +8,19 @@ import {
     MODEL_3D_COMPLETED,
     MODEL_3D_FAILED,
     MODEL_3D_PART,
-    fetchModel3dFile,
     isModel3dPending,
 } from '../service/Model3dService.js';
 import ProgressBar from '../common/ProgressBar.jsx';
-import {formatMm} from './dimensionLines.js';
+import {sizeText} from './dimensionLines.js';
+import {downloadModel3d} from './downloadModel3d.js';
+import Model3dPreview, {Model3dSpinner} from './Model3dPreview.jsx';
 import './Generated3dModel.css';
-
-const Model3dViewer = lazy(() => import('./Model3dViewer.jsx'));
-
-const PREVIEW_FORMAT = 'stl';
-
-function fileName(prompt, modelId, format) {
-    const promptSlug = (prompt || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .slice(0, 40)
-        .replace(/^-+|-+$/g, '');
-
-    return `${promptSlug || '3d-model'}-${modelId.slice(0, 8)}.${format}`;
-}
-
-function sizeText(dimensionsMm) {
-    return dimensionsMm ? `${dimensionsMm.map(formatMm).join(' × ')} mm` : null;
-}
-
-function saveBlob(blob, name) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-
-function Spinner() {
-    return (
-        <div className="generated-3d-model-status" role="status">
-            <span className="generated-3d-model-spinner" aria-label="Loading 3D model"/>
-        </div>
-    );
-}
 
 function Generated3dModel({model}) {
     const current = useModel3dStatus(model);
     const [isVisible, setIsVisible] = useState(typeof IntersectionObserver === 'undefined');
-    const [stl, setStl] = useState(/** @type {ArrayBuffer | null} */ (null));
-    const [loadError, setLoadError] = useState(false);
     const [downloading, setDownloading] = useState(null);
     const [downloadError, setDownloadError] = useState(false);
-    const [showDimensions, setShowDimensions] = useState(true);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
     const frameRef = useRef(null);
 
@@ -82,32 +45,6 @@ function Generated3dModel({model}) {
         return () => observer.disconnect();
     }, [isVisible]);
 
-    useEffect(() => {
-        if (!completed || !isVisible || !modelId) {
-            return undefined;
-        }
-
-        const controller = new AbortController();
-
-        fetchModel3dFile(modelId, PREVIEW_FORMAT, controller.signal)
-            .then((blob) => blob.arrayBuffer())
-            .then((bytes) => {
-                if (!controller.signal.aborted) {
-                    setStl(bytes);
-                }
-            })
-            .catch((caughtError) => {
-                if (caughtError?.name === 'AbortError') {
-                    return;
-                }
-
-                log.error('[Generated3dModel] Failed to load 3D model', modelId, caughtError);
-                setLoadError(true);
-            });
-
-        return () => controller.abort();
-    }, [completed, isVisible, modelId]);
-
     if (!modelId) {
         return null;
     }
@@ -117,7 +54,7 @@ function Generated3dModel({model}) {
         setDownloadError(false);
 
         try {
-            saveBlob(await fetchModel3dFile(modelId, format), fileName(current.prompt, modelId, format));
+            await downloadModel3d(current, format);
         } catch (caughtError) {
             log.error('[Generated3dModel] Failed to download', modelId, format, caughtError);
             setDownloadError(true);
@@ -152,33 +89,14 @@ function Generated3dModel({model}) {
                         {current.errorMessage || 'The 3D model could not be generated. Please try again.'}
                     </div>
                 )}
-                {completed && stl && (
-                    <Suspense fallback={<Spinner/>}>
-                        <Model3dViewer
-                            stl={stl}
-                            label={current.prompt || 'Generated 3D model'}
-                            dimensionsMm={showDimensions ? current.dimensionsMm : null}
-                        />
-                    </Suspense>
-                )}
-                {completed && stl && size && (
-                    <button
-                        type="button"
-                        className="generated-3d-model-dimensions-toggle"
-                        role="switch"
-                        aria-checked={showDimensions}
-                        onClick={() => setShowDimensions((previousValue) => !previousValue)}
-                    >
-                        Dimensions
-                        <span className="generated-3d-model-dimensions-track" aria-hidden="true"/>
-                    </button>
-                )}
-                {completed && !stl && !loadError && <Spinner/>}
-                {completed && loadError && (
-                    <div className="generated-3d-model-status generated-3d-model-status--error" role="alert">
-                        This 3D model could not be loaded.
-                    </div>
-                )}
+                {completed && (isVisible ? (
+                    <Model3dPreview
+                        key={modelId}
+                        modelId={modelId}
+                        label={current.prompt || 'Generated 3D model'}
+                        dimensionsMm={current.dimensionsMm}
+                    />
+                ) : <Model3dSpinner/>)}
             </div>
             {completed && size && (
                 <div className="generated-3d-model-size">

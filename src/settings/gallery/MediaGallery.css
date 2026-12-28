@@ -199,6 +199,7 @@
     transition: opacity 0.15s ease;
 }
 
+.media-tile--captioned .media-tile-caption,
 .media-tile:hover .media-tile-caption,
 .media-tile:focus-visible .media-tile-caption {
     opacity: 1;

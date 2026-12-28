@@ -1,12 +1,20 @@
 export const MEDIA_KINDS = {
     IMAGE: 'image',
-    VIDEO: 'video'
+    VIDEO: 'video',
+    MODEL_3D: 'model3d'
+};
+
+export const MEDIA_NOUNS = {
+    [MEDIA_KINDS.IMAGE]: 'image',
+    [MEDIA_KINDS.VIDEO]: 'video',
+    [MEDIA_KINDS.MODEL_3D]: '3D model'
 };
 
 export const MEDIA_FILTERS = [
-    {value: 'all', label: 'All', kinds: [MEDIA_KINDS.IMAGE, MEDIA_KINDS.VIDEO]},
+    {value: 'all', label: 'All', kinds: Object.values(MEDIA_KINDS)},
     {value: 'images', label: 'Images', kinds: [MEDIA_KINDS.IMAGE]},
-    {value: 'videos', label: 'Videos', kinds: [MEDIA_KINDS.VIDEO]}
+    {value: 'videos', label: 'Videos', kinds: [MEDIA_KINDS.VIDEO]},
+    {value: 'models', label: '3D models', kinds: [MEDIA_KINDS.MODEL_3D]}
 ];
 
 export const DEFAULT_MEDIA_FILTER = 'all';
@@ -29,6 +37,14 @@ export const videoMediaItem = (video) => ({
     key: `${MEDIA_KINDS.VIDEO}:${video.videoId}`
 });
 
+export const model3dMediaItem = (model) => ({
+    ...model,
+    modelKind: model.kind,
+    kind: MEDIA_KINDS.MODEL_3D,
+    id: model.modelId,
+    key: `${MEDIA_KINDS.MODEL_3D}:${model.modelId}`
+});
+
 export const mediaLabel = (item) => {
     if (item.name) {
         return item.name;
@@ -38,7 +54,7 @@ export const mediaLabel = (item) => {
         return item.prompt.length > 60 ? `${item.prompt.slice(0, 60)}…` : item.prompt;
     }
 
-    return item.kind === MEDIA_KINDS.VIDEO ? 'Untitled video' : 'Untitled image';
+    return `Untitled ${MEDIA_NOUNS[item.kind]}`;
 };
 
 const createdTime = (item) => {

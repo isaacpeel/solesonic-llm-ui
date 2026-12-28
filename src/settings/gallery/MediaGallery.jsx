@@ -14,9 +14,10 @@ import GalleryUserFilter from "./GalleryUserFilter.jsx";
 import "./MediaGallery.css";
 
 const EMPTY_HINTS = {
-    all: "No images or videos yet.",
+    all: "No images, videos or 3D models yet.",
     images: "No images yet.",
-    videos: "No videos yet."
+    videos: "No videos yet.",
+    models: "No 3D models yet."
 };
 
 function GalleryFeed({filter, admin, userId}) {

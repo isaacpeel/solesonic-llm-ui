@@ -6,7 +6,7 @@ import log from "loglevel";
 import "./DeleteMediaDialog.css";
 import {handleDialogKeyDown} from "../../util/dialogFocus.js";
 import {deleteMedia} from "./mediaActions.js";
-import {mediaLabel, MEDIA_KINDS} from "./mediaItems.js";
+import {mediaLabel, MEDIA_NOUNS} from "./mediaItems.js";
 
 function DeleteMediaDialog({item, admin, onCancel, onDeleted}) {
     const [deleting, setDeleting] = useState(false);
@@ -15,7 +15,7 @@ function DeleteMediaDialog({item, admin, onCancel, onDeleted}) {
     const dialogRef = useRef(null);
     const cancelButtonRef = useRef(null);
 
-    const noun = item.kind === MEDIA_KINDS.VIDEO ? "video" : "image";
+    const noun = MEDIA_NOUNS[item.kind];
 
     useEffect(() => {
         const previouslyFocused = document.activeElement;

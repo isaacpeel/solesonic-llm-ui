@@ -19,6 +19,10 @@ export function formatMm(side) {
     return String(Number(side.toFixed(1)));
 }
 
+export function sizeText(dimensionsMm) {
+    return dimensionsMm ? `${dimensionsMm.map(formatMm).join(' × ')} mm` : null;
+}
+
 function moved([x, y], [normalX, normalY], distance) {
     return [x + normalX * distance, y + normalY * distance];
 }

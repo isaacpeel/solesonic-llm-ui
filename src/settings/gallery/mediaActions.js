@@ -1,11 +1,17 @@
 import generatedImageService from "../../service/GeneratedImageService.js";
 import {deleteVideo, deleteVideoAdmin, renameVideo, renameVideoAdmin} from "../../service/VideoGenerationService.js";
-import {imageMediaItem, MEDIA_KINDS, videoMediaItem} from "./mediaItems.js";
+import {deleteModel3d, deleteModel3dAdmin, renameModel3d, renameModel3dAdmin} from "../../service/Model3dService.js";
+import {imageMediaItem, MEDIA_KINDS, model3dMediaItem, videoMediaItem} from "./mediaItems.js";
 
 export const renameMedia = async (item, name, admin) => {
     if (item.kind === MEDIA_KINDS.VIDEO) {
         const updatedVideo = admin ? await renameVideoAdmin(item.id, name) : await renameVideo(item.id, name);
         return videoMediaItem({...item, ...updatedVideo});
+    }
+
+    if (item.kind === MEDIA_KINDS.MODEL_3D) {
+        const updatedModel = admin ? await renameModel3dAdmin(item.id, name) : await renameModel3d(item.id, name);
+        return model3dMediaItem({...item, ...updatedModel});
     }
 
     const updatedImage = admin
@@ -18,6 +24,10 @@ export const renameMedia = async (item, name, admin) => {
 export const deleteMedia = async (item, admin) => {
     if (item.kind === MEDIA_KINDS.VIDEO) {
         return admin ? deleteVideoAdmin(item.id) : deleteVideo(item.id);
+    }
+
+    if (item.kind === MEDIA_KINDS.MODEL_3D) {
+        return admin ? deleteModel3dAdmin(item.id) : deleteModel3d(item.id);
     }
 
     return admin ? generatedImageService.deleteImageAdmin(item.id) : generatedImageService.deleteImage(item.id);

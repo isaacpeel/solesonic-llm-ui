@@ -17,10 +17,11 @@ const video = (id, created) => videoMediaItem({videoId: id, created});
 
 describe('mediaItems', () => {
     it('maps each filter to the kinds it lists', () => {
-        expect(kindsForFilter('all')).toEqual(['image', 'video']);
+        expect(kindsForFilter('all')).toEqual(['image', 'video', 'model3d']);
         expect(kindsForFilter('images')).toEqual(['image']);
         expect(kindsForFilter('videos')).toEqual(['video']);
-        expect(kindsForFilter('nonsense')).toEqual(['image', 'video']);
+        expect(kindsForFilter('models')).toEqual(['model3d']);
+        expect(kindsForFilter('nonsense')).toEqual(['image', 'video', 'model3d']);
     });
 
     it('keys items by kind so an image and a video with the same id never collide', () => {
@@ -32,6 +33,7 @@ describe('mediaItems', () => {
         expect(mediaLabel({kind: 'video', prompt: 'a fox'})).toBe('a fox');
         expect(mediaLabel({kind: 'video'})).toBe('Untitled video');
         expect(mediaLabel({kind: 'image'})).toBe('Untitled image');
+        expect(mediaLabel({kind: 'model3d'})).toBe('Untitled 3D model');
     });
 
     it('waits for a page from every source before showing anything', () => {

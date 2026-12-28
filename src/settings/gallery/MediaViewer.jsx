@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import PropTypes from "prop-types";
 import {
+    FiBox,
     FiCheck,
     FiChevronLeft,
     FiChevronRight,
@@ -18,6 +19,10 @@ import log from "loglevel";
 
 import useGeneratedImageUrl from "../../hooks/useGeneratedImageUrl.js";
 import {isVideoPending, VIDEO_COMPLETED, VIDEO_FAILED, videoErrorMessage} from "../../service/VideoGenerationService.js";
+import {isModel3dPending, MODEL_3D_COMPLETED, MODEL_3D_FAILED, MODEL_3D_PART} from "../../service/Model3dService.js";
+import {sizeText} from "../../model3d/dimensionLines.js";
+import {downloadModel3d} from "../../model3d/downloadModel3d.js";
+import Model3dPreview from "../../model3d/Model3dPreview.jsx";
 import {handleDialogKeyDown} from "../../util/dialogFocus.js";
 import useVideoObjectUrl, {useVideoThumbnailUrl} from "./useVideoObjectUrl.js";
 import DeleteMediaDialog from "./DeleteMediaDialog.jsx";
@@ -26,10 +31,21 @@ import {MEDIA_SHARE_KINDS} from "../../service/MediaShareService.js";
 import VideoReferences from "./VideoReferences.jsx";
 import MediaPrompt from "./MediaPrompt.jsx";
 import {downloadFileName, renameMedia} from "./mediaActions.js";
-import {mediaLabel, MEDIA_KINDS} from "./mediaItems.js";
+import {mediaLabel, MEDIA_KINDS, MEDIA_NOUNS} from "./mediaItems.js";
 import "./MediaViewer.css";
 
 const PREFETCH_DISTANCE = 3;
+
+const KIND_ICONS = {
+    [MEDIA_KINDS.IMAGE]: FiImage,
+    [MEDIA_KINDS.VIDEO]: FiFilm,
+    [MEDIA_KINDS.MODEL_3D]: FiBox
+};
+
+const kindTitle = (item) => {
+    const noun = MEDIA_NOUNS[item.kind];
+    return noun.charAt(0).toUpperCase() + noun.slice(1);
+};
 
 const formatBytes = (bytes) => {
     if (!Number.isFinite(bytes)) {
@@ -62,20 +78,24 @@ const summaryParts = (item) => {
     const isVideo = item.kind === MEDIA_KINDS.VIDEO;
 
     return [
-        isVideo ? "Video" : "Image",
+        kindTitle(item),
         isVideo && Number.isFinite(item.seconds) ? `${item.seconds} s` : null,
         resolutionOf(item),
+        sizeText(item.dimensionsMm),
         formatDate(item.created, {dateStyle: "medium"})
     ].filter(present);
 };
 
 const detailRows = (item, admin) => {
     const isVideo = item.kind === MEDIA_KINDS.VIDEO;
+    const modelMadeAs = item.modelKind === MODEL_3D_PART ? "CAD part" : "Sculpt from a picture";
 
     return [
         {label: "Created", value: formatDate(item.created, {dateStyle: "medium", timeStyle: "short"})},
         {label: "Length", value: isVideo && Number.isFinite(item.seconds) ? `${item.seconds} s` : null},
         {label: "Resolution", value: resolutionOf(item)},
+        {label: "Size", value: sizeText(item.dimensionsMm)},
+        {label: "Made as", value: item.kind === MEDIA_KINDS.MODEL_3D ? modelMadeAs : null},
         {label: "File size", value: formatBytes(item.fileSizeBytes)},
         {label: "Format", value: item.contentType},
         {label: "Model", value: item.model},
@@ -93,19 +113,23 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [showShareDialog, setShowShareDialog] = useState(false);
     const [infoOpen, setInfoOpen] = useState(true);
+    const [downloadingFormat, setDownloadingFormat] = useState(null);
+    const [downloadErrorKey, setDownloadErrorKey] = useState(null);
     const viewerRef = useRef(null);
     const closeButtonRef = useRef(null);
 
     const item = items[index];
     const isVideo = item?.kind === MEDIA_KINDS.VIDEO;
-    const image = useGeneratedImageUrl(item && !isVideo ? item.id : null, {admin});
+    const isModel = item?.kind === MEDIA_KINDS.MODEL_3D;
+    const modelCompleted = isModel && item.status === MODEL_3D_COMPLETED;
+    const image = useGeneratedImageUrl(item && !isVideo && !isModel ? item.id : null, {admin});
     const video = useVideoObjectUrl(isVideo ? item.id : null, {admin, enabled: item?.status === VIDEO_COMPLETED});
     const poster = useVideoThumbnailUrl(isVideo ? item.id : null, {
         admin,
         enabled: Boolean(item?.thumbnailUrl)
     });
     const media = isVideo ? video : image;
-    const canShare = Boolean(item) && !admin && (!isVideo || item.status === VIDEO_COMPLETED);
+    const canShare = Boolean(item) && !admin && !isModel && (!isVideo || item.status === VIDEO_COMPLETED);
     const isRenaming = Boolean(item) && renamingKey === item.key;
     const renameError = item && renameErrorState.key === item.key ? renameErrorState.message : null;
     const setRenameError = (message) => setRenameErrorState({key: item?.key ?? null, message});
@@ -138,7 +162,8 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
     }
 
     const label = mediaLabel(item);
-    const kindNoun = isVideo ? "video" : "image";
+    const kindNoun = MEDIA_NOUNS[item.kind];
+    const KindIcon = KIND_ICONS[item.kind];
 
     const goPrevious = () => {
         if (canGoPrevious) {
@@ -188,6 +213,20 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
         }
     };
 
+    const downloadModelFile = async (format) => {
+        setDownloadingFormat(format);
+        setDownloadErrorKey(null);
+
+        try {
+            await downloadModel3d(item, format, admin);
+        } catch (caughtError) {
+            log.error('[MediaViewer] Download failed', item.key, format, caughtError);
+            setDownloadErrorKey(item.key);
+        } finally {
+            setDownloadingFormat(null);
+        }
+    };
+
     const handleDeleted = (key) => {
         setShowDeleteDialog(false);
         onDeleted(key);
@@ -226,7 +265,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                 className={`media-viewer ${infoOpen ? "media-viewer--info-open" : ""}`}
                 role="dialog"
                 aria-modal="true"
-                aria-label={`${isVideo ? "Video" : "Image"} viewer`}
+                aria-label={`${kindTitle(item)} viewer`}
             >
                 <header className="media-viewer-toolbar">
                     <span className="media-viewer-position">
@@ -284,7 +323,17 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                                     {`This ${kindNoun} is no longer available.`}
                                 </div>
                             )}
-                            {isVideo && isVideoPending(item) && (
+                            {modelCompleted && (
+                                <div className="generated-3d-model-frame">
+                                    <Model3dPreview
+                                        modelId={item.id}
+                                        label={label}
+                                        dimensionsMm={item.dimensionsMm}
+                                        admin={admin}
+                                    />
+                                </div>
+                            )}
+                            {((isVideo && isVideoPending(item)) || (isModel && isModel3dPending(item))) && (
                                 <div className="media-viewer-message">
                                     Still generating{item.progress > 0 && item.progress < 100 ? ` · ${item.progress}%` : ""}
                                 </div>
@@ -292,6 +341,11 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                             {isVideo && item.status === VIDEO_FAILED && (
                                 <div className="media-viewer-message media-viewer-message--error">
                                     {videoErrorMessage(item.errorCode)}
+                                </div>
+                            )}
+                            {isModel && item.status === MODEL_3D_FAILED && (
+                                <div className="media-viewer-message media-viewer-message--error">
+                                    {item.errorMessage || "The 3D model could not be generated."}
                                 </div>
                             )}
                         </div>
@@ -319,7 +373,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                     <aside className="media-viewer-panel" aria-label="Details">
                         <div className="media-viewer-heading">
                             <span className="media-viewer-kind" aria-hidden="true">
-                                {isVideo ? <FiFilm/> : <FiImage/>}
+                                <KindIcon/>
                             </span>
 
                             <div className="media-viewer-heading-text">
@@ -352,6 +406,9 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                                 )}
                                 {renameError && <span className="media-viewer-rename-error" role="alert">{renameError}</span>}
                                 <p className="media-viewer-summary">{summaryParts(item).join(" · ")}</p>
+                                {modelCompleted && item.modelKind === MODEL_3D_PART && (
+                                    <p className="media-viewer-summary">Check the measurements before printing.</p>
+                                )}
                                 {admin && item.userId && (
                                     <p className="media-viewer-owner">by {item.username || item.userId}</p>
                                 )}
@@ -359,7 +416,19 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                         </div>
 
                         <div className="media-viewer-actions">
-                            {media.objectUrl ? (
+                            {modelCompleted && item.formats.map((format) => (
+                                <button
+                                    key={format}
+                                    type="button"
+                                    className="media-viewer-button"
+                                    onClick={() => downloadModelFile(format)}
+                                    disabled={downloadingFormat !== null}
+                                    aria-label={`Download ${format.toUpperCase()}`}
+                                >
+                                    <FiDownload/> {format.toUpperCase()}
+                                </button>
+                            ))}
+                            {!isModel && (media.objectUrl ? (
                                 <a
                                     className="media-viewer-button"
                                     href={media.objectUrl}
@@ -372,7 +441,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                                 <button type="button" className="media-viewer-button" disabled>
                                     <FiDownload/> Download
                                 </button>
-                            )}
+                            ))}
                             {!isRenaming && (
                                 <button type="button" className="media-viewer-button" onClick={startRenaming}
                                         aria-label={`Rename ${label}`}>
@@ -390,6 +459,12 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                                 <FiTrash2/> Delete
                             </button>
                         </div>
+
+                        {downloadErrorKey === item.key && (
+                            <span className="media-viewer-rename-error" role="alert">
+                                The file could not be downloaded. Please try again.
+                            </span>
+                        )}
 
                         {isVideo && (
                             <VideoReferences

@@ -3,11 +3,13 @@ import log from "loglevel";
 
 import generatedImageService from "../../service/GeneratedImageService.js";
 import {listAllVideos, listVideos} from "../../service/VideoGenerationService.js";
+import {listAllModels3d, listModels3d} from "../../service/Model3dService.js";
 import {
     emptySource,
     hasMoreMedia,
     imageMediaItem,
     MEDIA_KINDS,
+    model3dMediaItem,
     sourceNeedsPage,
     takeMerged,
     videoMediaItem,
@@ -30,11 +32,17 @@ const SOURCES = {
         fetchPage: (admin, userId, page) => admin
             ? listAllVideos(userFilter(userId), page, MEDIA_PAGE_SIZE)
             : listVideos(page, MEDIA_PAGE_SIZE)
+    },
+    [MEDIA_KINDS.MODEL_3D]: {
+        toItem: model3dMediaItem,
+        fetchPage: (admin, userId, page) => admin
+            ? listAllModels3d(userFilter(userId), page, MEDIA_PAGE_SIZE)
+            : listModels3d(page, MEDIA_PAGE_SIZE)
     }
 };
 
 /*
- * One newest-first feed over the image and video listings. The caller remounts it (by key) when
+ * One newest-first feed over the image, video and 3D model listings. The caller remounts it (by key) when
  * the kinds, the section or the user filter change, so it never has to reset itself.
  */
 function useMediaFeed({kinds, admin, userId}) {
