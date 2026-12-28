@@ -70,6 +70,14 @@ export async function fetchModel3dFileAdmin(modelId, format, signal) {
     return apiClient.getBlob(`${ADMIN_MODELS_3D_URI}/${modelId}/content?format=${format}`, {signal});
 }
 
+export async function fetchModel3dThumbnail(modelId, signal) {
+    return apiClient.getBlob(`${config.models3dUri}/${modelId}/thumbnail`, {signal});
+}
+
+export async function fetchModel3dThumbnailAdmin(modelId, signal) {
+    return apiClient.getBlob(`${ADMIN_MODELS_3D_URI}/${modelId}/thumbnail`, {signal});
+}
+
 export async function renameModel3dAdmin(modelId, name) {
     return normalizeGenerated3dModel(await apiClient.patch(`${ADMIN_MODELS_3D_URI}/${modelId}`, {name}));
 }

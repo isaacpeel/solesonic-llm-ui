@@ -3,16 +3,15 @@ import PropTypes from "prop-types";
 import {FiAlertCircle, FiBox, FiFilm, FiPlay} from "react-icons/fi";
 
 import useGeneratedImageUrl from "../../hooks/useGeneratedImageUrl.js";
-import {useVideoThumbnailUrl} from "./useVideoObjectUrl.js";
+import {useModel3dThumbnailUrl, useVideoThumbnailUrl} from "./useVideoObjectUrl.js";
 import {isVideoPending, VIDEO_FAILED} from "../../service/VideoGenerationService.js";
-import {isModel3dPending, MODEL_3D_FAILED} from "../../service/Model3dService.js";
+import {isModel3dPending, MODEL_3D_COMPLETED, MODEL_3D_FAILED} from "../../service/Model3dService.js";
 import {mediaLabel, MEDIA_KINDS, MEDIA_NOUNS} from "./mediaItems.js";
 
 /*
  * A video tile shows the still the video service made of the clip. Until there is one (still
  * rendering, failed, or the still could not be had) it shows the image the video was animated from,
- * if any. A 3D model has no still, and its file is too big to load for a tile, so its tile shows an
- * icon and always shows its title.
+ * if any. A 3D model's tile shows a still of it, or without one an icon and always its title.
  */
 function MediaTile({item, admin, onOpen}) {
     const [isVisible, setIsVisible] = useState(typeof IntersectionObserver === "undefined");
@@ -24,13 +23,17 @@ function MediaTile({item, admin, onOpen}) {
         admin,
         enabled: isVisible && Boolean(item.thumbnailUrl)
     });
+    const modelThumbnail = useModel3dThumbnailUrl(isModel ? item.id : null, {
+        admin,
+        enabled: isVisible && item.status === MODEL_3D_COMPLETED
+    });
     const thumbnailMissing = !item.thumbnailUrl || thumbnail.error;
     const videoPictureId = thumbnailMissing ? item.referenceImageId : null;
     const imagePictureId = isModel ? null : item.id;
     const pictureId = isVideo ? videoPictureId : imagePictureId;
     const picture = useGeneratedImageUrl(pictureId, {admin, deferred: !isVisible});
-    const objectUrl = thumbnail.objectUrl ?? picture.objectUrl;
-    const loading = thumbnail.loading || picture.loading;
+    const objectUrl = thumbnail.objectUrl ?? modelThumbnail.objectUrl ?? picture.objectUrl;
+    const loading = thumbnail.loading || modelThumbnail.loading || picture.loading;
     const error = picture.error;
     const label = mediaLabel(item);
 
@@ -57,7 +60,7 @@ function MediaTile({item, admin, onOpen}) {
         <button
             type="button"
             ref={tileRef}
-            className={`media-tile ${isModel ? "media-tile--captioned" : ""}`}
+            className={`media-tile ${isModel && !objectUrl ? "media-tile--captioned" : ""}`}
             onClick={onOpen}
             aria-label={`Open ${MEDIA_NOUNS[item.kind]} ${label}`}
             title={label}
@@ -68,7 +71,7 @@ function MediaTile({item, admin, onOpen}) {
 
             {!objectUrl && !loading && isVideo && <FiFilm className="media-tile-placeholder-icon" aria-hidden="true"/>}
 
-            {isModel && <FiBox className="media-tile-placeholder-icon" aria-hidden="true"/>}
+            {!objectUrl && !loading && isModel && <FiBox className="media-tile-placeholder-icon" aria-hidden="true"/>}
 
             {!objectUrl && !loading && !isVideo && error && (
                 <span className="media-tile-status media-tile-status--error">

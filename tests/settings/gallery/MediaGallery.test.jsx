@@ -57,6 +57,8 @@ vi.mock('../../../src/service/Model3dService.js', async (importOriginal) => ({
     listAllModels3d: vi.fn(),
     fetchModel3dFile: vi.fn(),
     fetchModel3dFileAdmin: vi.fn(),
+    fetchModel3dThumbnail: vi.fn(),
+    fetchModel3dThumbnailAdmin: vi.fn(),
     renameModel3d: vi.fn(),
     deleteModel3d: vi.fn(),
     deleteModel3dAdmin: vi.fn(),
@@ -107,6 +109,8 @@ beforeEach(() => {
     model3dService.listAllModels3d.mockResolvedValue(paged([]));
     model3dService.fetchModel3dFile.mockImplementation(async () => new Blob(['solid']));
     model3dService.fetchModel3dFileAdmin.mockImplementation(async () => new Blob(['solid']));
+    model3dService.fetchModel3dThumbnail.mockResolvedValue(new Blob(['png'], {type: 'image/png'}));
+    model3dService.fetchModel3dThumbnailAdmin.mockResolvedValue(new Blob(['png'], {type: 'image/png'}));
     mediaAdminService.findOwners.mockResolvedValue([
         {userId: 'u-1', username: 'ada'},
         {userId: 'u-2', username: 'bob'},
@@ -444,6 +448,29 @@ describe('MediaGallery 3D models', () => {
         await waitFor(() => expect(tileLabels()).toEqual(['Open 3D model a bracket']));
     });
 
+    it('shows a still on a model tile, and an icon when there is none', async () => {
+        asUser();
+        model3dService.fetchModel3dThumbnail.mockImplementation(async (modelId) => {
+            if (modelId === MODEL.modelId) {
+                return new Blob(['png'], {type: 'image/png'});
+            }
+
+            throw Object.assign(new Error('gone'), {status: 404});
+        });
+        model3dService.listModels3d.mockResolvedValue(paged([
+            MODEL, {...MODEL, modelId: 'no-still', prompt: 'a clip'}, {...MODEL, modelId: 'pending', prompt: 'a hook', status: 'in_progress'},
+        ].map(model3dService.normalizeGenerated3dModel)));
+
+        renderGallery();
+
+        const tile = await screen.findByRole('button', {name: 'Open 3D model a bracket'});
+        await waitFor(() => expect(tile.querySelector('img')?.getAttribute('src')).toBe('blob:image/png'));
+        const withoutStill = screen.getByRole('button', {name: 'Open 3D model a clip'});
+        await waitFor(() => expect(withoutStill.querySelector('.media-tile-placeholder-icon')).not.toBeNull());
+        expect(withoutStill.querySelector('img')).toBeNull();
+        expect(model3dService.fetchModel3dThumbnail).not.toHaveBeenCalledWith('pending', expect.anything());
+    });
+
     it('opens a model with its preview, size and files, and no sharing', async () => {
         const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function record() {
             click.names = [...(click.names || []), this.download];
@@ -499,6 +526,8 @@ describe('MediaGallery 3D models', () => {
 
         expect(await screen.findByRole('img', {name: 'a bracket'})).toBeDefined();
         expect(screen.getByText('by ada')).toBeDefined();
+        expect(model3dService.fetchModel3dThumbnailAdmin).toHaveBeenCalledWith(MODEL.modelId, expect.anything());
+        expect(model3dService.fetchModel3dThumbnail).not.toHaveBeenCalled();
         expect(model3dService.fetchModel3dFileAdmin).toHaveBeenCalledWith(MODEL.modelId, 'stl', expect.anything());
         expect(model3dService.fetchModel3dFile).not.toHaveBeenCalled();
     });

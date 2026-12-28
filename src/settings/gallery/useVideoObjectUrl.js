@@ -7,6 +7,7 @@ import {
     fetchVideoThumbnailBlob,
     fetchVideoThumbnailBlobAdmin
 } from "../../service/VideoGenerationService.js";
+import {fetchModel3dThumbnail, fetchModel3dThumbnailAdmin} from "../../service/Model3dService.js";
 
 function useAuthorizedBlobUrl(videoId, fetchBlob, enabled, label) {
     const [state, setState] = useState({videoId: null, objectUrl: null, error: false});
@@ -61,6 +62,10 @@ function useVideoObjectUrl(videoId, {admin = false, enabled = true} = {}) {
 
 export function useVideoThumbnailUrl(videoId, {admin = false, enabled = true} = {}) {
     return useAuthorizedBlobUrl(videoId, admin ? fetchVideoThumbnailBlobAdmin : fetchVideoThumbnailBlob, enabled, "video thumbnail");
+}
+
+export function useModel3dThumbnailUrl(modelId, {admin = false, enabled = true} = {}) {
+    return useAuthorizedBlobUrl(modelId, admin ? fetchModel3dThumbnailAdmin : fetchModel3dThumbnail, enabled, "3D model thumbnail");
 }
 
 export default useVideoObjectUrl;
