@@ -39,6 +39,7 @@ class FakeIntersectionObserver {
 vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
 
 const scrollToSentinel = async () => {
+    await waitFor(() => expect(liveObservers.size).toBeGreaterThan(0));
     await act(async () => {
         liveObservers.forEach((observer) => observer.callback([{isIntersecting: true}]));
     });
@@ -334,10 +335,9 @@ describe('MyMemories editing', () => {
         fireEvent.change(screen.getByLabelText('Memory content'), {target: {value: 'Lives in Boulder'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-        await waitFor(() => expect(rowFor('Lives in Boulder')).not.toBeNull());
+        await waitFor(() => expect(within(rowFor('Lives in Boulder')).getByText('Added by you')).toBeDefined());
 
         expect(memoryService.updateMemory).toHaveBeenCalledWith('memory-1', {content: 'Lives in Boulder'}, undefined);
-        expect(within(rowFor('Lives in Boulder')).getByText('Added by you')).toBeDefined();
         expect(screen.queryByText('Lives in Denver')).toBeNull();
     });
 
@@ -524,7 +524,7 @@ describe('MyMemories forget everything', () => {
         memoryService.deleteAllMemories.mockResolvedValue(null);
     });
 
-    it('needs the typed word before it deletes everything', async () => {
+    it('deletes everything once the dialog is confirmed, with nothing to type', async () => {
         renderMyMemories();
 
         await waitFor(() => expect(rowFor('Lives in Denver')).not.toBeNull());
@@ -534,18 +534,24 @@ describe('MyMemories forget everything', () => {
         const dialog = screen.getByRole('dialog');
         const confirmButton = within(dialog).getByRole('button', {name: 'Forget everything'});
 
-        expect(confirmButton.disabled).toBe(true);
-
-        fireEvent.change(within(dialog).getByLabelText(/Type forget to confirm/), {target: {value: 'forg'}});
-        expect(confirmButton.disabled).toBe(true);
-
-        fireEvent.change(within(dialog).getByLabelText(/Type forget to confirm/), {target: {value: 'forget'}});
-        expect(confirmButton.disabled).toBe(false);
+        expect(within(dialog).queryByRole('textbox')).toBeNull();
+        expect(memoryService.deleteAllMemories).not.toHaveBeenCalled();
 
         fireEvent.click(confirmButton);
 
         await waitFor(() => expect(screen.getByText(/Nothing learned yet/)).toBeDefined());
         expect(memoryService.deleteAllMemories).toHaveBeenCalledWith();
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});
+
+describe('MyMemories categories', () => {
+    it('shows the owner their categories without links', async () => {
+        memoryService.findMemories.mockResolvedValue(paged([memory({categories: ['tv.favorites']})]));
+
+        render(<MemoryRouter><MyMemories/></MemoryRouter>);
+
+        expect(await screen.findByText('fact.tv.favorites')).toBeDefined();
+        expect(screen.queryByRole('link', {name: 'fact.tv.favorites'})).toBeNull();
     });
 });

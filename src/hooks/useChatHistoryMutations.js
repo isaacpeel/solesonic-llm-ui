@@ -5,6 +5,65 @@ import {generateMessageKey} from '../util/keys.js';
 import {commandsOfLastUserMessage} from '../util/analyzeRequest.js';
 import {applyToolActivity, settledToolCalls} from '../chat/activity/toolActivity.js';
 
+function withTurnTraceId(history, traceId) {
+    if (!traceId) {
+        return history;
+    }
+
+    const turnStart = history.findLastIndex((message) => message.type === USER);
+
+    return history.map((message, index) => index > turnStart && message.type === AI && !message.ephemeral && !message.traceId
+        ? {...message, traceId}
+        : message);
+}
+
+/*
+ * A video or 3D model arrives more than once: when it is started (on the turn that asked for it) and again
+ * when it ends, by which time other turns may follow. A known one is updated wherever it is; a new one is
+ * added to the last assistant turn.
+ */
+function upsertIntoHistory(setChatHistory, listField, idField, items) {
+    if (!Array.isArray(items) || items.length === 0) {
+        return;
+    }
+
+    setChatHistory((previousHistory) => {
+        const byId = new Map(items.map((item) => [item[idField], item]));
+        let changed = false;
+
+        const updatedHistory = previousHistory.map((message) => {
+            const existingItems = Array.isArray(message[listField]) ? message[listField] : [];
+
+            if (!existingItems.some((existingItem) => byId.has(existingItem[idField]))) {
+                return message;
+            }
+
+            changed = true;
+
+            const updatedItems = existingItems.map((existingItem) => {
+                const update = byId.get(existingItem[idField]);
+                byId.delete(existingItem[idField]);
+
+                return update ? {...existingItem, ...update} : existingItem;
+            });
+
+            return {...message, [listField]: updatedItems};
+        });
+
+        const lastIndex = updatedHistory.length - 1;
+
+        if (byId.size > 0 && lastIndex >= 0 && updatedHistory[lastIndex].type === AI) {
+            const lastMessage = updatedHistory[lastIndex];
+            const existingItems = Array.isArray(lastMessage[listField]) ? lastMessage[listField] : [];
+
+            updatedHistory[lastIndex] = {...lastMessage, [listField]: [...existingItems, ...byId.values()]};
+            changed = true;
+        }
+
+        return changed ? updatedHistory : previousHistory;
+    });
+}
+
 function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) {
     const appendErrorMessage = useCallback((text, details = {}) => {
         if (!text || typeof text !== 'string') {
@@ -85,19 +144,21 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
 
                 newHistory[lastIndex] = {
                     ...newHistory[lastIndex],
+                    messageId: response?.message?.id ?? newHistory[lastIndex].messageId,
                     text: finalText,
                     responseMetadata: response?.message?.responseMetadata ?? null,
                     responseMetadataCalls: response?.message?.responseMetadataCalls ?? null,
                     toolCalls: settledToolCalls(newHistory[lastIndex].toolCalls, response?.message?.toolCalls),
                     timestamp: response?.message?.timestamp ?? newHistory[lastIndex].timestamp ?? new Date().toISOString(),
                     isStreaming: false,
+                    systemGenerated: response?.message?.messageType === SYSTEM,
                     notifications: seedWasNeverFulfilled ? [] : newHistory[lastIndex].notifications,
                     hasSeededNotification: false,
                     visionStepUnconfirmed: seedWasNeverFulfilled,
                 };
             }
 
-            return newHistory;
+            return withTurnTraceId(newHistory, response?.message?.traceId);
         });
     }, [setChatHistory]);
 
@@ -154,6 +215,14 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
 
             return newHistory;
         });
+    }, [setChatHistory]);
+
+    const upsertGeneratedVideos = useCallback((generatedVideos) => {
+        upsertIntoHistory(setChatHistory, 'generatedVideos', 'videoId', generatedVideos);
+    }, [setChatHistory]);
+
+    const upsertGenerated3dModels = useCallback((generated3dModels) => {
+        upsertIntoHistory(setChatHistory, 'generated3dModels', 'modelId', generated3dModels);
     }, [setChatHistory]);
 
     /* In memory only: history never stores it, so a reloaded chat cannot replay a cue. */
@@ -247,6 +316,18 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
             }
 
             return previousHistory;
+        });
+    }, [setChatHistory]);
+
+    const removeMessage = useCallback((messageId) => {
+        if (!messageId) {
+            return;
+        }
+
+        setChatHistory((previousHistory) => {
+            const remainingHistory = previousHistory.filter((message) => message.messageId !== messageId);
+
+            return remainingHistory.length === previousHistory.length ? previousHistory : remainingHistory;
         });
     }, [setChatHistory]);
 
@@ -364,11 +445,14 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         finalizeLastAIMessage,
         updateSeededNotificationText,
         attachGeneratedImagesToLastAIMessage,
+        upsertGeneratedVideos,
+        upsertGenerated3dModels,
         mergeMetadataIntoLastAIMessage,
         stopStreamingLastAIMessage,
         appendSystemMessage,
         ensureChatIdFromResponse,
         adoptMessageIdForLastUserMessage,
+        removeMessage,
         updateAttachmentStatus,
         appendNotificationToLastAIMessage,
         recordToolActivityOnLastAIMessage,

@@ -146,6 +146,8 @@ describe('useChatHistory', () => {
                     attachments: [],
                     commands: [],
                     generatedImages: [],
+                    generatedVideos: [],
+                    generated3dModels: [],
                     _key: 'msg-1'
                 },
             ]);
@@ -317,6 +319,8 @@ describe('useChatHistory', () => {
                 attachments: [],
                 commands: [],
                 generatedImages: [],
+                generatedVideos: [],
+                generated3dModels: [],
                 _key: 'msg-1'
             },
             {
@@ -328,6 +332,8 @@ describe('useChatHistory', () => {
                 attachments: [],
                 commands: [],
                 generatedImages: [],
+                generatedVideos: [],
+                generated3dModels: [],
                 _key: 'msg-2',
                 notifications: ['Jira workflow started'],
             },
@@ -609,6 +615,8 @@ describe('mergeFetchedChatHistoryWithLocalNotifications', () => {
                 attachments: [],
                 commands: [],
                 generatedImages: [],
+                generatedVideos: [],
+                generated3dModels: [],
                 _key: 'msg-1'
             },
         ]);
@@ -887,6 +895,28 @@ describe('attachment-aware chat history', () => {
         });
     });
 
+    describe('progress left behind by a deleted reply', () => {
+        it('is not folded into the reply of the next turn', async () => {
+            sharedState.chatId = 'chat-1';
+            chatService.findChatDetails.mockResolvedValue({
+                chatMessages: [
+                    {id: 'msg-1', messageType: 'USER', message: 'first'},
+                    {id: 'msg-2', messageType: SYSTEM, message: 'Searching…', progressData: {message: 'Searching…'}},
+                    {id: 'msg-4', messageType: 'USER', message: 'second'},
+                    {id: 'msg-5', messageType: AI, message: 'done'},
+                ],
+            });
+
+            renderHook(() => useChatHistory());
+
+            await waitFor(() => expect(sharedState.setChatHistory).toHaveBeenCalled());
+
+            const mappedHistory = sharedState.setChatHistory.mock.calls.at(-1)[0]([]);
+            expect(mappedHistory.map((message) => message.messageId)).toEqual(['msg-1', 'msg-4', 'msg-5']);
+            expect(mappedHistory[2].notifications).toBeUndefined();
+        });
+    });
+
     describe('persisted failures', () => {
         it('come back as the error the user saw, with what Analyze needs', async () => {
             sharedState.chatId = 'chat-1';
@@ -939,6 +969,37 @@ describe('attachment-aware chat history', () => {
 
             const [failure] = sharedState.setChatHistory.mock.calls.at(-1)[0]([]);
             expect(failure).toMatchObject({type: 'ERROR', occurredAt: '2026-11-01T10:00:00Z', analyzable: false});
+        });
+    });
+
+    describe('traceId mapping', () => {
+        it('comes back on a reply and on a failed turn, and is absent where there is none', async () => {
+            sharedState.chatId = 'chat-1';
+            chatService.findChatDetails.mockResolvedValue({
+                chatMessages: [
+                    {id: 'u1', messageType: 'USER', message: 'hello'},
+                    {id: 'a1', messageType: 'ASSISTANT', message: 'hi', traceId: '0f62dc07eedbceba0def93c375d32671'},
+                    {id: 'a2', messageType: 'ASSISTANT', message: 'older'},
+                    {
+                        id: 's1', messageType: 'SYSTEM', message: 'It failed.',
+                        progressData: {message: 'It failed.', code: 'internal', traceId: '1f62dc07eedbceba0def93c375d32671'},
+                    },
+                    {id: 's2', messageType: 'SYSTEM', message: 'It failed.', progressData: {message: 'It failed.', code: 'internal'}},
+                ],
+            });
+
+            renderHook(() => useChatHistory());
+
+            await waitFor(() => {
+                const history = sharedState.setChatHistory.mock.calls
+                    .map(([update]) => update)
+                    .filter((update) => typeof update === 'function')
+                    .at(-1)([]);
+
+                expect(history.map((message) => message.traceId)).toEqual([
+                    undefined, '0f62dc07eedbceba0def93c375d32671', undefined, '1f62dc07eedbceba0def93c375d32671', undefined,
+                ]);
+            });
         });
     });
 

@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Navigate, NavLink, useParams} from "react-router";
 import {FiTrash2, FiRefreshCw, FiCheckCircle, FiAlertCircle, FiUser, FiGlobe, FiPlus, FiLoader} from "react-icons/fi";
@@ -8,22 +9,15 @@ import documentService from "../../service/DocumentService.js";
 import userPreferencesService from "../../service/UserPreferencesService.js";
 import {useKeycloak} from "../../providers/KeycloakProvider.jsx";
 import {useSharedData} from "../../context/useSharedData.jsx";
-import {DEFAULT_RAG_LEVEL, findRagLevel, visibleRagLevels} from "./ragLevels.js";
+import {DEFAULT_ADMIN_RAG_LEVEL, DEFAULT_RAG_LEVEL, findRagLevel, visibleRagLevels} from "./ragLevels.js";
+import {sectionPath, SETTINGS_SECTIONS} from "../settingsSections.js";
 import {ROLES} from "../../authorizer/roles.js";
 import "./RagManagement.css";
 
 const DOCUMENT_POLL_INTERVAL_MS = 5000;
 const DOCUMENT_PAGE_SIZE = 20;
 
-// A CHAT 404 means either no such chat of yours or no such document of that chat, and the
-// API deliberately declines to say which. One message has to cover both.
-const documentLoadErrorMessage = (scope, caughtError) => {
-    if (scope === "CHAT" && caughtError?.status === 404) {
-        return "This conversation's documents are unavailable.";
-    }
-
-    return `Error loading documents: ${caughtError}`;
-};
+const documentLoadErrorMessage = (caughtError) => `Error loading documents: ${caughtError}`;
 
 const mergeFirstPage = (currentDocuments, incomingDocuments) => {
     const incomingById = new Map(incomingDocuments.map((incoming) => [incoming.id, incoming]));
@@ -56,8 +50,20 @@ const STATUS_CLASS = {
     REPLACED: "rag-file-processing-replaced",
 };
 
-const RagManagement = () => {
+const SECTION_COPY = {
+    [SETTINGS_SECTIONS.USER]: {
+        defaultLevel: DEFAULT_RAG_LEVEL,
+        subtitle: "Documents used to ground retrieval-augmented responses, scoped by level."
+    },
+    [SETTINGS_SECTIONS.ADMIN]: {
+        defaultLevel: DEFAULT_ADMIN_RAG_LEVEL,
+        subtitle: "The shared knowledge base every user in the workspace can draw from."
+    }
+};
+
+const RagManagement = ({section = SETTINGS_SECTIONS.USER}) => {
     const {level} = useParams();
+    const sectionCopy = SECTION_COPY[section];
     const {hasRole} = useKeycloak();
     const {chatId} = useSharedData();
 
@@ -78,14 +84,14 @@ const RagManagement = () => {
     const userPreferencesRef = useRef(null);
 
     const ragLevel = findRagLevel(level);
-    const availableLevels = visibleRagLevels(hasRole);
+    const availableLevels = visibleRagLevels(hasRole, section);
     const levelAllowed = Boolean(ragLevel) && availableLevels.some((candidate) => candidate.level === ragLevel.level);
 
     const scope = ragLevel?.scope;
     const preferenceKey = ragLevel?.preferenceKey;
-    const chatIdForScope = ragLevel?.requiresChatId ? chatId : null;
-    const documentsUnavailable = Boolean(ragLevel?.requiresChatId) && !chatId;
-    const collectionIdentity = `${scope ?? ""}:${chatIdForScope ?? ""}`;
+    const uploadChatId = ragLevel?.uploadRequiresChatId ? chatId : null;
+    const uploadUnavailable = Boolean(ragLevel?.uploadRequiresChatId) && !chatId;
+    const collectionIdentity = scope ?? "";
     const [loadedCollectionIdentity, setLoadedCollectionIdentity] = useState(collectionIdentity);
 
     // Reset during render, not in an effect: an effect would leave one committed frame showing the
@@ -101,10 +107,11 @@ const RagManagement = () => {
 
     const hasMoreDocuments = loadedPages > 0 && loadedPages < totalPages;
 
-    const identifiers = useMemo(() => ({chatId: chatIdForScope}), [chatIdForScope]);
+    const identifiers = useMemo(() => ({chatId: null}), []);
+    const uploadIdentifiers = useMemo(() => ({chatId: uploadChatId}), [uploadChatId]);
 
     const loadFirstPage = useCallback(async () => {
-        if (!scope || documentsUnavailable) {
+        if (!scope) {
             return;
         }
 
@@ -127,9 +134,9 @@ const RagManagement = () => {
                 return;
             }
 
-            setLoadErrorMessage(documentLoadErrorMessage(scope, caughtError));
+            setLoadErrorMessage(documentLoadErrorMessage(caughtError));
         }
-    }, [scope, identifiers, documentsUnavailable]);
+    }, [scope, identifiers]);
 
     const loadNextPage = useCallback(async () => {
         if (loadingMoreRef.current || loadedPages === 0 || loadedPages >= totalPages) {
@@ -161,7 +168,7 @@ const RagManagement = () => {
                 return;
             }
 
-            setLoadErrorMessage(documentLoadErrorMessage(scope, caughtError));
+            setLoadErrorMessage(documentLoadErrorMessage(caughtError));
         } finally {
             loadingMoreRef.current = false;
             setLoadingMore(false);
@@ -231,11 +238,15 @@ const RagManagement = () => {
     }, [hasMoreDocuments, loadNextPage]);
 
     if (!levelAllowed) {
-        return <Navigate to={`/settings/rag/${DEFAULT_RAG_LEVEL}`} replace/>;
+        if (availableLevels.length === 0) {
+            return null;
+        }
+
+        return <Navigate to={sectionPath(section, `rag/${sectionCopy.defaultLevel}`)} replace/>;
     }
 
     const uploadFile = async (selectedFile) => {
-        if (!selectedFile || uploading) {
+        if (!selectedFile || uploading || uploadUnavailable) {
             return;
         }
 
@@ -246,7 +257,7 @@ const RagManagement = () => {
         formData.append("file", selectedFile);
 
         try {
-            await documentService.uploadDocument(formData, scope, identifiers);
+            await documentService.uploadDocument(formData, scope, uploadIdentifiers);
             setStatusType("success");
             setStatusMessage(`${selectedFile.name} uploaded successfully!`);
             await loadFirstPage();
@@ -369,21 +380,22 @@ const RagManagement = () => {
             </div>
 
             <p className="settings-content-subtitle">
-                Documents used to ground retrieval-augmented responses, scoped by level.
+                {sectionCopy.subtitle}
             </p>
 
-            <div className="rag-tab-bar">
-                {availableLevels.map((candidate) => (
-                    <NavLink
-                        key={candidate.level}
-                        to={`/settings/rag/${candidate.level}`}
-                        className={({isActive}) => `rag-tab ${isActive ? "active" : ""}`}
-                    >
-                        {candidate.label}
-                        {candidate.requiresRole && <span className="settings-admin-badge">Admin</span>}
-                    </NavLink>
-                ))}
-            </div>
+            {availableLevels.length > 1 && (
+                <div className="rag-tab-bar">
+                    {availableLevels.map((candidate) => (
+                        <NavLink
+                            key={candidate.level}
+                            to={sectionPath(section, `rag/${candidate.level}`)}
+                            className={({isActive}) => `rag-tab ${isActive ? "active" : ""}`}
+                        >
+                            {candidate.label}
+                        </NavLink>
+                    ))}
+                </div>
+            )}
 
             <form onSubmit={handleThresholdSubmit} className="rag-threshold-form">
                 <div className="rag-field">
@@ -414,7 +426,7 @@ const RagManagement = () => {
             <div className="rag-docs-heading-row">
                 <div className="rag-docs-heading">{ragLevel.documentsHeading}</div>
 
-                {!documentsUnavailable && (
+                {!uploadUnavailable && (
                     <>
                         <button
                             type="button"
@@ -452,87 +464,91 @@ const RagManagement = () => {
                 </div>
             )}
 
-            {documentsUnavailable ? (
-                <div className="rag-upload-empty-hint">{ragLevel.noChatMessage}</div>
-            ) : (
-                <div onDragOver={handleDragOver} onDrop={handleDrop}>
-                    {files.length > 0 ? (
-                        <div className="rag-file-processing-files-container">
-                            <div className="rag-file-processing-files-header">
-                                <div className="rag-file-processing-files-header-filename">File Name</div>
-                                <div className="rag-file-processing-files-header-status">Status</div>
-                                <div className="rag-file-processing-files-header-actions">Actions</div>
-                            </div>
+            {uploadUnavailable && (
+                <div className="rag-upload-empty-hint">{ragLevel.noChatUploadMessage}</div>
+            )}
 
-                            {files.map((ingestedDocument) => (
-                                <div key={ingestedDocument.id} className="rag-file-processing-row-container">
-                                    <div className="rag-file-processing-row-filename">{ingestedDocument.fileName}</div>
-                                    <div className="rag-file-processing-row-meta">
-                                        <div
-                                            className={`rag-file-processing-row-status ${STATUS_CLASS[ingestedDocument.documentStatus]}`}>
-                                            {ingestedDocument.documentStatus.replace(/_/g, " ")}
-                                        </div>
-                                        <div className="rag-file-processing-row-actions">
-                                            {scope === "CHAT" && ingestedDocument.documentStatus === "COMPLETED" && (
-                                                <button
-                                                    type="button"
-                                                    className="rag-file-promote-button"
-                                                    onClick={() => handlePromote(ingestedDocument.id, "user")}
-                                                    aria-label={`Promote ${ingestedDocument.fileName} to your documents`}
-                                                    title="Promote to your documents"
-                                                >
-                                                    <FiUser/>
-                                                </button>
-                                            )}
-                                            {(scope === "CHAT" || scope === "USER") && ingestedDocument.documentStatus === "COMPLETED" && hasRole(ROLES.RAG_ADMIN) && (
-                                                <button
-                                                    type="button"
-                                                    className="rag-file-promote-button"
-                                                    onClick={() => handlePromote(ingestedDocument.id, "global")}
-                                                    aria-label={`Promote ${ingestedDocument.fileName} to global documents`}
-                                                    title="Promote to global documents"
-                                                >
-                                                    <FiGlobe/>
-                                                </button>
-                                            )}
+            <div onDragOver={handleDragOver} onDrop={handleDrop}>
+                {files.length > 0 ? (
+                    <div className="rag-file-processing-files-container">
+                        <div className="rag-file-processing-files-header">
+                            <div className="rag-file-processing-files-header-filename">File Name</div>
+                            <div className="rag-file-processing-files-header-status">Status</div>
+                            <div className="rag-file-processing-files-header-actions">Actions</div>
+                        </div>
+
+                        {files.map((ingestedDocument) => (
+                            <div key={ingestedDocument.id} className="rag-file-processing-row-container">
+                                <div className="rag-file-processing-row-filename">{ingestedDocument.fileName}</div>
+                                <div className="rag-file-processing-row-meta">
+                                    <div
+                                        className={`rag-file-processing-row-status ${STATUS_CLASS[ingestedDocument.documentStatus]}`}>
+                                        {ingestedDocument.documentStatus.replace(/_/g, " ")}
+                                    </div>
+                                    <div className="rag-file-processing-row-actions">
+                                        {scope === "CHAT" && ingestedDocument.documentStatus === "COMPLETED" && (
                                             <button
                                                 type="button"
-                                                className="rag-file-refresh-button"
-                                                onClick={() => handleRefresh(ingestedDocument.id)}
-                                                aria-label={`Refresh ${ingestedDocument.fileName}`}
-                                                title="Refresh document"
+                                                className="rag-file-promote-button"
+                                                onClick={() => handlePromote(ingestedDocument.id, "user")}
+                                                aria-label={`Promote ${ingestedDocument.fileName} to your documents`}
+                                                title="Promote to your documents"
                                             >
-                                                <FiRefreshCw/>
+                                                <FiUser/>
                                             </button>
+                                        )}
+                                        {(scope === "CHAT" || scope === "USER") && ingestedDocument.documentStatus === "COMPLETED" && hasRole(ROLES.RAG_ADMIN) && (
                                             <button
                                                 type="button"
-                                                className="rag-file-delete-button"
-                                                onClick={() => handleDelete(ingestedDocument.id)}
-                                                aria-label={`Delete ${ingestedDocument.fileName}`}
-                                                title="Delete document"
+                                                className="rag-file-promote-button"
+                                                onClick={() => handlePromote(ingestedDocument.id, "global")}
+                                                aria-label={`Promote ${ingestedDocument.fileName} to global documents`}
+                                                title="Promote to global documents"
                                             >
-                                                <FiTrash2/>
+                                                <FiGlobe/>
                                             </button>
-                                        </div>
+                                        )}
+                                        <button
+                                            type="button"
+                                            className="rag-file-refresh-button"
+                                            onClick={() => handleRefresh(ingestedDocument.id)}
+                                            aria-label={`Refresh ${ingestedDocument.fileName}`}
+                                            title="Refresh document"
+                                        >
+                                            <FiRefreshCw/>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="rag-file-delete-button"
+                                            onClick={() => handleDelete(ingestedDocument.id)}
+                                            aria-label={`Delete ${ingestedDocument.fileName}`}
+                                            title="Delete document"
+                                        >
+                                            <FiTrash2/>
+                                        </button>
                                     </div>
                                 </div>
-                            ))}
-
-                            {hasMoreDocuments && (
-                                <div ref={sentinelRef} className="rag-file-processing-sentinel" aria-hidden="true"/>
-                            )}
-
-                            <div className="rag-file-processing-loading-more" role="status" aria-live="polite">
-                                {loadingMore ? "Loading more documents..." : ""}
                             </div>
+                        ))}
+
+                        {hasMoreDocuments && (
+                            <div ref={sentinelRef} className="rag-file-processing-sentinel" aria-hidden="true"/>
+                        )}
+
+                        <div className="rag-file-processing-loading-more" role="status" aria-live="polite">
+                            {loadingMore ? "Loading more documents..." : ""}
                         </div>
-                    ) : (
-                        <div className="rag-upload-empty-hint">No documents yet.</div>
-                    )}
-                </div>
-            )}
+                    </div>
+                ) : (
+                    <div className="rag-upload-empty-hint">No documents yet.</div>
+                )}
+            </div>
         </div>
     );
+};
+
+RagManagement.propTypes = {
+    section: PropTypes.oneOf(Object.values(SETTINGS_SECTIONS))
 };
 
 export default RagManagement;

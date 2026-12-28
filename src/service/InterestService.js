@@ -57,6 +57,10 @@ const interestService = {
         return await apiClient.get(await offerUri(offerId));
     },
 
+    getOfferForChat: async (chatId) => {
+        return await apiClient.get(`${await offersUri()}/by-chat/${encodeURIComponent(chatId)}`);
+    },
+
     acceptOffer: async (offerId, cadence) => {
         return await apiClient.post(`${await offerUri(offerId)}/accept`, definedEntries({cadence}));
     },

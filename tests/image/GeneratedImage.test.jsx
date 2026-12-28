@@ -47,7 +47,7 @@ describe('GeneratedImage', () => {
         expect(screen.getByAltText('Generated image')).toBeTruthy();
     });
 
-    it('reserves the square frame before the bytes arrive', () => {
+    it('reserves the frame before the bytes arrive', () => {
         useGeneratedImageUrl.mockReturnValue({objectUrl: null, loading: true, error: null});
 
         const {container} = render(<GeneratedImage image={COMPLETED_IMAGE}/>);
@@ -55,6 +55,13 @@ describe('GeneratedImage', () => {
         expect(container.querySelector('.generated-image-frame')).toBeTruthy();
         expect(container.querySelector('img')).toBeNull();
         expect(screen.getByLabelText('Loading image')).toBeTruthy();
+    });
+
+    it('gives the frame the shape of the image', () => {
+        const {container} = render(<GeneratedImage image={{...COMPLETED_IMAGE, width: 768, height: 1344}}/>);
+
+        expect(container.querySelector('.generated-image').dataset.orientation).toBe('portrait');
+        expect(container.querySelector('.generated-image-frame').style.aspectRatio).toBe('768 / 1344');
     });
 
     it('renders a message rather than a broken image when the URL 404s', () => {
@@ -89,10 +96,24 @@ describe('GeneratedImage', () => {
         expect(screen.queryByText('Details')).toBeNull();
     });
 
+    it('offers animate in the footer actions when it can animate', () => {
+        const onAnimate = vi.fn();
+        const {container} = render(<GeneratedImage image={COMPLETED_IMAGE} onExpand={vi.fn()} onAnimate={onAnimate}/>);
+
+        const actionLabels = Array.from(container.querySelectorAll('.media-action'))
+            .map((actionButton) => actionButton.textContent.replace(/\s+/g, ' ').trim());
+
+        expect(actionLabels).toEqual(['Full size', 'Animate', 'Details▾']);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Animate'}));
+
+        expect(onAnimate).toHaveBeenCalled();
+    });
+
     it('leaves full size and details as the only footer actions', () => {
         const {container} = render(<GeneratedImage image={COMPLETED_IMAGE} onExpand={vi.fn()}/>);
 
-        const actionLabels = Array.from(container.querySelectorAll('.generated-image-action'))
+        const actionLabels = Array.from(container.querySelectorAll('.media-action'))
             .map((actionButton) => actionButton.textContent.replace(/\s+/g, ' ').trim());
 
         expect(actionLabels).toEqual(['Full size', 'Details▾']);

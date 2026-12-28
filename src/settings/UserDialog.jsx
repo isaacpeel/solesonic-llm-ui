@@ -1,14 +1,16 @@
 import {useEffect, useRef, useState} from 'react';
 import {useNavigate} from "react-router";
-import {UserCircleIcon, Cog6ToothIcon, ArrowLeftEndOnRectangleIcon, UserGroupIcon} from "@heroicons/react/24/solid";
+import {UserCircleIcon, Cog6ToothIcon, ArrowLeftEndOnRectangleIcon, UserGroupIcon, ShieldCheckIcon, PhotoIcon} from "@heroicons/react/24/solid";
 import {useKeycloak} from '../providers/KeycloakProvider.jsx';
+import {AvatarImage} from '../common/UserAvatar.jsx';
 import authService from '../service/AuthService.js';
 import useSharedSessionsWaiting from '../sharedsessions/useSharedSessionsWaiting.js';
+import {hasAdminAccess} from '../admin/adminNavigation.js';
 import "./UserDialog.css";
 import "../sharedsessions/SharedSessions.css";
 
 const UserDialog = () => {
-    const {logout} = useKeycloak();
+    const {logout, hasRole, hasGroup, user} = useKeycloak();
     const [userName, setUserName] = useState(null);
     const [showUserDialog, setShowUserDialog] = useState(false);
     const userDialogRef = useRef(null);
@@ -44,7 +46,9 @@ const UserDialog = () => {
                 onClick={() => setShowUserDialog(!showUserDialog)}
                 data-edge-right=""
             >
-                <UserCircleIcon/>
+                <AvatarImage src={user?.picture} alt="" className="user-dialog-avatar">
+                    <UserCircleIcon/>
+                </AvatarImage>
                 {sharedSessionsWaiting && <span className="shared-sessions-link-dot" aria-label="A shared session is waiting on you"/>}
             </div>
 
@@ -64,6 +68,28 @@ const UserDialog = () => {
                         >
                             <Cog6ToothIcon className="icon"/>
                             Settings
+                        </div>
+                        {hasAdminAccess(hasRole, hasGroup) && (
+                            <div
+                                className="dropdown-item"
+                                onClick={() => {
+                                    navigate("/admin");
+                                    setShowUserDialog(false);
+                                }}
+                            >
+                                <ShieldCheckIcon className="icon"/>
+                                Administration
+                            </div>
+                        )}
+                        <div
+                            className="dropdown-item"
+                            onClick={() => {
+                                navigate("/gallery");
+                                setShowUserDialog(false);
+                            }}
+                        >
+                            <PhotoIcon className="icon"/>
+                            Gallery
                         </div>
                         <div
                             className="dropdown-item shared-sessions-link"

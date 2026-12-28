@@ -14,7 +14,7 @@ vi.mock('../../src/push/usePushNavigation.js', () => ({
 }));
 
 vi.mock('../../src/providers/KeycloakProvider.jsx', () => ({
-    useKeycloak: () => ({logout: vi.fn()}),
+    useKeycloak: () => ({logout: vi.fn(), hasRole: () => false, hasGroup: () => false}),
 }));
 
 vi.mock('../../src/service/AuthService.js', () => ({

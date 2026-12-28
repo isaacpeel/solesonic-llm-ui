@@ -83,6 +83,22 @@ describe('authClient', () => {
         expect(token).toBeNull();
     });
 
+    it('refreshes any token with under 30 minutes left before handing it out', async () => {
+        authService.setKeycloakInstance(mockKeycloakInstance);
+
+        await authService.getAccessToken();
+
+        expect(mockKeycloakInstance.updateToken).toHaveBeenCalledWith(1800);
+    });
+
+    it('forces a refresh when asked to', async () => {
+        authService.setKeycloakInstance(mockKeycloakInstance);
+
+        await authService.getAccessToken({forceRefresh: true});
+
+        expect(mockKeycloakInstance.updateToken).toHaveBeenCalledWith(-1);
+    });
+
     it('should verify token is valid before returning', async () => {
         authService.setKeycloakInstance(mockKeycloakInstance);
 
@@ -190,13 +206,14 @@ describe('isBlocked', () => {
     });
 
     it('returns true and keeps AUTH_FAILURES_KEY while blockedUntil is in the future', () => {
-        localStorage.setItem('authBlockedUntil', (Date.now() + 60_000).toString());
-        localStorage.setItem('authFailuresKey', JSON.stringify([Date.now()]));
+        const failureTime = Date.now();
+        localStorage.setItem('authBlockedUntil', (failureTime + 60_000).toString());
+        localStorage.setItem('authFailuresKey', JSON.stringify([failureTime]));
 
         const result = authService.isBlocked();
 
         expect(result).toBe(true);
-        expect(localStorage.getItem('authFailuresKey')).toBe(JSON.stringify([Date.now()]));
+        expect(localStorage.getItem('authFailuresKey')).toBe(JSON.stringify([failureTime]));
     });
 
     it('clears block state and failure count when the block has expired', () => {

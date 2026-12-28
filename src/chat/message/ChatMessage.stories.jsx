@@ -115,6 +115,24 @@ export const ElicitationDeclined = {
     },
 };
 
+export const ElicitationLongAnswerMobile = {
+    args: {
+        message: {
+            _key: 'msg-elicitation-long',
+            type: 'SYSTEM',
+            text: 'Move IB-186 to In Progress?',
+            elicitationResponse: 'Approve, a much longer answer than fits beside the question on a phone screen',
+        },
+    },
+    decorators: [
+        (Story) => (
+            <div style={{maxWidth: 360}}>
+                <Story/>
+            </div>
+        ),
+    ],
+};
+
 export const ErrorMessage = {
     args: {
         message: {
@@ -173,6 +191,41 @@ export const ToolActivityRunning = {
             toolCalls: [
                 {toolCallId: 't1', name: 'web_search', arguments: '{"query":"AI engineer Denver startup"}', status: 'running', startedAt: Date.now() - 14000, durationMs: null},
             ],
+        },
+    },
+};
+
+const EXPERT_STEPS = [
+    'Understanding your question...',
+    'Choosing experts...',
+    'Asking the tv expert...',
+    'TV Expert: Planning searches...',
+    'TV Expert: Searching the web (3 queries)...',
+];
+
+const EXPERT_CALL = {toolCallId: 't1', name: 'ask_experts', arguments: '{"question":"Recommend a TV show to watch with my wife"}'};
+
+export const ExpertsRunning = {
+    args: {
+        message: {
+            _key: 'msg-ai-experts-running',
+            type: 'ASSISTANT',
+            text: '',
+            isStreaming: true,
+            notifications: EXPERT_STEPS,
+            toolCalls: [{...EXPERT_CALL, status: 'running', startedAt: Date.now() - 14000, durationMs: null}],
+        },
+    },
+};
+
+export const ExpertsFinished = {
+    args: {
+        message: {
+            _key: 'msg-ai-experts-finished',
+            type: 'ASSISTANT',
+            text: 'Here are five picks for the two of you.',
+            notifications: EXPERT_STEPS,
+            toolCalls: [{...EXPERT_CALL, status: 'ok', startedAt: 0, durationMs: 32600}],
         },
     },
 };

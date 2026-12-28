@@ -1,7 +1,7 @@
 import {describe, it, expect, vi} from 'vitest';
 import {renderHook} from '@testing-library/react';
 import useChatHistoryMutations from '../../src/hooks/useChatHistoryMutations.js';
-import {AI, ERROR, USER} from '../../src/chat/message/ChatMessage.jsx';
+import {AI, ERROR, SYSTEM, USER} from '../../src/chat/message/ChatMessage.jsx';
 
 function renderMutations() {
     const setChatHistory = vi.fn();
@@ -101,5 +101,120 @@ describe('appendErrorMessage', () => {
 
         expect(history.map((message) => message.text)).toEqual(['first', 'second']);
         expect(history.every((message) => message.analyzable === false)).toBe(true);
+    });
+});
+
+describe('finalizeLastAIMessage', () => {
+    it('adopts the persisted message id from the finished frame', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [
+            {type: USER, text: 'draw a lighthouse', _key: 'user-1'},
+            {type: AI, text: 'Here it is', _key: 'ai-1', isStreaming: true},
+        ];
+
+        mutations.finalizeLastAIMessage({message: {id: 'assistant-1', message: 'Here it is'}});
+        const nextHistory = applyLastUpdate(previousHistory);
+
+        expect(nextHistory[1].messageId).toBe('assistant-1');
+    });
+
+    it('keeps an existing message id when the finished frame has none', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [
+            {type: AI, text: 'Here it is', _key: 'ai-1', messageId: 'assistant-1', isStreaming: true},
+        ];
+
+        mutations.finalizeLastAIMessage({message: {message: 'Here it is'}});
+        const nextHistory = applyLastUpdate(previousHistory);
+
+        expect(nextHistory[0].messageId).toBe('assistant-1');
+    });
+});
+
+describe('the trace id of a finished turn', () => {
+    const traceId = '0f62dc07eedbceba0def93c375d32671';
+    const finish = (history, message = {message: 'done', traceId}) => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        mutations.finalizeLastAIMessage({message});
+
+        return applyLastUpdate(history).map((entry) => entry.traceId);
+    };
+
+    it('is put on the reply', () => {
+        expect(finish([{type: USER, text: 'q'}, {type: AI, text: 'a'}])).toEqual([undefined, traceId]);
+    });
+
+    it('is put on every reply of a turn that a prompt split, and on no earlier turn', () => {
+        expect(finish([
+            {type: AI, text: 'an older reply'},
+            {type: USER, text: 'q'},
+            {type: AI, text: 'before the prompt'},
+            {type: SYSTEM, text: 'prompt', elicitationResponse: 'yes'},
+            {type: AI, text: 'after the prompt'},
+        ])).toEqual([undefined, undefined, traceId, undefined, traceId]);
+    });
+
+    it('reaches the reply before a prompt that was dismissed', () => {
+        expect(finish([
+            {type: USER, text: 'q'},
+            {type: AI, text: 'before the prompt'},
+            {type: SYSTEM, text: 'prompt', elicitationResponse: 'Typed instead'},
+        ])).toEqual([undefined, traceId, undefined]);
+    });
+
+    it('is absent when the finished frame has none', () => {
+        expect(finish([{type: USER, text: 'q'}, {type: AI, text: 'a'}], {message: 'done'})).toEqual([undefined, undefined]);
+    });
+});
+
+describe('removeMessage', () => {
+    it('removes only the entry with the given message id', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [
+            {type: USER, text: 'first', _key: 'user-1', messageId: 'message-1'},
+            {type: AI, text: 'second', _key: 'ai-1', messageId: 'message-2'},
+            {type: USER, text: 'unsaved', _key: 'user-2'},
+        ];
+
+        mutations.removeMessage('message-1');
+
+        expect(applyLastUpdate(previousHistory)).toEqual([previousHistory[1], previousHistory[2]]);
+    });
+
+    it('leaves history alone when no entry matches', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [{type: USER, text: 'first', _key: 'user-1', messageId: 'message-1'}];
+
+        mutations.removeMessage('message-9');
+
+        expect(applyLastUpdate(previousHistory)).toBe(previousHistory);
+    });
+
+    it('does nothing without a message id', () => {
+        const {mutations, setChatHistory} = renderMutations();
+
+        mutations.removeMessage(undefined);
+
+        expect(setChatHistory).not.toHaveBeenCalled();
+    });
+});
+
+describe('finalizeLastAIMessage on a system-generated outcome', () => {
+    it('marks the bubble a cancelled turn left behind', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [{type: AI, text: 'Partial', _key: 'ai-1', isStreaming: true}];
+
+        mutations.finalizeLastAIMessage({message: {id: 'system-1', messageType: 'SYSTEM', message: 'Chat canceled'}});
+
+        expect(applyLastUpdate(previousHistory)[0].systemGenerated).toBe(true);
+    });
+
+    it('does not mark a normal reply', () => {
+        const {mutations, applyLastUpdate} = renderMutations();
+        const previousHistory = [{type: AI, text: 'Partial', _key: 'ai-1', isStreaming: true}];
+
+        mutations.finalizeLastAIMessage({message: {id: 'assistant-1', messageType: 'ASSISTANT', message: 'Done'}});
+
+        expect(applyLastUpdate(previousHistory)[0].systemGenerated).toBe(false);
     });
 });

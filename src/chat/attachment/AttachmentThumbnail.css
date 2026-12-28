@@ -44,6 +44,10 @@
     opacity: 0.55;
 }
 
+.attachment-download--fill:hover .attachment-thumbnail-file-icon {
+    opacity: 0.8;
+}
+
 .attachment-thumbnail--unavailable {
     display: flex;
     align-items: center;

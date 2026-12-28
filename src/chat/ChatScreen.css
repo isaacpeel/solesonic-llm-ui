@@ -1,6 +1,7 @@
 /* Ensures the chat content takes up the available space */
 .chat-app {
-    --composer-clearance: calc(112px + env(safe-area-inset-bottom));
+    --composer-clearance: calc(102px + env(safe-area-inset-bottom));
+    --speech-bar-clearance: 0px;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -14,7 +15,7 @@
 .chat-content {
     flex: 1;
     overflow-y: auto;
-    margin-bottom: calc(var(--composer-clearance, calc(70px + env(safe-area-inset-bottom))) + var(--keyboard-inset, 0px));
+    margin-bottom: calc(var(--composer-clearance, calc(70px + env(safe-area-inset-bottom))) + var(--speech-bar-clearance, 0px) + var(--keyboard-inset, 0px));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -32,18 +33,21 @@
  * because the tray is capped at 4 images and never wraps to a second row.
  */
 .chat-app--tray-open {
-    --composer-clearance: calc(148px + env(safe-area-inset-bottom));
+    --composer-clearance: calc(138px + env(safe-area-inset-bottom));
 }
 
 .chat-app--caption-open {
-    --composer-clearance: calc(203px + env(safe-area-inset-bottom));
+    --composer-clearance: calc(193px + env(safe-area-inset-bottom));
+}
+
+.chat-app--speech-open {
+    --speech-bar-clearance: 48px;
 }
 
 /*
  * Centered horizontally on the full viewport — neither .chat-app nor .chat-content
  * constrains its width, so there's no narrower column to center against. left: 50% alone
- * would offset by the button's own half-width, hence the translateX correction (same idiom
- * as .dots-loader in MessageComposer.css). Vertically it rides the same clearance the transcript
+ * would offset by the button's own half-width, hence the translateX correction. Vertically it rides the same clearance the transcript
  * uses, so it clears the composer whether or not the attachment tray is open. Fixed rather
  * than absolute because the composer it sits above is fixed too.
  */
@@ -51,7 +55,7 @@
     position: fixed;
     left: 50%;
     transform: translate(-50%, 0);
-    bottom: calc(var(--composer-clearance, 70px) + 10px + var(--keyboard-inset, 0px));
+    bottom: calc(var(--composer-clearance, 70px) + var(--speech-bar-clearance, 0px) + 10px + var(--keyboard-inset, 0px));
     z-index: 2;
     display: flex;
     align-items: center;
@@ -140,15 +144,15 @@
 
 @media (max-width: 768px) {
     .chat-app {
-        --composer-clearance: calc(120px + env(safe-area-inset-bottom));
+        --composer-clearance: calc(110px + env(safe-area-inset-bottom));
     }
 
     .chat-app--tray-open {
-        --composer-clearance: calc(155px + env(safe-area-inset-bottom));
+        --composer-clearance: calc(145px + env(safe-area-inset-bottom));
     }
 
     .chat-app--caption-open {
-        --composer-clearance: calc(210px + env(safe-area-inset-bottom));
+        --composer-clearance: calc(200px + env(safe-area-inset-bottom));
     }
 
     .chat-content {

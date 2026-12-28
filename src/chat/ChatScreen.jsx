@@ -1,25 +1,35 @@
-import {useCallback, useRef, useState, useEffect} from 'react';
+import {Fragment, useCallback, useRef, useState, useEffect} from 'react';
 import {ArrowDownIcon} from '@heroicons/react/20/solid';
 import {toast} from 'react-toastify';
 import log from 'loglevel';
 import {useSharedData} from "../context/useSharedData.jsx";
+import {useKeycloak} from "../providers/KeycloakProvider.jsx";
+import {GROUPS} from "../authorizer/roles.js";
 
 import './ChatScreen.css';
 
 import ChatMessage, {USER} from "./message/ChatMessage.jsx";
+import DeleteMessageDialog from "./message/DeleteMessageDialog.jsx";
 import ChatHeader from "./header/ChatHeader.jsx";
-import {ASSISTANT_NAME, latestModelName} from "./message/messageIdentity.js";
+import {ASSISTANT_NAME, latestModelName, latestResponseKey, latestResponseStats} from "./message/messageIdentity.js";
 import ChatInput from "./composer/ChatInput.jsx";
 import ElicitationPrompt from "../elicitation/ElicitationPrompt.jsx";
 import AttachmentLightbox from "./attachment/AttachmentLightbox.jsx";
 import SoundBlockedButton from "./SoundBlockedButton.jsx";
+import SpeechBar, {isSpeechBarOpen} from "./SpeechBar.jsx";
 import InterestOfferBanner from "../interests/InterestOfferBanner.jsx";
 import isEmptyNewConversation from "../interests/isEmptyNewConversation.js";
 import NewsUpdateBanner from "../interests/NewsUpdateBanner.jsx";
+import InlineInterestOffer from "../interests/InlineInterestOffer.jsx";
 import useInterestUpdate from '../hooks/useInterestUpdate.js';
+import useInterestOffer from '../hooks/useInterestOffer.js';
+import usePushPresence from '../hooks/usePushPresence.js';
 import useChatHistory from '../hooks/useChatHistory.js';
+import useDeleteMessage from '../hooks/useDeleteMessage.js';
 import useChatUrlSync from '../hooks/useChatUrlSync.js';
 import {useChatTurn} from '../context/useChatTurn.jsx';
+import {useSpeechPreferences} from '../context/useSpeechPreferences.jsx';
+import useAutoSpeak from '../hooks/useAutoSpeak.js';
 import useElicitation from '../hooks/useElicitation.js';
 import useSlashCommands from '../hooks/useSlashCommands.js';
 import useSlashCommandSelection from '../hooks/useSlashCommandSelection.js';
@@ -81,13 +91,16 @@ function ChatScreen() {
         chatTurn.attachIfInFlight(hydratedChatId, chatDetails);
     }, [chatTurn]);
 
-    const {chatId, chatHistory, setChatHistory, appendErrorMessage} = useChatHistory({
+    const {chatId, chatHistory, setChatHistory, appendErrorMessage, removeMessage} = useChatHistory({
         onChatIdChangedExternally: () => {
             chatSwitchResetRef.current?.();
         },
         onChatNotFound: handleChatNotFound,
         onHydrated: handleHydrated,
     });
+    const messageDeletion = useDeleteMessage({chatId, removeMessage});
+    const {hasGroup} = useKeycloak();
+    const showTraceLink = hasGroup(GROUPS.IZZY_BOT_ADMIN);
     const [isCaptionRowOpen, setIsCaptionRowOpen] = useState(false);
     const [lightboxAttachment, setLightboxAttachment] = useState(null);
     const lightboxInvokerRef = useRef(null);
@@ -122,6 +135,8 @@ function ChatScreen() {
         retryRecovery,
         streamActive,
         stopChat,
+        queuedMessage,
+        unqueueMessage,
         activeElicitation,
         setActiveElicitation,
         elicitationValues,
@@ -131,9 +146,14 @@ function ChatScreen() {
         getSelectedCommandRef,
         getMessageTextRef,
         soundPlayer,
+        speechPlayer,
+        recovering,
     } = chatTurn;
 
     const {attachSoundSurface} = soundPlayer;
+
+    const interestOffer = useInterestOffer({chatId, chatHistory, turnInProgress: loading});
+    usePushPresence(chatId);
 
     const logsAvailable = useCommandAvailable(slashCommandService.fetchCommands, LOGS_COMMAND);
     const analyzeError = useCallback(
@@ -143,10 +163,20 @@ function ChatScreen() {
 
     useEffect(attachSoundSurface, [attachSoundSurface]);
 
+    const {autoSpeak} = useSpeechPreferences();
+    const {stop: stopSpeech, toggle: toggleSpeech} = speechPlayer;
+
+    useAutoSpeak({messages: chatHistory, enabled: autoSpeak, recovering: recovering || recoveryFailed, turnInProgress: loading, player: speechPlayer});
+    useEffect(() => stopSpeech, [stopSpeech]);
+
+    const handleToggleSpeech = useCallback((message) => toggleSpeech(message._key, message.text), [toggleSpeech]);
+
     /* Runs first, inside the send gesture, so Safari will still allow the cue that lands later. */
     const prepareSoundForTurn = () => {
         soundPlayer.dismissBlockedSound();
         soundPlayer.unlockSoundPlayer();
+        speechPlayer.dismissBlocked();
+        speechPlayer.unlock();
     };
 
     const composerRef = useRef(null);
@@ -192,21 +222,8 @@ function ChatScreen() {
         dismissElicitation,
     });
 
-    /* The composer is disabled until the run ends, so focus can only move there once it does. */
-    const focusComposerWhenIdleRef = useRef(false);
-
-    useEffect(() => {
-        if (loading || !focusComposerWhenIdleRef.current) {
-            return;
-        }
-
-        focusComposerWhenIdleRef.current = false;
-        chatInputRef.current?.focus();
-    }, [loading, chatInputRef]);
-
     const handlePromptSubmit = (overrideFields) => {
         prepareSoundForTurn();
-        focusComposerWhenIdleRef.current = true;
 
         return handleElicitationSubmit(overrideFields);
     };
@@ -237,14 +254,17 @@ function ChatScreen() {
     };
 
     const modelFallback = latestModelName(chatHistory);
+    const responseStats = latestResponseStats(chatHistory);
+    const latestResponseEntryKey = latestResponseKey(chatHistory);
     const emptyConversation = isEmptyNewConversation(chatId, chatHistory);
 
     const trayStateClassName = attachmentTray.trayEntries.length > 0
         ? (isCaptionRowOpen ? ' chat-app--caption-open' : ' chat-app--tray-open')
         : '';
+    const speechStateClassName = isSpeechBarOpen(speechPlayer) ? ' chat-app--speech-open' : '';
 
     return (
-        <div className={`chat-app${trayStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
+        <div className={`chat-app${trayStateClassName}${speechStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
             <div className="chat-content" ref={scrollContainerRef}>
                 <ChatHeader
                     title={chatTitle}
@@ -253,21 +273,34 @@ function ChatScreen() {
                         placeholder: firstUserText ?? 'Conversation name',
                         onRename: handleRenameChat,
                     } : undefined}
-                    subtitle={loading ? `${ASSISTANT_NAME} is responding…` : null}
-                    busy={loading}
                 />
 
                 <NewsUpdateBanner update={interestUpdate}/>
 
 
                 {chatHistory.map((entry) => (
-                    <ChatMessage
-                        key={entry._key}
-                        message={entry}
-                        onExpandImage={openLightbox}
-                        onAnalyzeError={logsAvailable ? analyzeError : undefined}
-                        analyzeBusy={loading}
-                    />
+                    <Fragment key={entry._key}>
+                        <ChatMessage
+                            message={entry}
+                            modelLabel={chatModel.labelFor}
+                            isLatestResponse={entry._key === latestResponseEntryKey}
+                            onExpandImage={openLightbox}
+                            onAnalyzeError={logsAvailable ? analyzeError : undefined}
+                            analyzeBusy={loading}
+                            onDelete={messageDeletion.requestDelete}
+                            deleteBusy={loading}
+                            showTraceLink={showTraceLink}
+                            speaking={speechPlayer.activeKey === entry._key}
+                            onToggleSpeech={handleToggleSpeech}
+                        />
+                        {interestOffer.offer && interestOffer.anchorKey === entry._key && (
+                            <InlineInterestOffer
+                                key={interestOffer.offer.id}
+                                offer={interestOffer.offer}
+                                onRemove={interestOffer.remove}
+                            />
+                        )}
+                    </Fragment>
                 ))}
 
                 <InterestOfferBanner showing={emptyConversation}/>
@@ -294,10 +327,27 @@ function ChatScreen() {
                     onPlay={soundPlayer.playBlockedSound}
                 />
 
+                <SoundBlockedButton
+                    blockedSound={speechPlayer.blocked}
+                    label="Play reply"
+                    onPlay={speechPlayer.resume}
+                />
+
                 {lightboxAttachment && (
                     <AttachmentLightbox
                         attachment={lightboxAttachment}
                         onClose={closeLightbox}
+                    />
+                )}
+
+                {messageDeletion.messageToDelete && (
+                    <DeleteMessageDialog
+                        key={messageDeletion.messageToDelete.messageId}
+                        text={messageDeletion.messageToDelete.text}
+                        streaming={loading}
+                        deleting={messageDeletion.deleting}
+                        onCancel={messageDeletion.cancelDelete}
+                        onConfirm={messageDeletion.confirmDelete}
                     />
                 )}
 
@@ -316,6 +366,9 @@ function ChatScreen() {
                     promptOpen={isDismissibleElicitation(activeElicitation)}
                     streamActive={streamActive}
                     onStopChat={stopChat}
+                    canQueue
+                    queuedMessage={queuedMessage}
+                    onUnqueue={unqueueMessage}
                     inputValue={inputValue}
                     handleInputChange={handleInputChange}
                     handleSubmit={handleSubmit}
@@ -340,6 +393,8 @@ function ChatScreen() {
                     composerContainerRef={composerRef}
                     modelPicker={chatModel}
                     modelFallbackLabel={modelFallback}
+                    responseStats={responseStats}
+                    busyLabel={`${ASSISTANT_NAME} is responding`}
                 />
             </div>
 
@@ -347,6 +402,8 @@ function ChatScreen() {
               * Sits outside the scroll container so it stays pinned above the composer while
               * the transcript scrolls underneath it.
               */}
+            <SpeechBar player={speechPlayer}/>
+
             {isScrolledAwayFromBottom && (
                 <button
                     type="button"

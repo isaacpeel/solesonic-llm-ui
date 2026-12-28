@@ -6,6 +6,7 @@ import {
     XMarkIcon,
 } from '@heroicons/react/20/solid';
 import {isImageAttachment} from '../../util/imageValidation.js';
+import AttachmentDownload from './AttachmentDownload.jsx';
 import './AttachmentThumbnail.css';
 
 const UPLOADING = 'uploading';
@@ -39,6 +40,7 @@ function AttachmentThumbnail({
     onRemove,
     onRetry,
     onExpand,
+    downloadUrl,
 }) {
     const isImage = isImageAttachment({contentType, fileName});
     const altText = description || fileName || (isImage ? 'Attached image' : 'Attached file');
@@ -53,11 +55,15 @@ function AttachmentThumbnail({
         );
     }
 
-    /* Non-image attachments have nothing to preview and cannot be opened in the lightbox. */
+    const canDownload = !!downloadUrl && status !== UPLOADING && status !== FAILED;
+    const downloadHref = canDownload ? downloadUrl : undefined;
+
     if (!isImage) {
         return (
             <div className="attachment-thumbnail attachment-thumbnail-file" title={fileName}>
-                <DocumentIcon className="attachment-thumbnail-file-icon"/>
+                <AttachmentDownload url={downloadHref} fileName={fileName}>
+                    <DocumentIcon className="attachment-thumbnail-file-icon"/>
+                </AttachmentDownload>
 
                 {status === UPLOADING && (
                     <div className="attachment-thumbnail-overlay" role="status" aria-label={`Uploading ${fileName || 'file'}`}>
@@ -125,6 +131,8 @@ function AttachmentThumbnail({
             )}
 
             <AttachmentNotice notice={notice} status={status}/>
+
+            <AttachmentDownload url={downloadHref} fileName={fileName}/>
 
             {onRemove && (
                 <button

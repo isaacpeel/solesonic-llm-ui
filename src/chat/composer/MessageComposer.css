@@ -3,11 +3,12 @@
     align-items: center;
     justify-content: center;
     padding: 10px;
-    padding-bottom: max(10px, calc(10px + env(safe-area-inset-bottom) - var(--keyboard-inset, 0px)));
+    padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - var(--keyboard-inset, 0px)));
     position: fixed;
     bottom: var(--keyboard-inset, 0px);
     left: 0;
     right: 0;
+    background-color: var(--background-color);
 }
 
 .textarea-parent {
@@ -31,6 +32,7 @@
 }
 
 .composer-field {
+    position: relative;
     background-color: var(--input-well-color);
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -41,6 +43,43 @@
 .composer-field:focus-within {
     border-color: var(--send-color);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(122, 162, 247, 0.2);
+}
+
+.composer-field-progress {
+    position: absolute;
+    right: 4px;
+    bottom: -1px;
+    left: 4px;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.composer-field-progress::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    background-color: var(--send-color);
+    animation: composer-field-progress-slide 1.4s linear infinite;
+}
+
+@keyframes composer-field-progress-slide {
+    from {
+        left: -40%;
+    }
+    to {
+        left: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .composer-field-progress::after {
+        left: 0;
+        width: 100%;
+        animation: none;
+    }
 }
 
 .chat-input-row {
@@ -174,41 +213,6 @@
 
 .composer-stop-button + .composer-send-button {
     margin-left: 6px;
-}
-
-.dots-loader {
-    display: flex;
-    gap: 5px;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    padding: 10px 0;
-}
-
-.dot {
-    width: 6px;
-    height: 6px;
-    background-color: var(--text-color);
-    border-radius: 50%;
-    animation: blink 1.5s infinite;
-}
-
-.dot:nth-child(2) {
-    animation-delay: 0.3s;
-}
-
-.dot:nth-child(3) {
-    animation-delay: 0.6s;
-}
-
-@keyframes blink {
-    0%, 50%, 100% {
-        opacity: 0;
-    }
-    25%, 75% {
-        opacity: 1;
-    }
 }
 
 @media (max-width: 768px) {

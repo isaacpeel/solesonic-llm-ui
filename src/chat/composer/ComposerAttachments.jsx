@@ -12,6 +12,7 @@ function ComposerAttachments({
     setEntryCaption,
     trayError,
     loading,
+    showProgress = false,
     onCaptionOpenChange,
     footerStart = null,
     children,
@@ -126,13 +127,11 @@ function ComposerAttachments({
                 )}
 
                 <div className="chat-input-row">{children}</div>
+
+                {showProgress && <div className="composer-field-progress" aria-hidden="true"/>}
             </div>
 
             <div className="composer-strip">
-                {footerStart}
-
-                {footerStart && <span className="composer-strip-separator" aria-hidden="true"/>}
-
                 <button
                     type="button"
                     className="composer-attach-button"
@@ -143,6 +142,10 @@ function ComposerAttachments({
                 >
                     <PaperClipIcon/>
                 </button>
+
+                {footerStart && <span className="composer-strip-separator" aria-hidden="true"/>}
+
+                {footerStart}
             </div>
 
             <input

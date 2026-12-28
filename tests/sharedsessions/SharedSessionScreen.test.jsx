@@ -6,6 +6,12 @@ vi.mock('../../src/hooks/useSharedSessionStream.js', () => ({default: vi.fn()}))
 
 vi.mock('../../src/service/AuthService.js', () => ({default: {getUserId: vi.fn()}}));
 
+const viewer = vi.hoisted(() => ({groups: []}));
+
+vi.mock('../../src/providers/KeycloakProvider.jsx', () => ({
+    useKeycloak: () => ({hasGroup: (group) => viewer.groups.includes(group)}),
+}));
+
 vi.mock('../../src/hooks/useSoundPlayer.js', () => ({
     default: () => ({playSound: () => undefined, attachSoundSurface: () => undefined}),
 }));
@@ -68,7 +74,7 @@ function transcriptFor(viewerUserId) {
             input: {messages: [{id: 'm-1', name: 'Alex', content: '[[hidden:Sam]]apple, banana, cherry[[/hidden]]'}]},
         }),
         frame('TEXT_MESSAGE_CONTENT', {delta: REPLY}),
-        frame('RUN_FINISHED', {result: {message: {messageType: 'ASSISTANT', message: REPLY}}}),
+        frame('RUN_FINISHED', {result: {message: {messageType: 'ASSISTANT', message: REPLY, traceId: '0f62dc07eedbceba0def93c375d32671'}}}),
     ].reduce((state, nextFrame) => applyFrame(state, nextFrame, viewerUserId), {...EMPTY_TRANSCRIPT, session: SESSION});
 }
 
@@ -97,6 +103,32 @@ async function renderAs(viewerUserId) {
 
     return rendered.container;
 }
+
+describe('SharedSessionScreen trace link', () => {
+    beforeEach(() => {
+        vi.stubEnv('VITE_HYPERDX_APP_URL', 'https://logs.example.com');
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.clearAllMocks();
+        vi.unstubAllEnvs();
+        viewer.groups = [];
+    });
+
+    it('is shown to an admin on a reply to someone else', async () => {
+        viewer.groups = ['izzy-bot-admin'];
+        await renderAs(SAM);
+
+        expect(screen.getAllByRole('link', {name: 'Open trace in HyperDX'})).toHaveLength(1);
+    });
+
+    it('is not shown to another participant', async () => {
+        await renderAs(ALEX);
+
+        expect(screen.queryByRole('link', {name: 'Open trace in HyperDX'})).toBeNull();
+    });
+});
 
 describe('SharedSessionScreen hidden sections', () => {
     let writeText;

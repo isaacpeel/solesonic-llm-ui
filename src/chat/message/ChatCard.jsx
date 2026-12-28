@@ -5,9 +5,14 @@ import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import {ExclamationTriangleIcon} from "@heroicons/react/20/solid";
 import {buildStreamingMarkdownDisplay} from "../../util/streamingMarkdown.js";
+import {speechSegments} from "../../util/speechText.js";
 import {renderLatexArrows} from "../../util/latexArrows.js";
+import {traceUrlFor} from "../../util/traceLink.js";
 import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
+import MessageGeneratedVideos from "./MessageGeneratedVideos.jsx";
+import MessageGenerated3dModels from "./MessageGenerated3dModels.jsx";
 import MessageFooter from "./MessageFooter.jsx";
+import CodeBlockCopyButton from "./CodeBlockCopyButton.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
 import "./ChatMessage.css";
 
@@ -31,7 +36,31 @@ const isCitationText = (children) => CITATION_TEXT_PATTERN.test(plainText(childr
 
 const joinClassNames = (...classNames) => classNames.filter(Boolean).join(" ");
 
-function ChatCard({message, children, footer, onExpandImage}) {
+const SHELL_BLOCK_PATTERN = /language-(?:bash|sh|shell|zsh|console)\b/;
+
+const codeChildText = (children) => {
+    if (Array.isArray(children)) {
+        return children.map(codeChildText).join("");
+    }
+    if (typeof children === "string" || typeof children === "number") {
+        return String(children);
+    }
+    if (children?.props) {
+        return codeChildText(children.props.children);
+    }
+    return "";
+};
+
+const codeChildLanguage = (children) => {
+    if (Array.isArray(children)) {
+        return children.map(codeChildLanguage).find(Boolean) ?? null;
+    }
+    return typeof children?.props?.className === "string" ? children.props.className : null;
+};
+
+const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
+
+function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, showResponseMetadata = true, showTraceLink = false, speaking = false, onToggleSpeech}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
     const components = useMemo(() => ({
@@ -45,9 +74,16 @@ function ChatCard({message, children, footer, onExpandImage}) {
                 {linkChildren}
             </a>
         ),
-        pre: ({node, ...props}) => (
-            <div className="code-block" {...props} />
-        ),
+        pre: ({node, children: blockChildren, ...props}) => {
+            const isShell = isShellBlock(blockChildren);
+            const codeText = codeChildText(blockChildren);
+            return (
+                <div className="code-block" {...props}>
+                    {isShell && <CodeBlockCopyButton text={codeText}/>}
+                    {blockChildren}
+                </div>
+            );
+        },
         code: ({node, className: codeClassName, children: codeChildren, ...props}) => (
             <code className={codeClassName} {...props}>{codeChildren}</code>
         ),
@@ -78,7 +114,17 @@ function ChatCard({message, children, footer, onExpandImage}) {
 
     const generatedImageList = Array.isArray(message.generatedImages) ? message.generatedImages : [];
     const generatedImageFooter = isAIMessage && generatedImageList.length > 0 ? (
-        <MessageGeneratedImages images={generatedImageList} onExpand={onExpandImage}/>
+        <MessageGeneratedImages images={generatedImageList} onExpand={onExpandImage} messageId={message.messageId}/>
+    ) : null;
+
+    const generatedVideoList = Array.isArray(message.generatedVideos) ? message.generatedVideos : [];
+    const generatedVideoFooter = isAIMessage && generatedVideoList.length > 0 ? (
+        <MessageGeneratedVideos videos={generatedVideoList}/>
+    ) : null;
+
+    const generated3dModelList = Array.isArray(message.generated3dModels) ? message.generated3dModels : [];
+    const generated3dModelFooter = isAIMessage && generated3dModelList.length > 0 ? (
+        <MessageGenerated3dModels models={generated3dModelList}/>
     ) : null;
 
     const containerType = isElicitation ? SYSTEM : message.type;
@@ -89,7 +135,19 @@ function ChatCard({message, children, footer, onExpandImage}) {
     const text = isElicitation ? '' : message.text;
     const hasText = text && text.trim() !== '';
     const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !isElicitation;
-    const showMessageFooter = isAIMessage && !isElicitation && hasText && !isStreaming && !message.ephemeral;
+    const isSettledMessage = !isElicitation && !isStreaming && !message.ephemeral;
+    const hasReplyFooter = isAIMessage && isSettledMessage && hasText;
+    const mayBeSpoken = !!onToggleSpeech && hasReplyFooter && !isError && !message.systemGenerated;
+    const isSpeakable = useMemo(
+        () => mayBeSpoken && speechSegments(text, {isFinal: true}).length > 0,
+        [mayBeSpoken, text],
+    );
+    const isDeletable = !!onDelete && !!message.messageId && isSettledMessage && !isError
+        && !message.systemGenerated && (isAIMessage || message.type === USER);
+    const isTraceable = showTraceLink && isSettledMessage && !message.systemGenerated
+        && (isAIMessage || message.type === ERROR);
+    const traceUrl = isTraceable ? traceUrlFor(message) : null;
+    const showMessageFooter = hasReplyFooter || isDeletable || !!traceUrl;
 
     const displayText = useMemo(() => {
         if (!hasText) {
@@ -134,6 +192,8 @@ function ChatCard({message, children, footer, onExpandImage}) {
                     </div>
                 )}
                 {generatedImageFooter}
+                {generatedVideoFooter}
+                {generated3dModelFooter}
                 {footer}
             </div>
         </div>
@@ -146,7 +206,15 @@ function ChatCard({message, children, footer, onExpandImage}) {
     return (
         <div className="message-with-actions">
             {card}
-            <MessageFooter message={message}/>
+            <MessageFooter
+                message={message}
+                showResponseMetadata={showResponseMetadata && hasReplyFooter}
+                showCopy={hasReplyFooter}
+                traceUrl={traceUrl}
+                onDelete={isDeletable && !deleteBusy ? onDelete : undefined}
+                speaking={speaking}
+                onToggleSpeech={isSpeakable ? onToggleSpeech : undefined}
+            />
         </div>
     );
 }
@@ -156,6 +224,12 @@ ChatCard.propTypes = {
     children: PropTypes.node,
     footer: PropTypes.node,
     onExpandImage: PropTypes.func,
+    onDelete: PropTypes.func,
+    deleteBusy: PropTypes.bool,
+    showResponseMetadata: PropTypes.bool,
+    showTraceLink: PropTypes.bool,
+    speaking: PropTypes.bool,
+    onToggleSpeech: PropTypes.func,
 };
 
 export default ChatCard;

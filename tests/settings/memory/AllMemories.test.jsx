@@ -42,6 +42,7 @@ class FakeIntersectionObserver {
 vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
 
 const scrollToSentinel = async () => {
+    await waitFor(() => expect(liveObservers.size).toBeGreaterThan(0));
     await act(async () => {
         liveObservers.forEach((observer) => observer.callback([{isIntersecting: true}]));
     });
@@ -115,6 +116,34 @@ describe('AllMemories filters', () => {
             {userId: undefined, statuses: [], kinds: [], sorts: []},
             0,
         );
+    });
+
+    it('filters by the category in the URL until its chip is cleared', async () => {
+        memoryService.findAllMemories.mockResolvedValue(paged([]));
+
+        renderAllMemories('?kind=FACT&category=tv');
+
+        await waitFor(() => expect(memoryService.findAllMemories).toHaveBeenCalled());
+        expect(lastFilters()).toMatchObject({kinds: ['FACT'], categories: ['tv']});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Clear category tv'}));
+
+        await waitFor(() => expect(lastFilters().categories).toBeUndefined());
+        expect(lastFilters().kinds).toEqual(['FACT']);
+        expect(screen.queryByText(/Category:/)).toBeNull();
+    });
+
+    it('links each category of a memory to its group, and shows none before it is categorised', async () => {
+        memoryService.findAllMemories.mockResolvedValue(paged([
+            memory({categories: ['tv.favorites']}),
+            memory({id: 'memory-2', content: 'Not sorted yet', categories: []}),
+        ]));
+
+        renderAllMemories();
+
+        const link = await screen.findByRole('link', {name: 'fact.tv.favorites'});
+        expect(link.getAttribute('href')).toBe('/admin/memory/all?kind=FACT&category=tv.favorites');
+        expect(within(rowFor('Not sorted yet')).queryByRole('list', {name: 'Categories'})).toBeNull();
     });
 
     it('reads its filters from the URL', async () => {
@@ -261,8 +290,7 @@ describe('AllMemories rows', () => {
         fireEvent.change(screen.getByLabelText('Memory content'), {target: {value: 'Lives in Boulder'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-        await waitFor(() => expect(rowFor('Lives in Boulder')).not.toBeNull());
-        expect(within(rowFor('Lives in Boulder')).getByTitle('user-9').textContent).toBe('sam');
+        await waitFor(() => expect(within(rowFor('Lives in Boulder')).getByTitle('user-9').textContent).toBe('sam'));
     });
 
     it('offers no actions on a row whose owner is unknown', async () => {
@@ -288,8 +316,7 @@ describe('AllMemories rows', () => {
         fireEvent.change(screen.getByLabelText('Memory content'), {target: {value: 'Lives in Boulder'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-        await waitFor(() => expect(rowFor('Lives in Boulder')).not.toBeNull());
-        expect(within(rowFor('Lives in Boulder')).getByTitle('user-9')).toBeDefined();
+        await waitFor(() => expect(within(rowFor('Lives in Boulder')).getByTitle('user-9')).toBeDefined());
     });
 
     it('links only the admin\'s own conversations', async () => {
@@ -331,9 +358,8 @@ describe('AllMemories rows', () => {
         fireEvent.change(screen.getByLabelText('Memory content'), {target: {value: 'Lives in Boulder'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-        await waitFor(() => expect(rowFor('Lives in Boulder')).not.toBeNull());
+        await waitFor(() => expect(within(rowFor('Lives in Boulder')).getByTitle('user-9')).toBeDefined());
         expect(memoryService.updateMemory).toHaveBeenCalledWith('memory-1', {content: 'Lives in Boulder'}, 'user-9');
-        expect(within(rowFor('Lives in Boulder')).getByTitle('user-9')).toBeDefined();
         expect(within(rowFor('Lives in Boulder')).getByText('Added by the user')).toBeDefined();
 
         fireEvent.click(within(rowFor('Lives in Boulder')).getByRole('button', {name: 'Delete'}));

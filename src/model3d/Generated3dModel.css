@@ -1,0 +1,170 @@
+.generated-3d-model {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 512px;
+    width: 100%;
+}
+
+.generated-3d-model-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+}
+
+.generated-3d-model-viewer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+}
+
+.generated-3d-model-viewer:active {
+    cursor: grabbing;
+}
+
+.generated-3d-model-dimensions {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.generated-3d-model-dimensions[hidden],
+.generated-3d-model-dimensions [hidden] {
+    display: none;
+}
+
+.generated-3d-model-dimensions svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--text-color);
+    stroke-width: 1.5;
+}
+
+.generated-3d-model-dimension-extension {
+    stroke-width: 1;
+    opacity: 0.55;
+}
+
+.generated-3d-model-dimensions span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--text-color);
+}
+
+.generated-3d-model-dimensions-toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 16px;
+    color: var(--text-color);
+    background-color: var(--primary-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+}
+
+.generated-3d-model-dimensions-toggle:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 1px;
+}
+
+.generated-3d-model-dimensions-track {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background-color: var(--border-color);
+    transition: background-color var(--transition-speed);
+}
+
+.generated-3d-model-dimensions-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--text-color);
+    transition: transform var(--transition-speed);
+}
+
+[aria-checked='true'] > .generated-3d-model-dimensions-track {
+    background-color: #4f7fbf;
+}
+
+[aria-checked='true'] > .generated-3d-model-dimensions-track::after {
+    transform: translateX(12px);
+}
+
+.generated-3d-model-size {
+    font-size: 0.9em;
+    opacity: 0.85;
+}
+
+.generated-3d-model-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px;
+    text-align: center;
+}
+
+.generated-3d-model-status-title {
+    font-weight: 600;
+}
+
+.generated-3d-model-progress {
+    width: min(100%, 360px);
+    text-align: left;
+}
+
+.generated-3d-model-status--error {
+    color: var(--error-color, #ffb4b4);
+}
+
+.generated-3d-model-spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--primary-color, #8ab4f8);
+    border-radius: 50%;
+    animation: generated-3d-model-spin 1s linear infinite;
+}
+
+@keyframes generated-3d-model-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .generated-3d-model-spinner {
+        animation: none;
+    }
+}

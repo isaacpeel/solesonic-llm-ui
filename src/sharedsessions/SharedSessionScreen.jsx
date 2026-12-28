@@ -8,7 +8,11 @@ import MessageComposer from '../chat/composer/MessageComposer.jsx';
 import ChatInput from '../chat/composer/ChatInput.jsx';
 import AttachmentLightbox from '../chat/attachment/AttachmentLightbox.jsx';
 import ElicitationPrompt from '../elicitation/ElicitationPrompt.jsx';
+import SoundBlockedButton from '../chat/SoundBlockedButton.jsx';
+import SpeechBar, {isSpeechBarOpen} from '../chat/SpeechBar.jsx';
 import useSoundPlayer from '../hooks/useSoundPlayer.js';
+import useSpeechPlayer from '../hooks/useSpeechPlayer.js';
+import useAutoSpeak from '../hooks/useAutoSpeak.js';
 import useSharedSessionStream from '../hooks/useSharedSessionStream.js';
 import useScrollToBottom from '../hooks/useScrollToBottom.js';
 import useKeyboardInset from '../hooks/useKeyboardInset.js';
@@ -21,15 +25,19 @@ import {buildAnalyzeRequest, LOGS_COMMAND} from '../util/analyzeRequest.js';
 import sharedSessionService, {SESSION_STATUSES, describeSessionError} from '../service/SharedSessionService.js';
 import authService from '../service/AuthService.js';
 import {useSharedData} from '../context/useSharedData.jsx';
+import {useSpeechPreferences} from '../context/useSpeechPreferences.jsx';
+import {useKeycloak} from '../providers/KeycloakProvider.jsx';
+import {GROUPS} from '../authorizer/roles.js';
 import {resolveElicitationAction} from '../service/ElicitationService.js';
 import SharedSessionHeader from './SharedSessionHeader.jsx';
 import ModelSelect from '../chat/header/ModelSelect.jsx';
-import {latestModelName} from '../chat/message/messageIdentity.js';
+import {latestModelName, latestResponseKey, latestResponseStats} from '../chat/message/messageIdentity.js';
 import AddPeopleDialog from './AddPeopleDialog.jsx';
 import {isConversationSession, sharedAgentForSession} from './sharedAgents.js';
 import {MAXIMUM_CONVERSATION_MESSAGE_CHARACTERS, MAXIMUM_OTHER_PARTICIPANTS} from './sharedConversationLimits.js';
 import {isPromptForViewer, isViewersTurn, viewerParticipantName, waitingOn} from './sharedSessionTranscript.js';
 import {presentForViewer} from '../chat/message/hiddenSections.js';
+import usePushPresence from '../hooks/usePushPresence.js';
 import '../chat/ChatScreen.css';
 import './SharedSessions.css';
 
@@ -116,6 +124,8 @@ const SharedSessionScreenBody = ({sessionId}) => {
     const sharedData = useSharedData();
     const setReloadHistoryTrigger = sharedData?.setReloadHistoryTrigger;
     const headerActionsElement = sharedData?.headerActionsElement ?? null;
+    const {hasGroup} = useKeycloak();
+    const showTraceLink = hasGroup(GROUPS.IZZY_BOT_ADMIN);
 
     const [viewerUserId, setViewerUserId] = useState(null);
     const [inputValue, setInputValue] = useState('');
@@ -134,6 +144,18 @@ const SharedSessionScreenBody = ({sessionId}) => {
     const {playSound, attachSoundSurface} = useSoundPlayer();
 
     useEffect(() => attachSoundSurface(), [attachSoundSurface]);
+
+    const {autoSpeak, speed} = useSpeechPreferences();
+    const speechPlayer = useSpeechPlayer({speed});
+    const {stop: stopSpeech, unlock: unlockSpeech, dismissBlocked: dismissBlockedSpeech, toggle: toggleSpeech} = speechPlayer;
+
+    const handleToggleSpeech = useCallback((message) => toggleSpeech(message._key, message.text), [toggleSpeech]);
+
+    /* Runs inside the send gesture, so Safari will still allow the reply that lands later. */
+    const prepareSpeechForSend = useCallback(() => {
+        stopSpeech();
+        unlockSpeech();
+    }, [stopSpeech, unlockSpeech]);
 
     useEffect(() => {
         let cancelled = false;
@@ -167,9 +189,13 @@ const SharedSessionScreenBody = ({sessionId}) => {
         return text === message.text ? message : {...message, text};
     }), [messages, viewerName]);
 
+    useAutoSpeak({messages: presentedMessages, enabled: autoSpeak, turnInProgress: !!activeRun, player: speechPlayer});
+
     const conversation = isConversationSession(session);
     const agent = sharedAgentForSession(session);
     const chatId = conversation ? session.chatId ?? null : null;
+    // Every session's pushes name its chat, whatever the mode.
+    usePushPresence(session?.chatId ?? null);
 
     const attachmentTray = useAttachmentTray({chatId, persistDraft: !!chatId});
     const chatModel = useChatModel({
@@ -249,8 +275,12 @@ const SharedSessionScreenBody = ({sessionId}) => {
     }, []);
 
     const logsAvailable = useCommandAvailable(conversation ? fetchSharedCommands : null, LOGS_COMMAND);
-    const analyzeError = useCallback((errorMessage) => runSend(() => sharedSessionService.send(
-        sessionId, buildAnalyzeRequest(errorMessage), {commands: [LOGS_COMMAND]})), [sessionId, runSend]);
+    const analyzeError = useCallback((errorMessage) => {
+        prepareSpeechForSend();
+
+        return runSend(() => sharedSessionService.send(
+            sessionId, buildAnalyzeRequest(errorMessage), {commands: [LOGS_COMMAND]}));
+    }, [sessionId, runSend, prepareSpeechForSend]);
 
     const handleSubmit = useCallback(async () => {
         const text = inputValue.trim();
@@ -259,6 +289,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
             return false;
         }
 
+        prepareSpeechForSend();
         setInputValue('');
 
         if (!await runSend(() => sharedSessionService.send(sessionId, text))) {
@@ -267,7 +298,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
         }
 
         return true;
-    }, [sessionId, inputValue, runSend, sending]);
+    }, [sessionId, inputValue, runSend, sending, prepareSpeechForSend]);
 
     const handleConversationSubmit = useCallback(async () => {
         if (sending || attachmentTray.hasPendingUploads) {
@@ -281,6 +312,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
             return false;
         }
 
+        prepareSpeechForSend();
         setInputValue('');
         setSending(true);
         setNotice(null);
@@ -302,29 +334,34 @@ const SharedSessionScreenBody = ({sessionId}) => {
         attachmentTray.clearTray();
 
         return true;
-    }, [sessionId, inputValue, selectedCommand, sending, runSend, attachmentTray, chatModel]);
+    }, [sessionId, inputValue, selectedCommand, sending, runSend, attachmentTray, chatModel, prepareSpeechForSend]);
 
     const handlePromptSubmit = useCallback(async (overrides) => {
         if (!elicitationId) {
             return;
         }
 
+        dismissBlockedSpeech();
+        unlockSpeech();
+
         const fields = {...promptValues, ...(overrides ?? {})};
 
         await runSend(() => sharedSessionService.answerPrompt(sessionId, elicitationId, resolveElicitationAction(fields), fields));
-    }, [elicitationId, sessionId, promptValues, runSend]);
+    }, [elicitationId, sessionId, promptValues, runSend, dismissBlockedSpeech, unlockSpeech]);
 
     const handlePromptChange = useCallback((propertyName, value) => {
         setPromptValues((current) => ({...current, [propertyName]: value}));
     }, []);
 
     const handleCancel = useCallback(async () => {
+        stopSpeech();
+
         try {
             await sharedSessionService.cancel(sessionId);
         } catch (caughtError) {
             log.warn('[SharedSessionScreen] Could not stop the run', caughtError);
         }
-    }, [sessionId]);
+    }, [sessionId, stopSpeech]);
 
     const handleLeave = useCallback(async () => {
         try {
@@ -371,9 +408,10 @@ const SharedSessionScreenBody = ({sessionId}) => {
     const trayStateClassName = conversation && attachmentTray.trayEntries.length > 0
         ? (isCaptionRowOpen ? ' chat-app--caption-open' : ' chat-app--tray-open')
         : '';
+    const speechStateClassName = isSpeechBarOpen(speechPlayer) ? ' chat-app--speech-open' : '';
 
     return (
-        <div className={`chat-app shared-session-screen${trayStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
+        <div className={`chat-app shared-session-screen${trayStateClassName}${speechStateClassName}`} style={{'--keyboard-inset': `${keyboardInset}px`}}>
             <div className="chat-content" ref={scrollContainerRef}>
                 <SharedSessionHeader
                     title={agent.label}
@@ -403,6 +441,8 @@ const SharedSessionScreenBody = ({sessionId}) => {
                 )}
 
                 {presentedMessages.map((message) => {
+                    /* Only while the composer shows the newest reply's model and speed. */
+                    const isLatestResponse = takesMessages && !!conversation && message._key === latestResponseKey(presentedMessages);
                     const fromOther = message.type === USER && !message.mine;
                     const senderLabel = message.type === USER
                         ? (message.mine ? 'You' : message.senderName ?? 'Someone')
@@ -414,13 +454,24 @@ const SharedSessionScreenBody = ({sessionId}) => {
                                 message={message}
                                 senderLabel={senderLabel}
                                 assistantLabel={conversation ? undefined : agent.label}
+                                modelLabel={chatModel.labelFor}
+                                isLatestResponse={isLatestResponse}
                                 onExpandImage={openLightbox}
                                 onAnalyzeError={logsAvailable && takesMessages ? analyzeError : undefined}
                                 analyzeBusy={!!activeRun || sending}
+                                showTraceLink={showTraceLink}
+                                speaking={speechPlayer.activeKey === message._key}
+                                onToggleSpeech={handleToggleSpeech}
                             />
                         </div>
                     );
                 })}
+
+                <SoundBlockedButton
+                    blockedSound={speechPlayer.blocked}
+                    label="Play reply"
+                    onPlay={speechPlayer.resume}
+                />
 
                 {notice && <div className="chat-attachment-notice shared-sessions-notice--error" role="alert">{notice}</div>}
 
@@ -476,6 +527,7 @@ const SharedSessionScreenBody = ({sessionId}) => {
                         onCaptionOpenChange={setIsCaptionRowOpen}
                         composerContainerRef={composerRef}
                         modelPicker={chatModel}
+                        responseStats={latestResponseStats(messages)}
                         placeholder={composerPlaceholder({activeRun, banner, otherName, agent, conversation})}
                         ariaLabel="Your message"
                         maxLength={MAXIMUM_CONVERSATION_MESSAGE_CHARACTERS}
@@ -494,13 +546,14 @@ const SharedSessionScreenBody = ({sessionId}) => {
                         disabled={composerLocked}
                         placeholder={composerPlaceholder({activeRun, banner, otherName, agent, conversation})}
                         ariaLabel="Your message"
-                        loading={sending || (!!activeRun && !myRunActive)}
                         onStop={viewerMayStop && myRunActive ? handleCancel : null}
                         showSend={!(viewerMayStop && myRunActive)}
                         containerRef={composerRef}
                     />
                 )}
             </div>
+
+            <SpeechBar player={speechPlayer}/>
 
             {addingPeople && (
                 <AddPeopleDialog

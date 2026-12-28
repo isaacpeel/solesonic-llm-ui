@@ -1,13 +1,17 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
-import {renderHook, waitFor} from '@testing-library/react';
+import {cleanup, renderHook, waitFor} from '@testing-library/react';
 
 vi.mock('../../src/util/generatedImageObjectUrlCache.js', () => ({
     acquireGeneratedImageObjectUrl: vi.fn(),
     releaseGeneratedImageObjectUrl: vi.fn(),
+    acquireAdminGeneratedImageObjectUrl: vi.fn(),
+    releaseAdminGeneratedImageObjectUrl: vi.fn(),
 }));
 
 import useGeneratedImageUrl from '../../src/hooks/useGeneratedImageUrl.js';
 import {
+    acquireAdminGeneratedImageObjectUrl,
+    releaseAdminGeneratedImageObjectUrl,
     acquireGeneratedImageObjectUrl,
     releaseGeneratedImageObjectUrl,
 } from '../../src/util/generatedImageObjectUrlCache.js';
@@ -17,6 +21,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    cleanup();
     vi.clearAllMocks();
 });
 
@@ -81,6 +86,20 @@ describe('useGeneratedImageUrl', () => {
         await waitFor(() => expect(result.current.loading).toBe(false));
 
         expect(result.current.error).toBe('failed');
+    });
+
+    it('acquires and releases through the admin cache for an admin', async () => {
+        acquireAdminGeneratedImageObjectUrl.mockResolvedValue('blob:admin-image-1');
+
+        const {result, unmount} = renderHook(() => useGeneratedImageUrl('image-1', {admin: true}));
+
+        await waitFor(() => expect(result.current.objectUrl).toBe('blob:admin-image-1'));
+        unmount();
+
+        expect(acquireAdminGeneratedImageObjectUrl).toHaveBeenCalledWith('image-1');
+        expect(releaseAdminGeneratedImageObjectUrl).toHaveBeenCalledWith('image-1');
+        expect(acquireGeneratedImageObjectUrl).not.toHaveBeenCalled();
+        expect(releaseGeneratedImageObjectUrl).not.toHaveBeenCalled();
     });
 
     it('does nothing without an image id', () => {

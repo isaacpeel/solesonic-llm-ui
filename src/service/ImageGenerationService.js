@@ -88,6 +88,7 @@ function errorCodeForHttpStatus(responseStatus) {
 export function normalizeGeneratedImage(completePayload, promptFallback) {
     return {
         imageId: completePayload?.imageId ?? completePayload?.id ?? null,
+        userId: completePayload?.userId ?? null,
         imageUrl: completePayload?.imageUrl ?? null,
         prompt: completePayload?.prompt || promptFallback || '',
         seed: completePayload?.seed ?? null,
@@ -148,7 +149,7 @@ const imageGenerationService = {
      * stream reaches a terminal frame; throws `ImageGenerationError` for transport-level
      * failures so callers have exactly one error type to map.
      */
-    generateImageStream: async (prompt, {onEvent, signal} = {}) => {
+    generateImageStream: async (prompt, {onEvent, signal, referenceAttachmentIds} = {}) => {
         const token = await authService.getAccessToken();
 
         const requestHeaders = {
@@ -172,7 +173,7 @@ const imageGenerationService = {
             try {
                 response = await fetch(config.imagesUri, {
                     method: 'POST',
-                    body: JSON.stringify({prompt}),
+                    body: JSON.stringify(referenceAttachmentIds?.length ? {prompt, referenceAttachmentIds} : {prompt}),
                     signal: timeoutController.signal,
                     headers: requestHeaders,
                 });
@@ -203,6 +204,10 @@ const imageGenerationService = {
 
     fetchGeneratedImageBlob: async (imageId) => {
         return await apiClient.getBlob(`${config.imagesUri}/${imageId}`);
+    },
+
+    fetchGeneratedImageBlobAdmin: async (imageId) => {
+        return await apiClient.getBlob(`${config.imagesUri}/admin/${imageId}`);
     },
 };
 

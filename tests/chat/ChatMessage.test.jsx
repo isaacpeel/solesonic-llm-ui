@@ -13,13 +13,6 @@ function buildMessage(overrides) {
     };
 }
 
-const UNAVAILABLE_TOKENS_PER_SECOND = '--/-- tok/s';
-
-function renderedTokensPerSecond(container) {
-    const responseMetadata = container.querySelector('.message-actions .message-response-metadata');
-    expect(responseMetadata).not.toBeNull();
-    return responseMetadata.textContent;
-}
 
 describe('ChatMessage', () => {
     describe('message type rendering', () => {
@@ -226,7 +219,7 @@ describe('ChatMessage', () => {
                 isStreaming: false,
                 notifications: ['Step 1'],
             })}/>);
-            expect(container.querySelector('.notification-log')).not.toBeNull();
+            expect(container.querySelector('.tool-activity')).not.toBeNull();
         });
 
         it('does not render notification log for USER messages', () => {
@@ -235,7 +228,7 @@ describe('ChatMessage', () => {
                 text: 'Hello',
                 notifications: ['Step 1'],
             })}/>);
-            expect(container.querySelector('.notification-log')).toBeNull();
+            expect(container.querySelector('.tool-activity')).toBeNull();
         });
 
         it('does not render notification log for elicitation messages', () => {
@@ -245,7 +238,7 @@ describe('ChatMessage', () => {
                 elicitationResponse: 'yes',
                 notifications: ['Step 1'],
             })}/>);
-            expect(container.querySelector('.notification-log')).toBeNull();
+            expect(container.querySelector('.tool-activity')).toBeNull();
         });
     });
 
@@ -346,14 +339,36 @@ describe('ChatMessage', () => {
     });
 
     describe('model name', () => {
-        it('renders the top-level model field', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
+        const finishedReply = () => buildMessage({
+            text: 'the answer',
+            model: 'auto',
+            responseMetadata: {routedModel: 'qwen3.5-9b', tokensPerSecond: 222.27},
+        });
+
+        it('shows the routed model and floored tok/s on an earlier reply', () => {
+            const modelLabel = (id) => ({'qwen3.5-9b': 'Qwen 3.5'}[id]);
+            const {container} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
                 text: 'the answer',
-                model: 'legacy-model',
-                responseMetadata: {},
+                responseMetadata: {routedModel: 'qwen3.5-9b', tokensPerSecond: 222.27},
             })}/>);
 
-            expect(container.querySelector('.message-model-name').textContent).toBe('legacy-model');
+            expect(container.querySelector('.message-model-name').textContent).toBe('Qwen 3.5');
+            expect(container.querySelector('.message-actions .message-response-metadata').textContent).toBe('222.2 tok/s');
+        });
+
+        it('shows no rate on an earlier reply the API gave none for', () => {
+            const {container} = render(<ChatMessage message={buildMessage({text: 'the answer', responseMetadata: {}})}/>);
+
+            expect(container.querySelector('.message-response-metadata')).toBeNull();
+            expect(container.querySelector('.message-actions button')).not.toBeNull();
+        });
+
+        it('leaves the model and tok/s off the newest reply, which the composer shows', () => {
+            const {container} = render(<ChatMessage isLatestResponse message={finishedReply()}/>);
+
+            expect(container.querySelector('.message-model-name')).toBeNull();
+            expect(container.querySelector('.message-response-metadata')).toBeNull();
+            expect(container.querySelector('.message-actions .message-copy-button, .message-actions button')).not.toBeNull();
         });
 
         it('shows no model when neither field carries one', () => {
@@ -376,32 +391,16 @@ describe('ChatMessage', () => {
             expect(theirs.querySelector('.message-sender').textContent).toBe('Sam');
         });
 
-        it('shows only tokens per second in the footer', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 38.27, totalTokens: 1284, totalMillis: 21400, modelCalls: 3},
+        it('does not label user messages with a model', () => {
+            const modelLabel = vi.fn((id) => `label for ${id}`);
+            const {container} = render(<ChatMessage modelLabel={modelLabel} message={buildMessage({
+                type: 'USER',
+                text: 'hi',
+                model: 'large',
             })}/>);
 
-            const metadata = Array.from(container.querySelectorAll('.message-response-metadata')).map((node) => node.textContent);
-            expect(metadata).toEqual(['38.2 tok/s']);
-        });
-
-        it('falls back to responseMetadata.routedModel when the top-level model is absent', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {routedModel: 'qwen3.5-9b', model: 'auto-model'},
-            })}/>);
-
-            expect(container.querySelector('.message-model-name').textContent).toBe('qwen3.5-9b');
-        });
-
-        it('falls back to responseMetadata.model when routedModel is absent', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {model: 'auto-model'},
-            })}/>);
-
-            expect(container.querySelector('.message-model-name').textContent).toBe('auto-model');
+            expect(container.querySelector('.message-model-name')).toBeNull();
+            expect(modelLabel).not.toHaveBeenCalled();
         });
     });
 
@@ -592,86 +591,7 @@ describe('ChatMessage', () => {
             await waitFor(() => expect(writeText).toHaveBeenCalledWith(markdown));
         });
 
-        it('renders responseMetadata.tokensPerSecond verbatim', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 222.23},
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe('222.2 tok/s');
-        });
-
         /* Floors rather than rounds: 144.09 must read 144.0, not 144.1. */
-        it('floors the tokens-per-second figure to one decimal rather than rounding', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 144.09},
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe('144.0 tok/s');
-        });
-
-        it('uses responseMetadata.tokensPerSecond even when calls carry other rates', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: 34.7},
-                responseMetadataCalls: [{predictedPerSecond: 144.0545966921463, tokensPerSecond: 88.8}],
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe('34.7 tok/s');
-        });
-
-        it('ignores responseMetadataCalls predictedPerSecond', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {completionTokens: 82},
-                responseMetadataCalls: [{predictedPerSecond: 144.0545966921463}],
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
-        it('does not derive a rate from completionTokens and totalMillis', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {
-                    promptTokens: 1555,
-                    completionTokens: 105,
-                    totalTokens: 1660,
-                    totalMillis: 204.277,
-                },
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
-        it('renders the placeholder when tokensPerSecond is null', () => {
-            const {container} = render(<ChatMessage message={buildMessage({
-                text: 'the answer',
-                responseMetadata: {tokensPerSecond: null},
-            })}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
-        it('renders the placeholder for a non-finite or non-numeric tokensPerSecond', () => {
-            for (const tokensPerSecond of [Number.NaN, Number.POSITIVE_INFINITY, '222.23']) {
-                const {container, unmount} = render(<ChatMessage message={buildMessage({
-                    text: 'the answer',
-                    responseMetadata: {tokensPerSecond},
-                })}/>);
-
-                expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-                unmount();
-            }
-        });
-
-        it('renders the placeholder when the message carries no responseMetadata', () => {
-            const {container} = render(<ChatMessage message={buildMessage({text: 'the answer'})}/>);
-
-            expect(renderedTokensPerSecond(container)).toBe(UNAVAILABLE_TOKENS_PER_SECOND);
-        });
-
         it('confirms on the button once the copy resolves', async () => {
             const {container} = render(<ChatMessage message={buildMessage({text: 'the answer'})}/>);
 
@@ -689,6 +609,77 @@ describe('ChatMessage', () => {
             await waitFor(() => expect(writeText).toHaveBeenCalled());
             expect(container.querySelector('.message-copy-button--copied')).toBeNull();
         });
+    });
+});
+
+describe('ChatMessage trace link', () => {
+    const TRACE_ID = '0f62dc07eedbceba0def93c375d32671';
+    const traceLink = () => screen.queryByRole('link', {name: 'Open trace in HyperDX'});
+    const renderMessage = (overrides, props) => render(
+        <ChatMessage message={buildMessage({text: 'the answer', traceId: TRACE_ID, ...overrides})} showTraceLink {...props}/>);
+
+    beforeEach(() => {
+        vi.stubEnv('VITE_HYPERDX_APP_URL', 'https://logs.example.com');
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('opens the trace of a finished reply in a new tab without an opener or referrer', () => {
+        renderMessage();
+
+        expect(traceLink().getAttribute('href')).toBe(`https://logs.example.com/trace/${TRACE_ID}?source=Traces`);
+        expect(traceLink().getAttribute('target')).toBe('_blank');
+        expect(traceLink().getAttribute('rel')).toBe('noopener noreferrer');
+    });
+
+    it('is off unless the screen turns it on', () => {
+        renderMessage({}, {showTraceLink: undefined});
+
+        expect(traceLink()).toBeNull();
+    });
+
+    it('shows on a finished reply that has no text', () => {
+        const {container} = renderMessage({text: '', notifications: ['Drawing']});
+
+        expect(traceLink()).not.toBeNull();
+        expect(container.querySelector('.message-copy-button')).toBeNull();
+    });
+
+    it.each([
+        ['a streaming reply', {isStreaming: true}],
+        ['the welcome message', {ephemeral: true}],
+        ['a user message', {type: 'USER'}],
+        ['a system message', {type: 'SYSTEM'}],
+        ['an answered prompt', {elicitationResponse: 'accept'}],
+        ['the notice of a cancelled turn', {systemGenerated: true}],
+        ['a reply without a trace id', {traceId: null}],
+    ])('does not show on %s', (_, overrides) => {
+        renderMessage(overrides);
+
+        expect(traceLink()).toBeNull();
+    });
+
+    it('does not show, and leaves no empty footer, without the HyperDX address', () => {
+        vi.stubEnv('VITE_HYPERDX_APP_URL', '');
+        const {container} = renderMessage({type: 'ERROR'});
+
+        expect(traceLink()).toBeNull();
+        expect(container.querySelector('.message-actions')).toBeNull();
+    });
+
+    it('is the only thing in the footer of a failed turn', () => {
+        const {container} = renderMessage({type: 'ERROR', messageId: 'error-1'}, {onDelete: vi.fn()});
+
+        expect(traceLink()).not.toBeNull();
+        expect(container.querySelectorAll('.message-actions-buttons > *')).toHaveLength(1);
+    });
+
+    it('leaves an error with no trace without a footer', () => {
+        const {container} = renderMessage({type: 'ERROR', traceId: undefined});
+
+        expect(container.querySelector('.message-actions')).toBeNull();
     });
 });
 
@@ -749,5 +740,54 @@ describe('ChatMessage Analyze button', () => {
         const button = screen.getByRole('button', {name: 'Analyze this error'});
 
         expect(text.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+});
+
+describe('Delete message', () => {
+    const deleteButton = () => screen.queryByRole('button', {name: 'Delete message'});
+
+    it.each(['USER', 'ASSISTANT'])('is offered on a saved %s message and hands back that message', (type) => {
+        const onDelete = vi.fn();
+        const message = buildMessage({type, text: 'Hello', messageId: 'message-1'});
+
+        render(<ChatMessage message={message} onDelete={onDelete}/>);
+        fireEvent.click(deleteButton());
+
+        expect(onDelete).toHaveBeenCalledWith(message);
+    });
+
+    it('is offered on a reply that is only an image', () => {
+        const message = buildMessage({messageId: 'message-1', generatedImages: [{id: 'image-1', url: '/images/image-1'}]});
+
+        render(<ChatMessage message={message} onDelete={vi.fn()}/>);
+
+        expect(deleteButton()).not.toBeNull();
+        expect(screen.queryByRole('button', {name: 'Copy message as markdown'})).toBeNull();
+    });
+
+    it('is not offered without a handler', () => {
+        render(<ChatMessage message={buildMessage({text: 'Hello', messageId: 'message-1'})}/>);
+
+        expect(deleteButton()).toBeNull();
+    });
+
+    it('is not offered while a turn is running', () => {
+        render(<ChatMessage message={buildMessage({text: 'Hello', messageId: 'message-1'})} onDelete={vi.fn()} deleteBusy/>);
+
+        expect(deleteButton()).toBeNull();
+    });
+
+    it.each([
+        ['has no message id', {type: 'USER', messageId: undefined}],
+        ['is streaming', {isStreaming: true}],
+        ['is the welcome message', {ephemeral: true}],
+        ['is a system message', {type: 'SYSTEM'}],
+        ['is an error', {type: 'ERROR'}],
+        ['is an answered prompt', {type: 'SYSTEM', elicitationResponse: 'accept'}],
+        ['records a cancelled turn', {systemGenerated: true}],
+    ])('is not offered on a message that %s', (_description, overrides) => {
+        render(<ChatMessage message={buildMessage({text: 'Hello', messageId: 'message-1', ...overrides})} onDelete={vi.fn()}/>);
+
+        expect(deleteButton()).toBeNull();
     });
 });

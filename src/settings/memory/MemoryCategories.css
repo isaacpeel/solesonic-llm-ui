@@ -1,0 +1,95 @@
+.memory-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.memory-category-add {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.memory-category-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.memory-category-add-row {
+    display: flex;
+    gap: 8px;
+}
+
+.memory-category-input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-color);
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.memory-category-input:focus {
+    outline: none;
+    border-color: var(--settings-accent, #0074d9);
+}
+
+.memory-category-error {
+    margin: 0;
+    font-size: 12px;
+    color: #f85149;
+}
+
+.memory-category-heading {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.memory-category-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.memory-category-list .memory-category-list {
+    margin-left: 8px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border-color);
+}
+
+.memory-category-node {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 4px 0;
+    font-size: 14px;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+}
+
+.memory-category-link {
+    color: var(--settings-accent, #0074d9);
+    text-decoration: none;
+}
+
+.memory-category-link:hover {
+    text-decoration: underline;
+}
+
+.memory-category-actions {
+    display: inline-flex;
+    gap: 12px;
+    font-size: 12px;
+}

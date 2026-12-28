@@ -2,6 +2,8 @@ import {useCallback, useEffect, useRef} from 'react';
 import {useSharedData} from '../context/useSharedData.jsx';
 import chatService from '../service/ChatService.js';
 import {normalizeGeneratedImage} from '../service/ImageGenerationService.js';
+import {normalizeGeneratedVideo} from '../service/VideoGenerationService.js';
+import {normalizeGenerated3dModel} from '../service/Model3dService.js';
 import {
     appendProgressNotificationText,
     formatProgressNotificationText
@@ -176,6 +178,7 @@ function failureMessage(chatId, message, index, earlierMessages) {
         analyzable: isAnalyzableCode(failure.code),
         failedCommands: commandsOfLastUserMessage(earlierMessages, USER),
         messageId: message.id,
+        ...(failure.traceId ? {traceId: failure.traceId} : {}),
         _key: message.id ?? `${chatId || 'new'}-${index}`,
     };
 }
@@ -208,6 +211,10 @@ function formatChatMessages(chatId, response) {
             return;
         }
 
+        if (message.messageType === USER) {
+            pendingProgressNotifications = [];
+        }
+
         const base = {
             type: message.messageType,
             text: message.message,
@@ -216,6 +223,7 @@ function formatChatMessages(chatId, response) {
             responseMetadataCalls: message.responseMetadataCalls ?? null,
             ...(savedToolCalls(message.toolCalls) ? {toolCalls: savedToolCalls(message.toolCalls)} : {}),
             messageId: message.id,
+            ...(message.traceId ? {traceId: message.traceId} : {}),
             /* ISO-8601 with an offset, same shape as the chat-level one parseChatTimestamp reads. */
             timestamp: message.timestamp,
             attachments: Array.isArray(message.attachments) ? message.attachments : [],
@@ -226,6 +234,12 @@ function formatChatMessages(chatId, response) {
              */
             generatedImages: Array.isArray(message.generatedImages)
                 ? message.generatedImages.map((generatedImage) => normalizeGeneratedImage(generatedImage))
+                : [],
+            generatedVideos: Array.isArray(message.generatedVideos)
+                ? message.generatedVideos.map((generatedVideo) => normalizeGeneratedVideo(generatedVideo))
+                : [],
+            generated3dModels: Array.isArray(message.generated3dModels)
+                ? message.generated3dModels.map((generated3dModel) => normalizeGenerated3dModel(generated3dModel))
                 : [],
             _key: message.id ?? `${chatId || 'new'}-${index}`,
         };

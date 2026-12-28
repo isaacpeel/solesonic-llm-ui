@@ -1,0 +1,74 @@
+.progress-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+}
+
+.progress-bar-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text-color);
+}
+
+.progress-bar-label-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.9;
+}
+
+.progress-bar-percent {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+}
+
+.progress-bar-track {
+    position: relative;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background-color: #0074d9;
+    transition: width 0.4s ease;
+}
+
+.progress-bar-fill--indeterminate {
+    position: absolute;
+    width: 30%;
+    animation: progress-bar-sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes progress-bar-sweep {
+    from {
+        left: -30%;
+    }
+
+    to {
+        left: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-bar-fill {
+        transition: none;
+    }
+
+    .progress-bar-fill--indeterminate {
+        left: 0;
+        width: 100%;
+        animation: none;
+        opacity: 0.5;
+    }
+}

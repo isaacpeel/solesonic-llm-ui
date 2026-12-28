@@ -238,6 +238,47 @@ describe('ChatInput while a prompt is open', () => {
         expect(container.querySelector('.slash-command-list')).toBeNull();
     });
 
+    it('shows no loading dots at any point of a reply', () => {
+        const {container} = renderChatInput({loading: true, streamActive: true, canQueue: true});
+
+        expect(container.querySelector('.dots-loader')).toBeNull();
+    });
+
+    it('opens the box for queueing while a reply runs, with stop and a queue button', () => {
+        const {container} = renderChatInput({loading: true, streamActive: true, canQueue: true, inputValue: 'next question'});
+
+        expect(container.querySelector('.chat-text-input').disabled).toBe(false);
+        expect(container.querySelector('.chat-text-input').getAttribute('placeholder')).toBe('Queue a message…');
+        expect(container.querySelector('.composer-stop-button')).not.toBeNull();
+        expect(container.querySelector('.composer-send-button').getAttribute('aria-label')).toBe('Queue message');
+        expect(container.querySelector('.composer-send-button').disabled).toBe(false);
+    });
+
+    it('shows the queued message and refuses a second one', () => {
+        const onUnqueue = vi.fn();
+        const {container, getByText, getByLabelText} = renderChatInput({
+            loading: true,
+            streamActive: true,
+            canQueue: true,
+            inputValue: 'another',
+            queuedMessage: {text: 'next question', command: null},
+            onUnqueue,
+        });
+
+        expect(getByText('next question')).toBeTruthy();
+        expect(container.querySelector('.composer-send-button').disabled).toBe(true);
+
+        fireEvent.mouseDown(getByLabelText('Unqueue message and edit it'));
+        expect(onUnqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the box locked during a reply where queueing is not offered', () => {
+        const {container} = renderChatInput({loading: true, streamActive: true, inputValue: 'hello'});
+
+        expect(container.querySelector('.chat-text-input').disabled).toBe(true);
+        expect(container.querySelector('.composer-send-button')).toBeNull();
+    });
+
     it('locks everything while loading without a prompt, as before', () => {
         const {container} = renderChatInput({loading: true, streamActive: true, inputValue: 'hello'});
 
@@ -275,5 +316,29 @@ describe('ChatInput shared chat options', () => {
         expect(textarea.getAttribute('placeholder')).toBe('Message the group…');
         expect(textarea.getAttribute('aria-label')).toBe('Your message');
         expect(textarea.maxLength).toBe(8000);
+    });
+});
+
+describe('ChatInput busy status', () => {
+    const modelPicker = buildModelPicker({pickerOpen: false});
+    const busyLabel = 'Izzy-Bot is responding';
+
+    it('shows the label and the progress bar in the field only while a reply is pending', () => {
+        const {container, rerender} = renderChatInput({modelPicker, busyLabel, loading: true});
+
+        expect(container.querySelector('.composer-strip').textContent).toContain(busyLabel);
+        expect(container.querySelector('.composer-field .composer-field-progress')).not.toBeNull();
+
+        rerender(<ChatInput {...defaultChatInputProps()} modelPicker={modelPicker} busyLabel={busyLabel}/>);
+
+        expect(container.querySelector('.composer-strip').textContent).not.toContain(busyLabel);
+        expect(container.querySelector('.composer-field-progress')).toBeNull();
+    });
+
+    it('keeps the timer and shows no progress bar without a label', () => {
+        const {container} = renderChatInput({modelPicker, loading: true});
+
+        expect(container.querySelector('.composer-response-stats').textContent).toBe('0.0s');
+        expect(container.querySelector('.composer-field-progress')).toBeNull();
     });
 });

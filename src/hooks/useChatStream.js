@@ -17,7 +17,7 @@ import {AI, USER} from '../chat/message/ChatMessage.jsx';
 import {generateMessageKey} from '../util/keys.js';
 import {isPageHidden, observePageHidden, observePageResumed} from '../util/pageLifecycle.js';
 import activeTurnRegistry from '../util/activeTurnRegistry.js';
-import useStreamRecovery, {hasSettledTurn} from './useStreamRecovery.js';
+import useStreamRecovery, {hasSettledTurn, isUnansweredElicitation} from './useStreamRecovery.js';
 
 /*
  * A cold vision model can take tens of seconds to load before it reports anything. One static
@@ -64,6 +64,8 @@ function useChatStream({
     appendNotificationToLastAIMessage,
     updateSeededNotificationText,
     attachGeneratedImagesToLastAIMessage,
+    upsertGeneratedVideos,
+    upsertGenerated3dModels,
     stopStreamingLastAIMessage,
     appendSystemMessage,
     appendErrorMessage,
@@ -75,6 +77,7 @@ function useChatStream({
     mergeMetadataIntoLastAIMessage,
     recordToolActivityOnLastAIMessage,
     playSound,
+    stopSpeech,
     activeElicitation,
     setActiveElicitation,
     setElicitationSubmitting,
@@ -91,6 +94,8 @@ function useChatStream({
     const [loading, setLoading] = useState(false);
     const [inputValue, setInputValue] = useState('');
     const [attachmentNotice, setAttachmentNotice] = useState(null);
+    const [queuedMessage, setQueuedMessage] = useState(null);
+    const queuedMessageRef = useRef(null);
     const controller = useRef(null);
 
     /*
@@ -201,11 +206,25 @@ function useChatStream({
      * still waiting on this turn goes with it, since it would reconcile against a conversation
      * the user has left.
      */
+    /* A queued message is never thrown away: anything that stops it going out puts its text back in the box. */
+    const unqueueMessage = useCallback(() => {
+        const queued = queuedMessageRef.current;
+
+        if (!queued) {
+            return;
+        }
+
+        queuedMessageRef.current = null;
+        setQueuedMessage(null);
+        setInputValue((currentValue) => (currentValue.trim() ? `${queued.text}\n\n${currentValue}` : queued.text));
+    }, []);
+
     const abortActiveStream = useCallback(() => {
         controller.current?.abort();
         controller.current = null;
         cancelActiveRecovery();
-    }, [cancelActiveRecovery]);
+        unqueueMessage();
+    }, [cancelActiveRecovery, unqueueMessage]);
 
     const handleInputChange = (event) => {
         setInputValue(event.target.value);
@@ -232,6 +251,8 @@ function useChatStream({
             appendErrorMessage,
             adoptMessageId: adoptMessageIdForLastUserMessage,
             attachGeneratedImages: attachGeneratedImagesToLastAIMessage,
+            attachGeneratedVideos: upsertGeneratedVideos,
+            attachGenerated3dModels: upsertGenerated3dModels,
             updateAttachmentStatus,
             mergeMessageMetadata: mergeMetadataIntoLastAIMessage,
             recordToolActivity: recordToolActivityOnLastAIMessage,
@@ -245,6 +266,8 @@ function useChatStream({
         ensureChatIdFromResponse,
         adoptMessageIdForLastUserMessage,
         attachGeneratedImagesToLastAIMessage,
+        upsertGeneratedVideos,
+        upsertGenerated3dModels,
         updateAttachmentStatus,
         mergeMetadataIntoLastAIMessage,
         recordToolActivityOnLastAIMessage,
@@ -302,7 +325,17 @@ function useChatStream({
         const registryEntry = activeTurnRegistry.read(attachChatId);
         const runStartedEventId = registryEntry?.userMessageId === lastUserMessage.id ? registryEntry.runStartedEventId : null;
         const answeredElicitationIds = new Set(
-            chatMessages.filter((chatMessage) => chatMessage.elicitationId).map((chatMessage) => chatMessage.elicitationId),
+            chatMessages
+                .filter((chatMessage) => chatMessage.elicitationId && !isUnansweredElicitation(chatMessage))
+                .map((chatMessage) => chatMessage.elicitationId),
+        );
+
+        /* The replay brings these back, the question as its card, so the stored copies would show twice. */
+        const replayedMessageIds = new Set(
+            chatMessages
+                .slice(chatMessages.indexOf(lastUserMessage) + 1)
+                .filter((chatMessage) => chatMessage.messageType === AI || isUnansweredElicitation(chatMessage))
+                .map((chatMessage) => chatMessage.id),
         );
 
         let reachedThisTurn = !!runStartedEventId;
@@ -324,7 +357,7 @@ function useChatStream({
         };
 
         setChatHistory((previousHistory) => [
-            ...previousHistory,
+            ...previousHistory.filter((message) => !replayedMessageIds.has(message.messageId)),
             {type: AI, text: '', _key: generateMessageKey('ai'), isStreaming: true, notifications: []},
         ]);
 
@@ -361,6 +394,10 @@ function useChatStream({
             return await sendInsteadOfOpenPrompt(composer.dismissElicitation, turnComposer);
         }
 
+        if (turnInProgress) {
+            return queueMessage();
+        }
+
         if (loading) {
             return false;
         }
@@ -379,6 +416,25 @@ function useChatStream({
         }
 
         await sendTurn(selectedCommand, submittedMessageText, turnComposer);
+
+        return true;
+    };
+
+    const queueMessage = () => {
+        if (queuedMessageRef.current) {
+            return false;
+        }
+
+        const queuedText = getMessageTextRef?.current?.() || inputValue.trim();
+
+        if (!queuedText) {
+            return false;
+        }
+
+        const queued = {text: queuedText, command: getSelectedCommandRef?.current?.() || null};
+        queuedMessageRef.current = queued;
+        setQueuedMessage(queued);
+        setInputValue('');
 
         return true;
     };
@@ -433,6 +489,7 @@ function useChatStream({
     };
 
     const sendTurn = async (selectedCommand, submittedMessageText, turnComposer) => {
+        stopSpeech?.();
         turnInFlightRef.current = true;
         attachedTurnRef.current = false;
 
@@ -442,6 +499,7 @@ function useChatStream({
             rejectPendingModel: rejectTurnPendingModel,
             clearModelNotice: clearTurnModelNotice,
             keepInput,
+            restoreTextOnFailure,
         } = turnComposer;
 
         /* Never rejects; a failed caption keeps the original id rather than blocking the send. */
@@ -589,6 +647,8 @@ function useChatStream({
 
             if (!keepInput) {
                 setInputValue(submittedMessageText);
+            } else if (restoreTextOnFailure) {
+                setInputValue((currentValue) => (currentValue.trim() ? `${submittedMessageText}\n\n${currentValue}` : submittedMessageText));
             }
 
             if (settledEntries.length > 0) {
@@ -779,6 +839,31 @@ function useChatStream({
         }
     };
 
+    const sendTurnRef = useRef(null);
+
+    useEffect(() => {
+        sendTurnRef.current = sendTurn;
+    });
+
+    useEffect(() => {
+        if (turnInProgress || !queuedMessageRef.current) {
+            return;
+        }
+
+        const queued = queuedMessageRef.current;
+        queuedMessageRef.current = null;
+        setQueuedMessage(null);
+
+        void sendTurnRef.current(queued.command, queued.text, {
+            attachmentTray: null,
+            pendingModel: null,
+            rejectPendingModel: null,
+            clearModelNotice: null,
+            keepInput: true,
+            restoreTextOnFailure: true,
+        });
+    }, [turnInProgress]);
+
     /*
      * Sends the cancel signal for the turn in progress. Fire-and-forget on the server side — the
      * outcome still arrives as a `cancel` CUSTOM event and RUN_FINISHED on the stream already open, so this
@@ -791,6 +876,8 @@ function useChatStream({
             return;
         }
 
+        stopSpeech?.();
+        unqueueMessage();
         stoppingRef.current = true;
         setStreamActive(false);
         setAttachedTurnActive(false);
@@ -815,7 +902,7 @@ function useChatStream({
                 setAttachedTurnActive(true);
             }
         }
-    }, [streamActive, attachedTurnActive]);
+    }, [streamActive, attachedTurnActive, unqueueMessage, stopSpeech]);
 
     return {
         loading,
@@ -836,6 +923,8 @@ function useChatStream({
         stopChat,
         attachIfInFlight,
         sendCommandTurn,
+        queuedMessage,
+        unqueueMessage,
     };
 }
 

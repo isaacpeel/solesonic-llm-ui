@@ -20,10 +20,16 @@ const RECOVERY_POLL_DELAYS_MILLISECONDS = [0, 1000, 2000, 4000, 8000, ...Array(2
 /* Indexed by consecutive attempts that did not advance the cursor. */
 const RESUME_RETRY_DELAYS_MILLISECONDS = [0, 1000, 2000, 4000, 8000, 15000, 15000, 15000, 15000, 15000];
 
+export function isUnansweredElicitation(chatMessage) {
+    return !!chatMessage.elicitationId && !chatMessage.elicitationResponse;
+}
+
 /*
  * True once the server holds the outcome of this turn: an assistant reply with text or a
- * generated image, or the system message a cancelled turn writes. An answered elicitation is also
- * a system message, but it lands mid-turn, so it settles nothing. Anchored on the user message id
+ * generated image, the system message a cancelled turn writes, or a stored failure (progress data
+ * with a code). An answered elicitation and a progress row are also system messages, but they land
+ * mid-turn, so they settle nothing. Neither does anything said before a question that is still
+ * unanswered: an expert's reply is stored just before its approval card. Anchored on the user message id
  * adopted from RUN_STARTED so a turn cannot be satisfied by an older reply already in the chat;
  * with no id — the frame never arrived — the last USER row is the best available anchor.
  */
@@ -51,12 +57,19 @@ export function hasSettledTurn(chatDetails, userMessageId) {
         return false;
     }
 
-    return chatMessages.slice(userMessageIndex + 1).some((chatMessage) => {
+    const turnMessages = chatMessages.slice(userMessageIndex + 1);
+    const openQuestionIndex = turnMessages.findLastIndex(isUnansweredElicitation);
+
+    return turnMessages.slice(openQuestionIndex + 1).some((chatMessage) => {
+        if (chatMessage.progressData) {
+            return typeof chatMessage.progressData.code === 'string';
+        }
+
         if (chatMessage.messageType === SYSTEM) {
             return !chatMessage.elicitationId;
         }
 
-        if (chatMessage.messageType !== AI || chatMessage.progressData) {
+        if (chatMessage.messageType !== AI) {
             return false;
         }
 
@@ -126,6 +139,27 @@ function useStreamRecovery({reloadChatHistory, stopStreamingLastAIMessage}) {
              * wholesale by the persisted text. Reconciliation stays as the fallback.
              */
             if (onResumeChunk) {
+                if (await isTurnAlreadySettled(recoveryChatId, userMessageId)) {
+                    if (recoveryToken.cancelled) {
+                        return;
+                    }
+
+                    stopStreamingLastAIMessage();
+                    await reloadChatHistory(recoveryChatId);
+
+                    if (recoveryToken.cancelled) {
+                        return;
+                    }
+
+                    finishRecovery(false);
+
+                    return;
+                }
+
+                if (recoveryToken.cancelled) {
+                    return;
+                }
+
                 const resumeOutcome = await resumeUntilTerminal(recoveryToken, recoveryChatId, lastEventId, onResumeChunk);
 
                 if (recoveryToken.cancelled) {
@@ -271,6 +305,20 @@ function useStreamRecovery({reloadChatHistory, stopStreamingLastAIMessage}) {
 }
 
 export default useStreamRecovery;
+
+/*
+ * A turn that finished while the page was away is already persisted; replaying its frames one by
+ * one is far slower than reading it back, so the bubble would keep spinning for nothing.
+ */
+async function isTurnAlreadySettled(recoveryChatId, userMessageId) {
+    try {
+        return hasSettledTurn(await chatService.findChatDetails(recoveryChatId), userMessageId);
+    } catch (caughtError) {
+        log.warn('[useStreamRecovery] Could not check for a finished turn; resuming instead.', caughtError);
+
+        return false;
+    }
+}
 
 async function resumeUntilTerminal(recoveryToken, recoveryChatId, initialLastEventId, onResumeChunk) {
     let lastEventId = initialLastEventId;

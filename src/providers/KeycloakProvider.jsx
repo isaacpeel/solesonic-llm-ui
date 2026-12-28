@@ -1,4 +1,4 @@
-import {createContext, useContext, useEffect, useState, useRef} from 'react';
+import {createContext, useCallback, useContext, useEffect, useState, useRef} from 'react';
 import Keycloak from 'keycloak-js';
 import keycloakConfig from '../config/keycloak.js';
 import PropTypes from 'prop-types';
@@ -7,11 +7,14 @@ import {toast} from 'react-toastify';
 import authService from '../service/AuthService.js';
 import pushSubscriptionService from '../service/PushSubscriptionService.js';
 import {observePageResumed} from '../util/pageLifecycle.js';
+import {shareTokenWithTelemetry} from '../telemetry.js';
 
 // Create Keycloak context
 export const KeycloakContext = createContext(null);
 
 const REMOVED_SESSION_STORAGE_KEY = 'solesonic.keycloakSession';
+
+const SECURITY_SETTINGS_PATH = '/settings/security';
 
 const removeStoredSession = () => {
     if (typeof localStorage === 'undefined') {
@@ -42,6 +45,7 @@ export const KeycloakProvider = ({children}) => {
     const [authenticated, setAuthenticated] = useState(false);
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState(null);
+    const [lastAction, setLastAction] = useState(null);
     const didInitRef = useRef(false);
 
     // Initialize Keycloak exactly once
@@ -72,6 +76,19 @@ export const KeycloakProvider = ({children}) => {
             keycloakInstance.updateToken(30).catch((error) => {
                 log.error('[KeycloakProvider] Token refresh failed', error);
             });
+        };
+
+        const shareToken = () => {
+            shareTokenWithTelemetry(keycloakInstance.token, keycloakInstance.tokenParsed?.exp);
+        };
+        keycloakInstance.onAuthSuccess = shareToken;
+        keycloakInstance.onAuthRefreshSuccess = shareToken;
+        keycloakInstance.onAuthLogout = () => {
+            shareTokenWithTelemetry(null);
+        };
+
+        keycloakInstance.onActionUpdate = (status, action) => {
+            setLastAction({status, action});
         };
 
         keycloakInstance.onAuthError = (errorData) => {
@@ -186,10 +203,43 @@ export const KeycloakProvider = ({children}) => {
             log.warn('[KeycloakProvider] Push release failed; signing out anyway', releaseError);
         }
 
+        shareTokenWithTelemetry(null);
+
         keycloak.logout({
             redirectUri: window.location.origin,
         });
     };
+
+    /*
+     * Re-reads the userinfo endpoint so profile changes made outside this page (an avatar upload
+     * that Keycloak now stores) show up without a reload. Deliberately explicit: userinfo can
+     * carry the avatar blob, so it is refreshed at deliberate moments only, never on a timer.
+     */
+    const refreshUser = async () => {
+        if (!keycloak) {
+            return null;
+        }
+
+        try {
+            const userProfile = await keycloak.loadUserInfo();
+            setUser(userProfile);
+            return userProfile;
+        } catch (error) {
+            log.error('[KeycloakProvider] Failed to refresh user info', error);
+            return null;
+        }
+    };
+
+    const startAction = (action) => keycloak?.login({
+        action,
+        redirectUri: window.location.origin + SECURITY_SETTINGS_PATH,
+    });
+
+    const addPasskey = () => startAction('webauthn-register-passwordless');
+
+    const removePasskey = (credentialId) => startAction(`delete_credential:${credentialId}`);
+
+    const clearLastAction = useCallback(() => setLastAction(null), []);
 
     // Get current access token
     const getToken = () => {
@@ -207,6 +257,11 @@ export const KeycloakProvider = ({children}) => {
         user,
         login,
         logout,
+        refreshUser,
+        addPasskey,
+        removePasskey,
+        lastAction,
+        clearLastAction,
         getToken,
         hasRole,
         hasGroup,

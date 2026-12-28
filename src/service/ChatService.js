@@ -4,9 +4,12 @@ import authService from './AuthService.js';
 import config from "../properties/ApplicationProperties";
 import {getProgressNotificationText} from './ProgressNotificationService.js';
 import {normalizeGeneratedImage} from './ImageGenerationService.js';
+import {normalizeGeneratedVideo} from './VideoGenerationService.js';
+import {normalizeGenerated3dModel} from './Model3dService.js';
 import {SYSTEM as SYSTEM_MESSAGE_TYPE} from '../chat/message/ChatMessage.jsx';
 import {isAnalyzableCode} from '../util/analyzeRequest.js';
 import {TOOL_ACTIVITY_EVENT} from '../chat/activity/toolActivity.js';
+import interestOfferEvents from '../interests/interestOfferEvents.js';
 
 export const RUN_STARTED = "RUN_STARTED";
 export const RUN_FINISHED = "RUN_FINISHED";
@@ -22,8 +25,11 @@ export const CUSTOM = "CUSTOM";
 export const CUSTOM_PROGRESS = "progress";
 export const CUSTOM_ATTACHMENT = "attachment";
 export const CUSTOM_IMAGE = "image";
+export const CUSTOM_VIDEO = "video";
+export const CUSTOM_MODEL_3D = "model3d";
 export const CUSTOM_FAILURE = "failure";
 export const CUSTOM_CANCEL = "cancel";
+export const CUSTOM_INTEREST_OFFER = "interest_offer";
 export const CUSTOM_TOOL = TOOL_ACTIVITY_EVENT;
 
 export const TERMINAL_RUN_EVENTS = [RUN_FINISHED, RUN_ERROR];
@@ -115,6 +121,30 @@ export function extractGeneratedImages(payload) {
     return candidates
         .map((candidate) => normalizeGeneratedImage(candidate))
         .filter((generatedImage) => !!generatedImage.imageId);
+}
+
+/**
+ * Pulls video references off a stream payload: a `video` frame carrying one (sent when a video is
+ * started and again when it ends), or a `generatedVideos` array on the finished turn.
+ */
+export function extractGeneratedVideos(payload) {
+    const candidates = Array.isArray(payload?.generatedVideos)
+        ? payload.generatedVideos
+        : payload?.videoId ? [payload] : [];
+
+    return candidates
+        .map((candidate) => normalizeGeneratedVideo(candidate))
+        .filter((generatedVideo) => !!generatedVideo.videoId);
+}
+
+export function extractGenerated3dModels(payload) {
+    const candidates = Array.isArray(payload?.generated3dModels)
+        ? payload.generated3dModels
+        : payload?.modelId ? [payload] : [];
+
+    return candidates
+        .map((candidate) => normalizeGenerated3dModel(candidate))
+        .filter((generated3dModel) => !!generated3dModel.modelId);
 }
 
 /*
@@ -228,8 +258,9 @@ function surfaceErrorText(errorText, appendErrorMessage, details) {
 function failureDetails(failureData) {
     const code = typeof failureData?.code === 'string' ? failureData.code : undefined;
     const occurredAt = typeof failureData?.occurredAt === 'string' ? failureData.occurredAt : undefined;
+    const traceId = typeof failureData?.traceId === 'string' ? failureData.traceId : undefined;
 
-    return {code, occurredAt, analyzable: isAnalyzableCode(code)};
+    return {code, occurredAt, traceId, analyzable: isAnalyzableCode(code)};
 }
 
 /*
@@ -325,7 +356,7 @@ function handleToolCallArgs(toolCallData, {chatId, setActiveElicitation, setElic
         if (propertyName === 'chatId') {
             initialValues[propertyName] = elicitation._meta?.chatId || elicitation.chatId || chatId || '';
         } else {
-            initialValues[propertyName] = '';
+            initialValues[propertyName] = properties[propertyName]?.default ?? '';
         }
     }
 
@@ -338,6 +369,8 @@ function handleRunFinished(runFinishedData, {
     stopStreamingLastAIMessage,
     appendSystemMessage,
     attachGeneratedImages,
+    attachGeneratedVideos,
+    attachGenerated3dModels,
     setActiveElicitation,
     setElicitationSubmitting,
 }) {
@@ -349,6 +382,18 @@ function handleRunFinished(runFinishedData, {
 
         if (finishedImages.length > 0) {
             attachGeneratedImages?.(finishedImages);
+        }
+
+        const finishedVideos = extractGeneratedVideos(result?.message ?? result);
+
+        if (finishedVideos.length > 0) {
+            attachGeneratedVideos?.(finishedVideos);
+        }
+
+        const finished3dModels = extractGenerated3dModels(result?.message ?? result);
+
+        if (finished3dModels.length > 0) {
+            attachGenerated3dModels?.(finished3dModels);
         }
 
         /*
@@ -377,7 +422,7 @@ function handleRunError(runErrorData, {appendErrorMessage, stopStreamingLastAIMe
     setElicitationSubmitting(false);
 }
 
-function handleCustomEvent(customEventData, {appendNotificationMessage, attachGeneratedImages, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
+function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, attachGenerated3dModels, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
     const customValue = customEventData?.value;
 
     switch (customEventData?.name) {
@@ -399,6 +444,24 @@ function handleCustomEvent(customEventData, {appendNotificationMessage, attachGe
 
             break;
         }
+        case CUSTOM_VIDEO: {
+            const streamedVideos = extractGeneratedVideos(customValue);
+
+            if (streamedVideos.length > 0) {
+                attachGeneratedVideos?.(streamedVideos);
+            }
+
+            break;
+        }
+        case CUSTOM_MODEL_3D: {
+            const streamed3dModels = extractGenerated3dModels(customValue);
+
+            if (streamed3dModels.length > 0) {
+                attachGenerated3dModels?.(streamed3dModels);
+            }
+
+            break;
+        }
         case CUSTOM_ATTACHMENT:
             updateAttachmentStatus?.(customValue);
             break;
@@ -408,6 +471,9 @@ function handleCustomEvent(customEventData, {appendNotificationMessage, attachGe
         case CUSTOM_FAILURE:
             surfaceErrorText(readFailureText(customValue), appendErrorMessage,
                 typeof customValue === 'object' ? failureDetails(customValue) : undefined);
+            break;
+        case CUSTOM_INTEREST_OFFER:
+            interestOfferEvents.announce(chatId, customValue);
             break;
     }
 }
@@ -609,6 +675,10 @@ const chatService = {
      */
     deleteChat: async (chatId) => {
         return await apiClient.delete(`${config.chatsUri}/${chatId}`);
+    },
+
+    deleteChatMessage: async (chatId, messageId) => {
+        return await apiClient.delete(`${config.chatsUri}/${chatId}/messages/${messageId}`);
     },
 
     /*

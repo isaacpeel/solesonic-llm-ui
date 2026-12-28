@@ -12,6 +12,10 @@ const generatedImageObjectUrlCache = createObjectUrlCache(
     (imageId) => imageGenerationService.fetchGeneratedImageBlob(imageId)
 );
 
+const adminGeneratedImageObjectUrlCache = createObjectUrlCache(
+    (imageId) => imageGenerationService.fetchGeneratedImageBlobAdmin(imageId)
+);
+
 export async function acquireGeneratedImageObjectUrl(imageId) {
     return await generatedImageObjectUrlCache.acquire(imageId);
 }
@@ -20,6 +24,15 @@ export function releaseGeneratedImageObjectUrl(imageId) {
     generatedImageObjectUrlCache.release(imageId);
 }
 
+export async function acquireAdminGeneratedImageObjectUrl(imageId) {
+    return await adminGeneratedImageObjectUrlCache.acquire(imageId);
+}
+
+export function releaseAdminGeneratedImageObjectUrl(imageId) {
+    adminGeneratedImageObjectUrlCache.release(imageId);
+}
+
 export function clearGeneratedImageObjectUrlCache() {
     generatedImageObjectUrlCache.clear();
+    adminGeneratedImageObjectUrlCache.clear();
 }

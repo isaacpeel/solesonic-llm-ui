@@ -41,12 +41,17 @@ vi.mock('keycloak-js', () => ({
     }),
 }));
 
+vi.mock('../../src/telemetry.js', () => ({
+    shareTokenWithTelemetry: vi.fn(),
+}));
+
 vi.mock('../../src/util/pageLifecycle.js', () => ({
     observePageResumed: vi.fn().mockReturnValue(() => {}),
 }));
 
 import {observePageResumed} from '../../src/util/pageLifecycle.js';
 import pushSubscriptionService from '../../src/service/PushSubscriptionService.js';
+import {shareTokenWithTelemetry} from '../../src/telemetry.js';
 
 const Consumer = () => {
     const {authenticated, loading, keycloak, login} = useKeycloak();
@@ -82,6 +87,25 @@ describe('KeycloakProvider', () => {
         lastKeycloakInstance.onAuthError(errorData);
 
         expect(authService.authFailure).toHaveBeenCalledWith('access_denied');
+    });
+
+    test('shares the token with telemetry on sign-in and every refresh, and clears it on logout', () => {
+        mockInit = vi.fn().mockReturnValue(new Promise(() => {}));
+        mockTokenParsed = {exp: 1234};
+
+        render(
+            <KeycloakProvider>
+                <Consumer/>
+            </KeycloakProvider>
+        );
+
+        lastKeycloakInstance.onAuthSuccess();
+        lastKeycloakInstance.onAuthRefreshSuccess();
+        expect(shareTokenWithTelemetry).toHaveBeenNthCalledWith(1, 'fake-token', 1234);
+        expect(shareTokenWithTelemetry).toHaveBeenNthCalledWith(2, 'fake-token', 1234);
+
+        lastKeycloakInstance.onAuthLogout();
+        expect(shareTokenWithTelemetry).toHaveBeenLastCalledWith(null);
     });
 
     test('keeps keycloak usable (login callable) after init() rejects', async () => {
@@ -329,6 +353,9 @@ describe('KeycloakProvider logout', () => {
         });
         expect(pushSubscriptionService.releaseOnLogout.mock.invocationCallOrder[0])
             .toBeLessThan(lastKeycloakInstance.logout.mock.invocationCallOrder[0]);
+        expect(shareTokenWithTelemetry).toHaveBeenLastCalledWith(null);
+        expect(shareTokenWithTelemetry.mock.invocationCallOrder.at(-1))
+            .toBeLessThan(lastKeycloakInstance.logout.mock.invocationCallOrder[0]);
     });
 
     test('waits for the release to settle before signing out', async () => {
@@ -355,6 +382,82 @@ describe('KeycloakProvider logout', () => {
 
         await waitFor(() => {
             expect(lastKeycloakInstance.logout).toHaveBeenCalledTimes(1);
+        });
+    });
+});
+
+const PasskeyConsumer = () => {
+    const {authenticated, addPasskey, removePasskey, lastAction, clearLastAction} = useKeycloak();
+
+    return (
+        <div>
+            <span data-testid="authenticated">{String(authenticated)}</span>
+            <span data-testid="last-action">{JSON.stringify(lastAction)}</span>
+            <button onClick={addPasskey}>add</button>
+            <button onClick={() => removePasskey('passkey-1')}>remove</button>
+            <button onClick={clearLastAction}>clear</button>
+        </div>
+    );
+};
+
+const renderPasskeyConsumer = async () => {
+    render(
+        <KeycloakProvider>
+            <PasskeyConsumer/>
+        </KeycloakProvider>
+    );
+
+    await waitFor(() => {
+        expect(screen.getByTestId('authenticated').textContent).toBe('true');
+    });
+};
+
+describe('KeycloakProvider passkey actions', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        observePageResumed.mockImplementation(() => () => {});
+        mockInit = vi.fn().mockResolvedValue(true);
+        mockTokenParsed = undefined;
+        mockUserInfo = undefined;
+    });
+
+    test('keeps the action result that keycloak-js reports during init, until it is cleared', async () => {
+        mockInit = vi.fn().mockImplementation(async () => {
+            lastKeycloakInstance.onActionUpdate('success', 'webauthn-register-passwordless');
+            return true;
+        });
+
+        await renderPasskeyConsumer();
+
+        expect(JSON.parse(screen.getByTestId('last-action').textContent))
+            .toEqual({status: 'success', action: 'webauthn-register-passwordless'});
+
+        await act(async () => {
+            screen.getByText('clear').click();
+        });
+
+        expect(screen.getByTestId('last-action').textContent).toBe('null');
+    });
+
+    test('starts passkey registration and returns to the Security page', async () => {
+        await renderPasskeyConsumer();
+
+        screen.getByText('add').click();
+
+        expect(lastKeycloakInstance.login).toHaveBeenCalledWith({
+            action: 'webauthn-register-passwordless',
+            redirectUri: `${window.location.origin}/settings/security`,
+        });
+    });
+
+    test('starts removal of the named passkey and returns to the Security page', async () => {
+        await renderPasskeyConsumer();
+
+        screen.getByText('remove').click();
+
+        expect(lastKeycloakInstance.login).toHaveBeenCalledWith({
+            action: 'delete_credential:passkey-1',
+            redirectUri: `${window.location.origin}/settings/security`,
         });
     });
 });

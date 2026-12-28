@@ -5,18 +5,9 @@ import {useKeycloak} from '../providers/KeycloakProvider.jsx';
 import addressService from '../service/AddressService.js';
 import userPreferencesService from '../service/UserPreferencesService.js';
 import AgentSoundsSetting from './AgentSoundsSetting.jsx';
+import SpeechSettings from './SpeechSettings.jsx';
+import AvatarPicker from './AvatarPicker.jsx';
 import './GeneralUserSettings.css';
-
-const initialsFor = (user) => {
-    const firstInitial = user?.given_name?.[0] ?? '';
-    const lastInitial = user?.family_name?.[0] ?? '';
-
-    if (firstInitial || lastInitial) {
-        return `${firstInitial}${lastInitial}`.toUpperCase();
-    }
-
-    return (user?.preferred_username?.[0] ?? '?').toUpperCase();
-};
 
 const emptyAddressForm = {
     address: '',
@@ -32,9 +23,25 @@ const addressFieldsFrom = (source) => ({
     zip: source?.zip ?? '',
 });
 
-const timezoneOptions = typeof Intl.supportedValuesOf === 'function'
+const deviceTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const listedTimezones = typeof Intl.supportedValuesOf === 'function'
     ? Intl.supportedValuesOf('timeZone')
-    : [Intl.DateTimeFormat().resolvedOptions().timeZone];
+    : [];
+
+const timezoneOptionsWith = (savedTimezone) => {
+    const otherTimezones = new Set([...listedTimezones, savedTimezone]);
+    otherTimezones.delete(deviceTimezone);
+    otherTimezones.delete('');
+
+    return [deviceTimezone, ...[...otherTimezones].sort()];
+};
+
+const unsavedTimezoneLabels = {
+    loading: 'Loading...',
+    loaded: 'Not set',
+    failed: 'Could not load',
+};
 
 const usStateOptions = [
     {code: 'AL', name: 'Alabama'},
@@ -102,24 +109,23 @@ const GeneralUserSettings = () => {
         {label: 'Location', value: user?.location}
     ].filter((profileRow) => profileRow.value);
 
-    const roles = user?.roles ?? [];
-
     const [addressId, setAddressId] = useState(null);
     const [addressForm, setAddressForm] = useState(emptyAddressForm);
     const [savedAddressForm, setSavedAddressForm] = useState(emptyAddressForm);
     const [isSavingAddress, setIsSavingAddress] = useState(false);
 
-    const defaultTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const [timezone, setTimezone] = useState(defaultTimezone);
+    const [timezone, setTimezone] = useState('');
+    const [timezoneStatus, setTimezoneStatus] = useState('loading');
     const [isSavingTimezone, setIsSavingTimezone] = useState(false);
 
     const loadPreferences = useCallback(async () => {
+        let loadedPreferences = false;
+
         try {
             const userPreferences = await userPreferencesService.get();
-
-            if (userPreferences?.timezone) {
-                setTimezone(userPreferences.timezone);
-            }
+            loadedPreferences = true;
+            setTimezone(userPreferences?.timeZone ?? '');
+            setTimezoneStatus('loaded');
 
             if (!userPreferences?.addressId) {
                 setAddressId(null);
@@ -134,6 +140,12 @@ const GeneralUserSettings = () => {
             setSavedAddressForm(addressFieldsFrom(loadedAddress));
         } catch (caughtError) {
             log.error('[GeneralUserSettings] Failed to load preferences:', caughtError);
+
+            if (!loadedPreferences) {
+                setTimezone('');
+                setTimezoneStatus('failed');
+            }
+
             setAddressId(null);
             setAddressForm(emptyAddressForm);
             setSavedAddressForm(emptyAddressForm);
@@ -152,7 +164,7 @@ const GeneralUserSettings = () => {
         setIsSavingTimezone(true);
 
         try {
-            await userPreferencesService.patch({timezone: nextTimezone});
+            await userPreferencesService.patch({timeZone: nextTimezone});
             toast('Timezone updated');
         } catch (caughtError) {
             log.error('[GeneralUserSettings] Failed to save timezone:', caughtError);
@@ -198,13 +210,10 @@ const GeneralUserSettings = () => {
     return (
         <div className="general-settings-container">
             <h2>General</h2>
-            <p className="settings-content-subtitle">
-                Read-only profile information from your identity provider.
-            </p>
 
             <div className="general-settings-profile-header">
-                <div className="general-settings-avatar">{initialsFor(user)}</div>
-                <div>
+                <AvatarPicker/>
+                <div className="general-settings-profile-identity">
                     <div className="general-settings-profile-name">
                         {user?.name ?? user?.preferred_username ?? 'Unknown user'}
                     </div>
@@ -222,20 +231,8 @@ const GeneralUserSettings = () => {
                     </div>
                 ))}
 
-                <div className="general-settings-profile-row">
-                    <div className="general-settings-profile-label">Roles</div>
-                    <div className="general-settings-profile-value general-settings-role-chips">
-                        {roles.length > 0 ? (
-                            roles.map((role) => (
-                                <span className="general-settings-role-chip" key={role}>{role}</span>
-                            ))
-                        ) : (
-                            <span className="general-settings-no-roles">No roles assigned</span>
-                        )}
-                    </div>
-                </div>
-
                 <AgentSoundsSetting/>
+                <SpeechSettings/>
             </div>
 
             <div className="general-settings-address-form">
@@ -288,13 +285,17 @@ const GeneralUserSettings = () => {
                     <div className="general-settings-profile-value">
                         <select
                             className="general-settings-timezone-select"
+                            aria-label="Timezone"
                             value={timezone}
                             onChange={handleTimezoneChange}
-                            disabled={isSavingTimezone}
+                            disabled={isSavingTimezone || timezoneStatus !== 'loaded'}
                         >
-                            {timezoneOptions.map((timezoneOption) => (
+                            {!timezone && (
+                                <option value="" disabled>{unsavedTimezoneLabels[timezoneStatus]}</option>
+                            )}
+                            {timezoneOptionsWith(timezone).map((timezoneOption) => (
                                 <option key={timezoneOption} value={timezoneOption}>
-                                    {timezoneOption}
+                                    {timezoneOption === deviceTimezone ? `${timezoneOption} (this device)` : timezoneOption}
                                 </option>
                             ))}
                         </select>

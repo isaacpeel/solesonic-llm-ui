@@ -309,6 +309,8 @@ function createMockChatTurn({
     elicitationValues = {},
     elicitationSubmitting = false,
     blockedSound = null,
+    speakingKey = null,
+    speechBlocked = false,
     onInputChange = () => {},
     onSubmit = async () => true,
     onStopChat = () => {},
@@ -328,6 +330,21 @@ function createMockChatTurn({
         playBlockedSound: () => {},
         playSound: () => {},
         stopSound: () => {},
+    };
+
+    const speechPlayer = {
+        activeKey: speakingKey,
+        paused: false,
+        blocked: speechBlocked,
+        feed: () => {},
+        rekey: () => {},
+        drop: () => {},
+        toggle: () => {},
+        pause: () => {},
+        resume: () => {},
+        stop: () => {},
+        dismissBlocked: () => {},
+        unlock: () => {},
     };
 
     return {
@@ -350,6 +367,7 @@ function createMockChatTurn({
         getSelectedCommandRef,
         getMessageTextRef,
         soundPlayer,
+        speechPlayer,
         handleSubmit: onSubmit,
         sendCommandTurn: onSendCommandTurn,
         attachIfInFlight: onAttachIfInFlight,
@@ -598,6 +616,29 @@ export const WithBlockedSound = {
                 blockedSound: {
                     soundId: 'sound-alert-1',
                 },
+            }}
+        />
+    ),
+};
+
+export const WithSpeechPlaying = {
+    render: () => (
+        <ChatScreenStoryHarness
+            initialRoute="/chat/chat-107"
+            chatTurnOverrides={{
+                speakingKey: 'chat-107-1',
+            }}
+        />
+    ),
+};
+
+export const WithBlockedSpeech = {
+    render: () => (
+        <ChatScreenStoryHarness
+            initialRoute="/chat/chat-107"
+            chatTurnOverrides={{
+                speakingKey: 'chat-107-1',
+                speechBlocked: true,
             }}
         />
     ),

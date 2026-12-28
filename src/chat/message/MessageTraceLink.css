@@ -1,0 +1,31 @@
+.message-trace-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    transition: background-color var(--transition-speed);
+}
+
+.message-trace-link svg {
+    width: 16px;
+    height: 16px;
+    color: var(--text-color);
+    opacity: 0.6;
+    transition: opacity var(--transition-speed);
+}
+
+.message-trace-link:hover {
+    background-color: var(--icon-hover-bg);
+}
+
+.message-trace-link:hover svg,
+.message-trace-link:focus-visible svg {
+    opacity: 1;
+}
+
+.message-trace-link:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}

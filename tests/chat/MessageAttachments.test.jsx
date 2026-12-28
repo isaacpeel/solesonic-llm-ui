@@ -127,6 +127,45 @@ describe('MessageAttachments', () => {
         expect(screen.queryByLabelText('Expand notes.pdf')).toBeNull();
     });
 
+    it('lets a document attachment be downloaded under its own file name', () => {
+        render(
+            <MessageAttachments attachments={[{id: 'a1', fileName: 'notes.pdf', contentType: 'application/pdf'}]}/>
+        );
+
+        const link = screen.getByLabelText('Download notes.pdf');
+
+        expect(link.getAttribute('href')).toBe('blob:resolved-1');
+        expect(link.getAttribute('download')).toBe('notes.pdf');
+    });
+
+    it('offers no download link until the document has resolved', () => {
+        useAttachmentUrl.mockReturnValue({objectUrl: null, loading: true, error: null});
+
+        render(
+            <MessageAttachments attachments={[{id: 'a1', fileName: 'notes.pdf', contentType: 'application/pdf'}]}/>
+        );
+
+        expect(screen.queryByLabelText('Download notes.pdf')).toBeNull();
+    });
+
+    it('lets an image attachment be downloaded under its own file name', () => {
+        render(<MessageAttachments attachments={[{id: 'a1', fileName: 'one.png', contentType: 'image/png'}]}/>);
+
+        const link = screen.getByLabelText('Download one.png');
+
+        expect(link.getAttribute('href')).toBe('blob:resolved-1');
+        expect(link.getAttribute('download')).toBe('one.png');
+        expect(screen.getByAltText('one.png')).toBeTruthy();
+    });
+
+    it('offers no download link until the image has resolved', () => {
+        useAttachmentUrl.mockReturnValue({objectUrl: null, loading: true, error: null});
+
+        render(<MessageAttachments attachments={[{id: 'a1', fileName: 'one.png'}]}/>);
+
+        expect(screen.queryByLabelText('Download one.png')).toBeNull();
+    });
+
     it('warns with the mapped text when an image failed to describe', () => {
         const {container} = render(
             <MessageAttachments attachments={[{id: 'a1', fileName: 'one.png', described: false, reason: 'VISION_UNAVAILABLE'}]}/>

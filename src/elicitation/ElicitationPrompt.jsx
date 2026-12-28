@@ -2,6 +2,9 @@ import "./ElicitationPrompt.css";
 import elicitationService, {isDismissibleElicitation} from '../service/ElicitationService.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import ApprovalCard from './ApprovalCard.jsx';
+import ChoiceCard from './ChoiceCard.jsx';
+import { choiceInterruptOf, interruptOf } from './interrupts.js';
 
 const SpinnerLabel = () => (
     <div className="inline-flex items-center text-xs text-slate-400">
@@ -210,6 +213,30 @@ function ElicitationPrompt({ elicitation, values, onChange, onSubmit, submitting
 
     if (!elicitation) {
         return null;
+    }
+
+    if (choiceInterruptOf(elicitation)) {
+        return (
+            <ChoiceCard
+                key={choiceInterruptOf(elicitation).id}
+                elicitation={elicitation}
+                onSubmit={onSubmit}
+                submitting={submitting}
+            />
+        );
+    }
+
+    if (interruptOf(elicitation)) {
+        return (
+            <ApprovalCard
+                key={interruptOf(elicitation).id}
+                elicitation={elicitation}
+                values={values}
+                onChange={onChange}
+                onSubmit={onSubmit}
+                submitting={submitting}
+            />
+        );
     }
 
     const schema = elicitationService.normalizeElicitationSchema(elicitation.requestedSchema);

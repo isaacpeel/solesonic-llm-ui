@@ -61,14 +61,77 @@ describe('MessageComposer', () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    it('shows stop in place of send and the loader on request', () => {
+    it('shows stop in place of send on request, with no loading dots', () => {
         const onStop = vi.fn();
-        const {container} = renderComposer({onStop, showSend: false, loading: true});
+        const {container} = renderComposer({onStop, showSend: false});
 
         fireEvent.click(container.querySelector('.composer-stop-button'));
 
         expect(onStop).toHaveBeenCalledTimes(1);
         expect(container.querySelector('.composer-send-button')).toBeNull();
-        expect(container.querySelector('.dots-loader')).not.toBeNull();
+        expect(container.querySelector('.dots-loader')).toBeNull();
+    });
+
+    it('labels the send button as the caller asks', () => {
+        const {container} = renderComposer({sendLabel: 'Queue message'});
+
+        expect(container.querySelector('.composer-send-button').getAttribute('aria-label')).toBe('Queue message');
+    });
+});
+
+describe('MessageComposer focus', () => {
+    const originalMatchMedia = window.matchMedia;
+
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
+    });
+
+    function mockMobile(matches) {
+        window.matchMedia = vi.fn().mockImplementation((query) => ({
+            matches,
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+        }));
+    }
+
+    it('never focuses the input on its own when it mounts on a desktop', () => {
+        mockMobile(false);
+        const {container} = renderComposer();
+
+        expect(document.activeElement).not.toBe(container.querySelector('.chat-text-input'));
+    });
+
+    it('never focuses the input on its own when it re-renders or its text changes', () => {
+        mockMobile(false);
+        const inputRef = createRef();
+        const {container, rerender} = renderComposer({inputRef});
+
+        rerender(<MessageComposer inputRef={inputRef} inputValue="hello again" onInputChange={vi.fn()}
+                                  onSubmit={vi.fn().mockResolvedValue(true)} canSubmit={true}/>);
+        rerender(<MessageComposer inputRef={inputRef} inputValue="hello again" onInputChange={vi.fn()}
+                                  onSubmit={vi.fn().mockResolvedValue(true)} canSubmit={true} loading={true}/>);
+
+        expect(document.activeElement).not.toBe(container.querySelector('.chat-text-input'));
+    });
+
+    it('hands focus back to the input when the picker the user opened closes', () => {
+        mockMobile(false);
+        const inputRef = createRef();
+        const {container, rerender} = renderComposer({inputRef, focusSuppressed: true});
+
+        rerender(<MessageComposer inputRef={inputRef} inputValue="hello" onInputChange={vi.fn()}
+                                  onSubmit={vi.fn().mockResolvedValue(true)} canSubmit={true} focusSuppressed={false}/>);
+
+        expect(document.activeElement).toBe(container.querySelector('.chat-text-input'));
+    });
+
+    it('does not focus the input on a phone, so the keyboard stays closed until the user taps it', () => {
+        mockMobile(true);
+        const {container} = renderComposer();
+
+        expect(document.activeElement).not.toBe(container.querySelector('.chat-text-input'));
     });
 });

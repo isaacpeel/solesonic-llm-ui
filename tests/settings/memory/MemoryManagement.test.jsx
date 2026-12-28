@@ -17,6 +17,10 @@ vi.mock('../../../src/settings/memory/AllMemories.jsx', () => ({
     default: () => <div data-testid="all-memories"/>,
 }));
 
+vi.mock('../../../src/settings/memory/MemoryCategories.jsx', () => ({
+    default: () => <div data-testid="memory-categories"/>,
+}));
+
 vi.mock('../../../src/settings/memory/MemoryReflections.jsx', () => ({
     default: () => <div data-testid="memory-reflections"/>,
 }));
@@ -31,11 +35,12 @@ function asUser({groups = []} = {}) {
     useKeycloak.mockReturnValue({hasGroup: (groupName) => groups.includes(groupName)});
 }
 
-function renderMemory(level) {
+function renderMemory(level, {admin = false} = {}) {
     return render(
-        <MemoryRouter initialEntries={[`/settings/memory/${level}`]}>
+        <MemoryRouter initialEntries={[admin ? `/admin/memory/${level}` : `/settings/memory/${level}`]}>
             <Routes>
                 <Route path="/settings/memory/:level" element={<MemoryManagement/>}/>
+                <Route path="/admin/memory/:level" element={<MemoryManagement section="admin"/>}/>
             </Routes>
         </MemoryRouter>
     );
@@ -74,26 +79,41 @@ describe('MemoryManagement levels', () => {
         await waitFor(() => expect(screen.getByTestId('my-memories')).toBeDefined());
     });
 
-    it('shows an admin four tabs, the admin ones badged', async () => {
+    it('shows an admin no tabs in settings', async () => {
         asUser({groups: [IZZY_BOT_ADMIN]});
 
         renderMemory('mine');
 
-        await waitFor(() => expect(tabs()).toHaveLength(4));
+        await waitFor(() => expect(screen.getByTestId('my-memories')).toBeDefined());
+        expect(tabs()).toHaveLength(0);
+    });
 
-        const badged = tabs().map((tab) => Boolean(tab.querySelector('.settings-admin-badge')));
-        expect(badged).toEqual([false, true, true, true]);
-        expect(tabs()[0].textContent).toContain('My Memory');
+    it('shows an admin the four admin tabs in the admin section', async () => {
+        asUser({groups: [IZZY_BOT_ADMIN]});
+
+        renderMemory('all', {admin: true});
+
+        await waitFor(() => expect(tabs()).toHaveLength(4));
+        expect(tabs().map((tab) => tab.textContent)).toEqual(['All Memories', 'Categories', 'Reflections', 'Status']);
+    });
+
+    it.each(['all', 'categories'])('renders nothing at %s in the admin section for a non-admin', async (level) => {
+        asUser();
+
+        const {container} = renderMemory(level, {admin: true});
+
+        await waitFor(() => expect(container.innerHTML).toBe(''));
     });
 
     it.each([
         ['all', 'all-memories'],
+        ['categories', 'memory-categories'],
         ['reflections', 'memory-reflections'],
         ['status', 'memory-status'],
     ])('renders the %s view for an admin', async (level, testId) => {
         asUser({groups: [IZZY_BOT_ADMIN]});
 
-        renderMemory(level);
+        renderMemory(level, {admin: true});
 
         await waitFor(() => expect(screen.getByTestId(testId)).toBeDefined());
     });

@@ -1,6 +1,5 @@
 import "./ChatMessage.css";
 import ChatCard from "./ChatCard.jsx";
-import ChatNotifications from "./ChatNotifications.jsx";
 import MessageAttachments from "../attachment/MessageAttachments.jsx";
 import UserMessageCommandBadge from "../command/UserMessageCommandBadge.jsx";
 import AnalyzeErrorButton from "./AnalyzeErrorButton.jsx";
@@ -21,11 +20,13 @@ function toArray(value) {
     return Array.isArray(value) ? value : [];
 }
 
-function ChatMessage({message, senderLabel, assistantLabel, onExpandImage, onAnalyzeError, analyzeBusy = false}) {
+function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatestResponse = false, onExpandImage, onAnalyzeError, analyzeBusy = false, onDelete, deleteBusy = false, showTraceLink = false, speaking = false, onToggleSpeech}) {
     const isElicitation = !!message.elicitationResponse;
     const isAIMessage = message.type === AI;
+    /* The newest reply's model and speed are shown in the composer instead. */
+    const modelName = isAIMessage && !isLatestResponse ? modelNameOf(message) : null;
+    const modelDisplayName = modelName && modelLabel ? modelLabel(modelName) || modelName : modelName;
     const isStreaming = !!message.isStreaming;
-    const notificationLog = toArray(message.notifications);
 
     const containerClass = isElicitation ? SYSTEM : message.type;
 
@@ -42,7 +43,7 @@ function ChatMessage({message, senderLabel, assistantLabel, onExpandImage, onAna
         return (
             <>
                 <span className="elicitation-resolved-question">{message.text}</span>
-                <span className={`elicitation-resolved-badge ${badgeModifier}`}>
+                <span className={`elicitation-resolved-badge ${badgeModifier}`} title={displayResponse}>
                     ✓ {displayResponse}
                 </span>
             </>
@@ -76,14 +77,11 @@ function ChatMessage({message, senderLabel, assistantLabel, onExpandImage, onAna
     ) : null;
 
     const toolActivityChildren = !isElicitation && isAIMessage ? (
-        <ToolActivity toolCalls={message.toolCalls} streaming={isStreaming}/>
-    ) : null;
-
-    const notificationLogChildren = !isElicitation && isAIMessage ? (
-        <ChatNotifications
-            notifications={notificationLog}
-            isStreaming={isStreaming}
-            messageKey={message._key}
+        <ToolActivity
+            toolCalls={message.toolCalls}
+            steps={message.notifications}
+            streaming={isStreaming}
+            answerStarted={!!message.text?.trim()}
         />
     ) : null;
 
@@ -94,7 +92,7 @@ function ChatMessage({message, senderLabel, assistantLabel, onExpandImage, onAna
     const header = isElicitation || (message.type !== USER && !isAIMessage) ? null : (
         <MessageHeader
             name={message.type === USER ? senderLabel || 'You' : assistantLabel || ASSISTANT_NAME}
-            model={isAIMessage ? modelNameOf(message) : null}
+            model={modelDisplayName}
             timestamp={isStreaming ? null : message.timestamp}
         />
     );
@@ -102,12 +100,21 @@ function ChatMessage({message, senderLabel, assistantLabel, onExpandImage, onAna
     return (
         <div className={`chat-message-container ${containerClass}`}>
             {header}
-            <ChatCard message={message} onExpandImage={onExpandImage} footer={analyzeChildren}>
+            <ChatCard
+                message={message}
+                onExpandImage={onExpandImage}
+                footer={analyzeChildren}
+                showResponseMetadata={!isLatestResponse}
+                onDelete={onDelete}
+                deleteBusy={deleteBusy}
+                showTraceLink={showTraceLink}
+                speaking={speaking}
+                onToggleSpeech={onToggleSpeech}
+            >
                 {commandBadgeChildren}
                 {attachmentChildren}
                 {elicitationChildren}
                 {toolActivityChildren}
-                {notificationLogChildren}
                 {visionUnconfirmedChildren}
             </ChatCard>
         </div>

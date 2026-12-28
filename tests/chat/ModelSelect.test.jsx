@@ -49,6 +49,33 @@ describe('ModelSelect', () => {
         await waitFor(() => expect(chatModel.choose).toHaveBeenCalledWith('qwen3.5-9b'));
     });
 
+    it('offers only Auto, qwen 3.5 and qwen 4, with the default Auto marked when nothing is chosen', () => {
+        const chatModel = fakeChatModel({
+            options: {
+                models: [
+                    {id: 'auto', displayName: 'Auto', hidden: false},
+                    {id: 'large-batch', displayName: 'large-batch', hidden: true},
+                    {id: 'large-think', displayName: 'qwen 4 (thinking)', hidden: true},
+                    {id: 'small', displayName: 'qwen 3.5', hidden: false},
+                    {id: 'large', displayName: 'qwen 4', hidden: false},
+                ],
+                defaultModel: 'auto',
+                selectedModel: null,
+                activeAgent: null,
+            },
+            defaultModel: 'auto',
+            displayModel: 'auto',
+            displayLabel: 'Auto',
+        });
+        render(<ModelSelect chatModel={chatModel}/>);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Model: Auto'}));
+
+        const options = screen.getAllByRole('option');
+        expect(options.map((option) => option.textContent)).toEqual(['Auto', 'qwen 3.5', 'qwen 4']);
+        expect(options.map((option) => option.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+    });
+
     it('shows the current model and lists the models with the selection marked', () => {
         const chatModel = fakeChatModel({selectedModel: 'openai/gpt-4o', displayModel: 'openai/gpt-4o'});
         render(<ModelSelect chatModel={chatModel}/>);
