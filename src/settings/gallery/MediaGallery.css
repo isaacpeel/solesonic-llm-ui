@@ -1,3 +1,7 @@
+.gallery-screen-content {
+    max-width: none;
+}
+
 .media-gallery {
     display: flex;
     flex-direction: column;

@@ -123,18 +123,17 @@ const MediaGallery = ({section = SETTINGS_SECTIONS.USER}) => {
     const [filter, setFilter] = useState(DEFAULT_MEDIA_FILTER);
     const [userIdFilter, setUserIdFilter] = useState("");
 
-    const galleryLevel = findGalleryLevel(level);
+    const admin = section === SETTINGS_SECTIONS.ADMIN;
+    const galleryLevel = findGalleryLevel(admin ? level : DEFAULT_GALLERY_LEVEL);
     const availableLevels = visibleGalleryLevels(hasRole, section);
     const levelAllowed = Boolean(galleryLevel) && availableLevels.some((candidate) => candidate.level === galleryLevel.level);
-    const admin = section === SETTINGS_SECTIONS.ADMIN;
 
     if (!levelAllowed) {
         if (availableLevels.length === 0) {
             return null;
         }
 
-        const defaultLevel = admin ? DEFAULT_ADMIN_GALLERY_LEVEL : DEFAULT_GALLERY_LEVEL;
-        return <Navigate to={sectionPath(section, `gallery/${defaultLevel}`)} replace/>;
+        return <Navigate to={sectionPath(section, `gallery/${DEFAULT_ADMIN_GALLERY_LEVEL}`)} replace/>;
     }
 
     return (

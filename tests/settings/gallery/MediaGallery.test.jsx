@@ -85,9 +85,9 @@ function asUser({roles = []} = {}) {
 
 function renderGallery({admin = false} = {}) {
     return render(
-        <MemoryRouter initialEntries={[admin ? '/admin/gallery/all' : '/settings/gallery/mine']}>
+        <MemoryRouter initialEntries={[admin ? '/admin/gallery/all' : '/gallery']}>
             <Routes>
-                <Route path="/settings/gallery/:level" element={<MediaGallery/>}/>
+                <Route path="/gallery" element={<MediaGallery/>}/>
                 <Route path="/admin/gallery/:level" element={<MediaGallery section="admin"/>}/>
             </Routes>
         </MemoryRouter>

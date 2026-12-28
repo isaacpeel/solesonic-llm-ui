@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {useNavigate} from "react-router";
-import {UserCircleIcon, Cog6ToothIcon, ArrowLeftEndOnRectangleIcon, UserGroupIcon, ShieldCheckIcon} from "@heroicons/react/24/solid";
+import {UserCircleIcon, Cog6ToothIcon, ArrowLeftEndOnRectangleIcon, UserGroupIcon, ShieldCheckIcon, PhotoIcon} from "@heroicons/react/24/solid";
 import {useKeycloak} from '../providers/KeycloakProvider.jsx';
 import {AvatarImage} from '../common/UserAvatar.jsx';
 import authService from '../service/AuthService.js';
@@ -81,6 +81,16 @@ const UserDialog = () => {
                                 Administration
                             </div>
                         )}
+                        <div
+                            className="dropdown-item"
+                            onClick={() => {
+                                navigate("/gallery");
+                                setShowUserDialog(false);
+                            }}
+                        >
+                            <PhotoIcon className="icon"/>
+                            Gallery
+                        </div>
                         <div
                             className="dropdown-item shared-sessions-link"
                             onClick={() => {

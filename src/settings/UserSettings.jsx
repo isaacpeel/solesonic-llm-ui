@@ -5,7 +5,6 @@ import {
     CubeTransparentIcon,
     LightBulbIcon,
     NewspaperIcon,
-    PhotoIcon,
     ShieldCheckIcon
 } from "@heroicons/react/24/solid";
 import SettingsLayout from "./SettingsLayout.jsx";
@@ -29,7 +28,6 @@ const SETTINGS_NAV_GROUPS = [
         label: "Data",
         items: [
             {to: "/settings/rag", label: "RAG", Icon: CubeTransparentIcon},
-            {to: "/settings/gallery", label: "Gallery", Icon: PhotoIcon},
             {to: "/settings/memory", label: "Memory", Icon: LightBulbIcon},
             {to: "/settings/interests", label: "Interests", Icon: NewspaperIcon}
         ]

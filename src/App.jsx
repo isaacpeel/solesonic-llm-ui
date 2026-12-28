@@ -8,7 +8,8 @@ import ConnectionsSettings from "./settings/connections/ConnectionsSettings.jsx"
 import RagManagement from "./settings/rag/RagManagement.jsx";
 import {DEFAULT_ADMIN_RAG_LEVEL, DEFAULT_RAG_LEVEL} from "./settings/rag/ragLevels.js";
 import MediaGallery from "./settings/gallery/MediaGallery.jsx";
-import {DEFAULT_ADMIN_GALLERY_LEVEL, DEFAULT_GALLERY_LEVEL} from "./settings/gallery/galleryLevels.js";
+import GalleryScreen from "./settings/gallery/GalleryScreen.jsx";
+import {DEFAULT_ADMIN_GALLERY_LEVEL} from "./settings/gallery/galleryLevels.js";
 import MemoryManagement from "./settings/memory/MemoryManagement.jsx";
 import {DEFAULT_ADMIN_MEMORY_LEVEL, DEFAULT_MEMORY_LEVEL} from "./settings/memory/memoryLevels.js";
 import SecuritySettings from "./settings/security/SecuritySettings.jsx";
@@ -57,6 +58,7 @@ export const routes = [
             {index: true, element: <ChatPage/>},
             {path: "chat/:chatId", element: <ChatPage/>},
             {path: "interests/offers/:offerId", element: <InterestOfferScreen/>},
+            {path: "gallery", element: <GalleryScreen/>},
             {path: "shared-sessions", element: <SharedSessionsScreen/>},
             {path: "shared-sessions/invites/:inviteId", element: <SharedSessionInviteScreen/>},
             {path: "shared-sessions/:sessionId", element: <SharedSessionScreen/>},
@@ -72,8 +74,6 @@ export const routes = [
                     {path: "connections", element: <ConnectionsSettings/>},
                     {path: "rag", element: <Navigate to={DEFAULT_RAG_LEVEL} replace/>},
                     {path: "rag/:level", element: <RagManagement/>},
-                    {path: "gallery", element: <Navigate to={DEFAULT_GALLERY_LEVEL} replace/>},
-                    {path: "gallery/:level", element: <MediaGallery/>},
                     {path: "memory", element: <Navigate to={DEFAULT_MEMORY_LEVEL} replace/>},
                     {path: "memory/:level", element: <MemoryManagement/>},
                     {path: "interests", element: <InterestSettings/>},
