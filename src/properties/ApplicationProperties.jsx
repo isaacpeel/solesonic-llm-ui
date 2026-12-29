@@ -29,6 +29,7 @@ config.agentDelegationsUri = `${config.apiBaseUri}/agent-delegations`;
 config.sharedSessionsUri = `${config.apiBaseUri}/shared-sessions`;
 config.userDirectoryUri = `${config.usersUri}/directory`;
 config.sharedSessionInvitesUri = `${config.sharedSessionsUri}/invites`;
+config.featureFlagsUri = `${config.apiBaseUri}/feature-flags`;
 config.authFailureUri = `${config.uiBaseUri}/authFailure`;
 
 export default config;

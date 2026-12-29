@@ -29,6 +29,7 @@ import AtlassianAuthCallback from "./settings/connections/AtlassianAuthCallback.
 import Header from "./common/Header.jsx";
 import {SharedDataProvider} from "./context/SharedDataContext.jsx";
 import {SpeechPreferencesProvider} from "./context/SpeechPreferencesContext.jsx";
+import {FeatureFlagsProvider} from "./context/FeatureFlagsContext.jsx";
 import {ChatTurnProvider} from "./context/ChatTurnContext.jsx";
 import AuthenticationWrapper from "./authorizer/AuthenticationWrapper.jsx";
 import PushSubscriptionSync from "./push/PushSubscriptionSync.jsx";
@@ -111,10 +112,12 @@ const App = () => {
             <PushSubscriptionSync/>
             <SharedDataProvider>
                 <SpeechPreferencesProvider>
-                    <ChatTurnProvider>
-                        <ReloadOnNewBuild/>
-                        <RouterProvider router={router}/>
-                    </ChatTurnProvider>
+                    <FeatureFlagsProvider>
+                        <ChatTurnProvider>
+                            <ReloadOnNewBuild/>
+                            <RouterProvider router={router}/>
+                        </ChatTurnProvider>
+                    </FeatureFlagsProvider>
                 </SpeechPreferencesProvider>
             </SharedDataProvider>
         </AuthenticationWrapper>

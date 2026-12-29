@@ -16,6 +16,8 @@ vi.mock('../../src/model3d/Model3dViewer.jsx', () => ({
     ),
 }));
 
+vi.mock('../../src/context/useFeatureFlags.jsx', () => ({useFeatureFlags: () => ({mediaDetails: true})}));
+
 import Generated3dModel from '../../src/model3d/Generated3dModel.jsx';
 import {fetchModel3dFile} from '../../src/service/Model3dService.js';
 
