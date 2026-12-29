@@ -1,4 +1,5 @@
 .generated-3d-model {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -39,7 +40,7 @@
     display: none;
 }
 
-.generated-3d-model-viewer:not([data-zoom='whole']) .generated-3d-model-dimensions {
+.generated-3d-model-viewer[data-zoomed='true'] .generated-3d-model-dimensions {
     visibility: hidden;
 }
 
@@ -165,6 +166,24 @@
 .generated-3d-model-zoom svg {
     width: 16px;
     height: 16px;
+}
+
+@container (max-width: 440px) {
+    .generated-3d-model .media-actions {
+        flex-wrap: nowrap;
+        gap: 4px;
+    }
+
+    .generated-3d-model .media-action {
+        padding: 5px 7px;
+        white-space: nowrap;
+    }
+}
+
+@container (max-width: 340px) {
+    .generated-3d-model .media-action svg {
+        display: none;
+    }
 }
 
 .generated-3d-model-full-screen {

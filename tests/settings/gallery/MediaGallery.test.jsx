@@ -69,7 +69,7 @@ vi.mock('../../../src/model3d/Model3dViewer.jsx', () => ({
     default: ({label, zoomSlot}) => (
         <>
             <div role="img" aria-label={label}/>
-            {zoomSlot && createPortal(<button type="button">Zoom in</button>, zoomSlot)}
+            {zoomSlot && createPortal(<button type="button">Reset zoom</button>, zoomSlot)}
         </>
     ),
 }));
@@ -496,11 +496,11 @@ describe('MediaGallery 3D models', () => {
 
     it('puts the zoom buttons left of the downloads', async () => {
         const viewer = await openModel();
-        await within(viewer).findByRole('button', {name: 'Zoom in'});
+        await within(viewer).findByRole('button', {name: 'Reset zoom'});
 
         const actions = within(viewer).getByRole('button', {name: 'Download STL'}).parentElement;
         const names = [...actions.querySelectorAll('button')].map((button) => button.textContent.trim());
-        expect(names.slice(0, 2)).toEqual(['Zoom in', 'STL']);
+        expect(names.slice(0, 2)).toEqual(['Reset zoom', 'STL']);
     });
 
     it('says why a model failed, and offers no files', async () => {

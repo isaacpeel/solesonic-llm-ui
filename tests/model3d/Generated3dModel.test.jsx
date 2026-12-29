@@ -11,7 +11,7 @@ vi.mock('../../src/model3d/Model3dViewer.jsx', () => ({
     default: ({stl, label, dimensionsMm, zoomSlot}) => (
         <>
             <div role="img" aria-label={label} data-bytes={stl.byteLength} data-dimensions={dimensionsMm?.join(' ') ?? 'none'}/>
-            {zoomSlot && createPortal(<button type="button">Zoom in</button>, zoomSlot)}
+            {zoomSlot && createPortal(<button type="button">Reset zoom</button>, zoomSlot)}
         </>
     ),
 }));
@@ -83,11 +83,11 @@ describe('Generated3dModel', () => {
 
     it('puts the zoom buttons left of the downloads', async () => {
         render(<Generated3dModel model={PART}/>);
-        await screen.findByRole('button', {name: 'Zoom in'});
+        await screen.findByRole('button', {name: 'Reset zoom'});
 
         const footer = screen.getByRole('button', {name: 'Download STL'}).parentElement;
         const names = [...footer.querySelectorAll('button')].map((button) => button.textContent);
-        expect(names.slice(0, 2)).toEqual(['Zoom in', 'STL']);
+        expect(names.slice(0, 2)).toEqual(['Reset zoom', 'STL']);
     });
 
     it('offers no dimensions for a model without a measured size', async () => {

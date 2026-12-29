@@ -15,7 +15,7 @@ vi.mock('../../src/model3d/Model3dViewer.jsx', () => ({
     default: ({label, zoomSlot, onFullScreen}) => (
         <>
             <div role="img" aria-label={label}/>
-            {zoomSlot && createPortal(<button type="button">Zoom in</button>, zoomSlot)}
+            {zoomSlot && createPortal(<button type="button">Reset zoom</button>, zoomSlot)}
             {onFullScreen && <button type="button" onClick={onFullScreen}>Full screen</button>}
         </>
     ),
@@ -40,7 +40,7 @@ describe('3D model full screen', () => {
 
         const dialog = screen.getByRole('dialog', {name: 'A plate, full screen'});
         expect(within(dialog).queryByRole('img', {name: 'A plate'})).not.toBeNull();
-        expect(within(dialog).queryByRole('button', {name: 'Zoom in'})).not.toBeNull();
+        expect(within(dialog).queryByRole('button', {name: 'Reset zoom'})).not.toBeNull();
         expect(within(dialog).queryByRole('switch', {name: 'Dimensions'})).not.toBeNull();
         expect(within(dialog).queryByRole('button', {name: 'Full screen'})).toBeNull();
         expect(fetchModel3dFile).toHaveBeenCalledTimes(1);

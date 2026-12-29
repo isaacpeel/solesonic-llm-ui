@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import PropTypes from 'prop-types';
 import log from 'loglevel';
-import {ArrowPathIcon, ArrowsPointingOutIcon, MinusIcon, PlusIcon} from '@heroicons/react/20/solid';
+import {ArrowPathIcon, ArrowsPointingOutIcon} from '@heroicons/react/20/solid';
 import {
     AmbientLight,
     DirectionalLight,
@@ -21,12 +21,7 @@ const FIELD_OF_VIEW_DEGREES = 35;
 const MODEL_COLOR = '#9db7d9';
 const MODEL_MARGIN = 1.05;
 const DIMENSIONS_SPACE = 40;
-const ZOOM_STEP = 0.75;
 const LIMIT_TOLERANCE = 0.001;
-
-const ZOOM_WHOLE = 'whole';
-const ZOOM_BETWEEN = 'between';
-const ZOOM_CLOSEST = 'closest';
 
 const preventScroll = (event) => event.preventDefault();
 
@@ -67,15 +62,7 @@ function showModel(container, stl, onZoomChange) {
     const shift = new Vector3();
     let wholeDistance = 0;
 
-    const zoomPosition = () => {
-        const distance = controls.getDistance();
-
-        if (distance >= wholeDistance * (1 - LIMIT_TOLERANCE)) {
-            return ZOOM_WHOLE;
-        }
-
-        return distance <= controls.minDistance * (1 + LIMIT_TOLERANCE) ? ZOOM_CLOSEST : ZOOM_BETWEEN;
-    };
+    const isZoomed = () => controls.getDistance() < wholeDistance * (1 - LIMIT_TOLERANCE);
 
     const moveView = () => {
         camera.position.add(shift);
@@ -116,9 +103,8 @@ function showModel(container, stl, onZoomChange) {
 
     const update = () => {
         keepModelInView();
-        const position = zoomPosition();
-        container.dataset.zoom = position;
-        onZoomChange(position);
+        container.dataset.zoomed = String(isZoomed());
+        onZoomChange(isZoomed());
         draw();
     };
 
@@ -144,11 +130,11 @@ function showModel(container, stl, onZoomChange) {
         const space = dimensions.isVisible() ? DIMENSIONS_SPACE : 0;
         const shortestSide = Math.min(clientWidth, clientHeight);
         const modelShare = Math.max(0.5, 1 - (2 * space) / shortestSide);
-        const isWhole = zoomPosition() === ZOOM_WHOLE;
+        const wasZoomed = isZoomed();
 
         wholeDistance = (radius * MODEL_MARGIN) / modelShare / Math.sin(Math.atan(Math.tan(halfAngle) * narrowest));
         controls.maxDistance = wholeDistance;
-        placeCamera(isWhole ? wholeDistance : Math.min(controls.getDistance(), wholeDistance));
+        placeCamera(wasZoomed ? Math.min(controls.getDistance(), wholeDistance) : wholeDistance);
         camera.aspect = clientWidth / clientHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(clientWidth, clientHeight);
@@ -186,8 +172,6 @@ function showModel(container, stl, onZoomChange) {
 
     return {
         showDimensions,
-        zoomIn: () => controls.dollyIn(ZOOM_STEP),
-        zoomOut: () => controls.dollyOut(ZOOM_STEP),
         reset,
         dispose,
     };
@@ -196,13 +180,13 @@ function showModel(container, stl, onZoomChange) {
 function Model3dViewer({stl, label, dimensionsMm = null, zoomSlot = null, onFullScreen = null}) {
     const containerRef = useRef(null);
     const viewerRef = useRef(null);
-    const [zoom, setZoom] = useState(null);
+    const [zoomed, setZoomed] = useState(null);
 
     useEffect(() => {
         const container = containerRef.current;
 
         try {
-            const viewer = showModel(container, stl, setZoom);
+            const viewer = showModel(container, stl, setZoomed);
             viewerRef.current = viewer;
 
             return () => {
@@ -221,31 +205,13 @@ function Model3dViewer({stl, label, dimensionsMm = null, zoomSlot = null, onFull
         viewerRef.current?.showDimensions(dimensionsMm);
     }, [stl, dimensionsMm]);
 
-    const zoomButtons = zoom && (
+    const zoomButtons = zoomed !== null && (
         <div className="generated-3d-model-zoom" role="group" aria-label="Zoom">
-            <button
-                type="button"
-                aria-label="Zoom out"
-                title="Zoom out"
-                aria-disabled={zoom === ZOOM_WHOLE}
-                onClick={() => viewerRef.current?.zoomOut()}
-            >
-                <MinusIcon/>
-            </button>
-            <button
-                type="button"
-                aria-label="Zoom in"
-                title="Zoom in"
-                aria-disabled={zoom === ZOOM_CLOSEST}
-                onClick={() => viewerRef.current?.zoomIn()}
-            >
-                <PlusIcon/>
-            </button>
             <button
                 type="button"
                 aria-label="Reset zoom"
                 title="Reset zoom"
-                aria-disabled={zoom === ZOOM_WHOLE}
+                aria-disabled={!zoomed}
                 onClick={() => viewerRef.current?.reset()}
             >
                 <ArrowPathIcon/>
