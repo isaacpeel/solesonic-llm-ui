@@ -3,8 +3,11 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-width: 512px;
     width: 100%;
+}
+
+.generated-3d-model > .generated-3d-model-frame {
+    max-height: 60vh;
 }
 
 .generated-3d-model-frame {
