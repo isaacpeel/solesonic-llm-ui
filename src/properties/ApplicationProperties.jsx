@@ -11,6 +11,7 @@ config.usersUri = `${config.apiBaseUri}/users`;
 config.ollamaUri = `${config.apiBaseUri}/ollama`;
 config.atlassianUri = `${config.apiBaseUri}/atlassian`;
 config.googleUri = `${config.apiBaseUri}/google`;
+config.githubUri = `${config.apiBaseUri}/github`;
 config.documentsUri = `${config.apiBaseUri}/documents`;
 config.slashCommandsUri = `${config.apiBaseUri}/slash/commands`;
 config.attachmentsUri = `${config.apiBaseUri}/attachments`;

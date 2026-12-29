@@ -25,6 +25,7 @@ import AdminSettings from "./admin/AdminSettings.jsx";
 import AdminIndex from "./admin/AdminIndex.jsx";
 import {SETTINGS_SECTIONS} from "./settings/settingsSections.js";
 import GoogleAuthCallback from "./settings/connections/GoogleAuthCallback.jsx";
+import GithubAuthCallback from "./settings/connections/GithubAuthCallback.jsx";
 import AtlassianAuthCallback from "./settings/connections/AtlassianAuthCallback.jsx";
 import Header from "./common/Header.jsx";
 import {SharedDataProvider} from "./context/SharedDataContext.jsx";
@@ -95,6 +96,7 @@ export const routes = [
                 ]
             },
             {path: "google/auth/callback", element: <GoogleAuthCallback/>},
+            {path: "github/auth/callback", element: <GithubAuthCallback/>},
             {path: "atlassian/auth/callback", element: <AtlassianAuthCallback/>},
         ]
     }

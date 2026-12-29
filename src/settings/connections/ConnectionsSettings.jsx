@@ -1,16 +1,18 @@
 import {useCallback, useEffect, useState} from 'react';
 import {ArrowsRightLeftIcon, CheckCircleIcon, ExclamationTriangleIcon} from '@heroicons/react/24/solid';
-import {SiAtlassian, SiGoogle} from 'react-icons/si';
+import {SiAtlassian, SiGithub, SiGoogle} from 'react-icons/si';
 import {toast} from 'react-toastify';
 import log from 'loglevel';
 
 import atlassianAuthService from '../../service/AtlassianAuthService.js';
+import githubAuthService from '../../service/GithubAuthService.js';
 import googleAuthService from '../../service/GoogleAuthService.js';
 import userPreferencesService from '../../service/UserPreferencesService.js';
 import ConnectedAgents from './ConnectedAgents.jsx';
 import './ConnectionsSettings.css';
 
-const RECONNECT_MESSAGE = 'Google access is no longer valid. Reconnect your Google account.';
+const GOOGLE_RECONNECT_MESSAGE = 'Google access is no longer valid. Reconnect your Google account.';
+const GITHUB_RECONNECT_MESSAGE = 'GitHub access is no longer valid. Reconnect your GitHub account.';
 
 const CONNECTION_PROVIDERS = [
     {
@@ -18,9 +20,7 @@ const CONNECTION_PROVIDERS = [
         name: 'Atlassian',
         Icon: SiAtlassian,
         badgeColor: '#0052CC',
-        preferenceKey: 'atlassianAuthentication',
         authService: atlassianAuthService,
-        supportsProfile: false,
         supportsRevoke: false
     },
     {
@@ -28,14 +28,25 @@ const CONNECTION_PROVIDERS = [
         name: 'Google',
         Icon: SiGoogle,
         badgeColor: '#EA4335',
-        preferenceKey: 'googleAuthentication',
         authService: googleAuthService,
-        supportsProfile: true,
-        supportsRevoke: true
+        supportsRevoke: true,
+        disconnectWarning: 'Disconnecting revokes access at Google and removes the stored token. Anything using '
+            + 'Gmail on your behalf will stop working until you connect again.'
+    },
+    {
+        id: 'github',
+        name: 'GitHub',
+        Icon: SiGithub,
+        badgeColor: '#24292F',
+        authService: githubAuthService,
+        linkOnConnect: true,
+        supportsRevoke: true,
+        disconnectWarning: 'Disconnecting revokes access at GitHub and removes the stored token. Anything using '
+            + 'GitHub on your behalf will stop working until you connect again.'
     }
 ];
 
-const ConnectionCard = ({provider, connected, authUri, accountLabel, message, onConnect, onDisconnect}) => {
+const ConnectionCard = ({provider, connected, canConnect, accountLabel, message, onConnect, onDisconnect}) => {
     const {name, Icon, badgeColor, supportsRevoke} = provider;
 
     return (
@@ -47,12 +58,14 @@ const ConnectionCard = ({provider, connected, authUri, accountLabel, message, on
             <div className="connections-body">
                 <div className="connections-name">{name}</div>
 
-                {connected ? (
+                {connected && (
                     <span className="connections-status connections-status-connected">
                         <CheckCircleIcon className="connections-status-icon"/>
                         Connected
                     </span>
-                ) : (
+                )}
+
+                {!connected && connected !== null && (
                     <span className="connections-status connections-status-disconnected">
                         <ExclamationTriangleIcon className="connections-status-icon"/>
                         Not connected
@@ -73,7 +86,7 @@ const ConnectionCard = ({provider, connected, authUri, accountLabel, message, on
                     type="button"
                     className="connections-connect-button"
                     onClick={onConnect}
-                    disabled={!authUri}
+                    disabled={!canConnect}
                 >
                     <ArrowsRightLeftIcon className="connections-button-icon"/>
                     {connected ? 'Reconnect' : 'Connect'}
@@ -96,47 +109,72 @@ const ConnectionCard = ({provider, connected, authUri, accountLabel, message, on
 const ConnectionsSettings = () => {
     const [connectionState, setConnectionState] = useState({});
     const [authUris, setAuthUris] = useState({});
-    const [googleAccount, setGoogleAccount] = useState(null);
-    const [googleMessage, setGoogleMessage] = useState('');
+    const [accounts, setAccounts] = useState({});
+    const [messages, setMessages] = useState({});
     const [confirmingDisconnect, setConfirmingDisconnect] = useState(null);
     const [disconnecting, setDisconnecting] = useState(false);
+
+    const showAccount = useCallback((providerId, account, message) => {
+        setAccounts((currentAccounts) => ({...currentAccounts, [providerId]: account}));
+        setMessages((currentMessages) => ({...currentMessages, [providerId]: message}));
+    }, []);
 
     const loadGoogleProfile = useCallback(async () => {
         try {
             const profile = await googleAuthService.profile();
-            setGoogleAccount(profile?.emailAddress ?? null);
-            setGoogleMessage('');
+            showAccount('google', profile?.emailAddress ?? null, '');
         } catch (caughtError) {
             log.error('[ConnectionsSettings] Failed to load Google profile:', caughtError);
-            setGoogleAccount(null);
-            setGoogleMessage(caughtError.status === 400
-                ? RECONNECT_MESSAGE
+            showAccount('google', null, caughtError.status === 400
+                ? GOOGLE_RECONNECT_MESSAGE
                 : 'Could not read your Google profile right now.');
         }
-    }, []);
+    }, [showAccount]);
 
-    const loadConnectionState = useCallback(async () => {
+    const loadPreferences = useCallback(async () => {
         try {
             const userPreferences = await userPreferencesService.get();
 
-            setConnectionState(CONNECTION_PROVIDERS.reduce((accumulator, provider) => {
-                accumulator[provider.id] = Boolean(userPreferences[provider.preferenceKey]);
-                return accumulator;
-            }, {}));
+            setConnectionState((currentState) => ({
+                ...currentState,
+                atlassian: Boolean(userPreferences.atlassianAuthentication),
+                google: Boolean(userPreferences.googleAuthentication),
+            }));
 
             if (userPreferences.googleAuthentication) {
                 await loadGoogleProfile();
             } else {
-                setGoogleAccount(null);
-                setGoogleMessage('');
+                showAccount('google', null, '');
             }
         } catch (caughtError) {
             log.error('[ConnectionsSettings] Failed to load preferences:', caughtError);
         }
-    }, [loadGoogleProfile]);
+    }, [loadGoogleProfile, showAccount]);
+
+    const loadGithubConnection = useCallback(async () => {
+        try {
+            const connection = await githubAuthService.connection();
+            setConnectionState((currentState) => ({...currentState, github: connection.connected}));
+            showAccount('github', connection.login, '');
+        } catch (caughtError) {
+            log.error('[ConnectionsSettings] Failed to load the GitHub connection:', caughtError);
+
+            if (caughtError.status === 400) {
+                setConnectionState((currentState) => ({...currentState, github: true}));
+                showAccount('github', null, GITHUB_RECONNECT_MESSAGE);
+            } else {
+                setConnectionState((currentState) => ({...currentState, github: null}));
+                showAccount('github', null, 'Could not check your GitHub connection right now.');
+            }
+        }
+    }, [showAccount]);
+
+    const loadConnectionState = useCallback(
+        () => Promise.all([loadPreferences(), loadGithubConnection()]),
+        [loadPreferences, loadGithubConnection]);
 
     useEffect(() => {
-        CONNECTION_PROVIDERS.forEach((provider) => {
+        CONNECTION_PROVIDERS.filter((provider) => !provider.linkOnConnect).forEach((provider) => {
             provider.authService.authUri()
                 .then((authUri) => {
                     setAuthUris((currentAuthUris) => ({...currentAuthUris, [provider.id]: authUri?.uri ?? null}));
@@ -149,22 +187,32 @@ const ConnectionsSettings = () => {
         void loadConnectionState();
     }, [loadConnectionState]);
 
-    const handleConnect = (providerId) => {
-        window.location.href = authUris[providerId];
+    const handleConnect = async (provider) => {
+        if (!provider.linkOnConnect) {
+            window.location.href = authUris[provider.id];
+            return;
+        }
+
+        try {
+            const {uri} = await provider.authService.authUri();
+            window.location.href = uri;
+        } catch (caughtError) {
+            log.error(`[ConnectionsSettings] Failed to load ${provider.name} auth URI:`, caughtError);
+            toast.error(`Could not start the ${provider.name} connection. Please try again.`);
+        }
     };
 
     const handleDisconnect = async () => {
+        const {name, authService} = confirmingDisconnect;
         setDisconnecting(true);
 
         try {
-            await googleAuthService.revoke();
-            setGoogleAccount(null);
-            setGoogleMessage('');
-            toast('Google account disconnected');
+            await authService.revoke();
+            toast(`${name} account disconnected`);
             await loadConnectionState();
         } catch (caughtError) {
-            log.error('[ConnectionsSettings] Failed to revoke Google access:', caughtError);
-            toast.error('Could not disconnect your Google account. Please try again.');
+            log.error(`[ConnectionsSettings] Failed to revoke ${name} access:`, caughtError);
+            toast.error(`Could not disconnect your ${name} account. Please try again.`);
         } finally {
             setDisconnecting(false);
             setConfirmingDisconnect(null);
@@ -182,20 +230,19 @@ const ConnectionsSettings = () => {
                 <ConnectionCard
                     key={provider.id}
                     provider={provider}
-                    connected={Boolean(connectionState[provider.id])}
-                    authUri={authUris[provider.id]}
-                    accountLabel={provider.supportsProfile ? googleAccount : null}
-                    message={provider.supportsProfile ? googleMessage : ''}
-                    onConnect={() => handleConnect(provider.id)}
-                    onDisconnect={() => setConfirmingDisconnect(provider.id)}
+                    connected={connectionState[provider.id]}
+                    canConnect={provider.linkOnConnect || Boolean(authUris[provider.id])}
+                    accountLabel={accounts[provider.id]}
+                    message={messages[provider.id]}
+                    onConnect={() => handleConnect(provider)}
+                    onDisconnect={() => setConfirmingDisconnect(provider)}
                 />
             ))}
 
-            {confirmingDisconnect === 'google' && (
+            {confirmingDisconnect && (
                 <div className="connections-confirm">
                     <div className="connections-confirm-text">
-                        Disconnecting revokes access at Google and removes the stored token. Anything using
-                        Gmail on your behalf will stop working until you connect again.
+                        {confirmingDisconnect.disconnectWarning}
                     </div>
                     <div className="connections-confirm-actions">
                         <button
