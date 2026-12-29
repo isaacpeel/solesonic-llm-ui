@@ -495,3 +495,63 @@ export const JiraMoreIssuesChoice = {
         <ControlledElicitationPrompt elicitation={JIRA_MORE_ISSUES} initialValues={{choice: ''}} submitting={false}/>
     ),
 };
+
+const GITHUB_META = {'solesonic/elicitation': 'github'};
+
+const GITHUB_MERGE_APPROVAL = {
+    elicitationId: 'elicit-github-merge',
+    chatId: 'chat-1',
+    mode: 'form',
+    message: 'Merge pull request #12?',
+    requestedSchema: {type: 'object', required: ['decision'], properties: {
+        decision: JIRA_STORY_APPROVAL.requestedSchema.properties.decision,
+        method: {type: 'string', title: 'Method', default: '', oneOf: [
+            {const: 'merge', title: 'Merge commit'}, {const: 'squash', title: 'Squash and merge'}, {const: 'rebase', title: 'Rebase and merge'},
+        ]},
+    }},
+    _meta: {...GITHUB_META, 'solesonic/interrupt': {
+        id: 'int_7f3c0005',
+        kind: 'approval',
+        message: 'Merge pull request #12?',
+        severity: 'normal',
+        proposal: {type: 'github.pull_request.merge', fields: {
+            repository: 'octo/app',
+            pullRequest: '#12 Warn before the session times out',
+            author: 'ada',
+            reviewStatus: 'Approved',
+            headCommit: '0123456789abcdef0123456789abcdef01234567',
+            method: '(choose)',
+        }},
+        proposalHash: 'sha256:0f3d',
+        editable: ['method'],
+        expiresAt: '2026-12-22T15:00:00+00:00',
+        origin: ['github'],
+    }},
+};
+
+const GITHUB_DELETE_APPROVAL = {
+    ...GITHUB_MERGE_APPROVAL,
+    elicitationId: 'elicit-github-delete',
+    message: 'Delete this branch?',
+    requestedSchema: {type: 'object', required: ['decision'], properties: {decision: JIRA_STORY_APPROVAL.requestedSchema.properties.decision}},
+    _meta: {...GITHUB_META, 'solesonic/interrupt': {
+        ...GITHUB_MERGE_APPROVAL._meta['solesonic/interrupt'],
+        id: 'int_7f3c0006',
+        message: 'Delete this branch?',
+        severity: 'destructive',
+        proposal: {type: 'github.branch.delete', fields: {repository: 'octo/app', branch: 'feature/login'}},
+        editable: [],
+    }},
+};
+
+export const GithubMergeApproval = {
+    render: () => (
+        <ControlledElicitationPrompt elicitation={GITHUB_MERGE_APPROVAL} initialValues={{decision: '', method: ''}} submitting={false}/>
+    ),
+};
+
+export const GithubDeleteApproval = {
+    render: () => (
+        <ControlledElicitationPrompt elicitation={GITHUB_DELETE_APPROVAL} initialValues={{decision: ''}} submitting={false}/>
+    ),
+};

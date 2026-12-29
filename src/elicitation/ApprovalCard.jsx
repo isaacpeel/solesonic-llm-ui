@@ -19,6 +19,12 @@ function fieldLabel(name) {
     return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+const GITHUB_DELETE = {
+    approve: 'Delete',
+    reject: 'Keep it',
+    warning: "Izzy-bot can't bring it back.",
+};
+
 const ACTIONS = {
     'jira.issue.delete': {
         approve: 'Delete',
@@ -30,6 +36,19 @@ const ACTIONS = {
         reject: 'Keep it',
         warning: "Jira can't bring a removed file back.",
     },
+    'github.pull_request.approve': { approve: 'Approve PR', reject: 'Cancel' },
+    'github.pull_request.comment': { approve: 'Post comment', reject: 'Cancel' },
+    'github.pull_request.merge': {
+        approve: 'Merge',
+        reject: 'Cancel',
+        warning: "A merge can't be undone from here.",
+    },
+    'github.branch.create': { approve: 'Create', reject: 'Cancel' },
+    'github.tag.create': { approve: 'Create', reject: 'Cancel' },
+    'github.release.create': { approve: 'Publish', reject: 'Cancel' },
+    'github.branch.delete': GITHUB_DELETE,
+    'github.tag.delete': GITHUB_DELETE,
+    'github.release.delete': GITHUB_DELETE,
 };
 
 const DEFAULT_ACTIONS = { approve: 'Approve', reject: 'Reject' };
