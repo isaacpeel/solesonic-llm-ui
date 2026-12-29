@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import PropTypes from 'prop-types';
 import log from 'loglevel';
-import {ArrowPathIcon, MinusIcon, PlusIcon} from '@heroicons/react/20/solid';
+import {ArrowPathIcon, ArrowsPointingOutIcon, MinusIcon, PlusIcon} from '@heroicons/react/20/solid';
 import {
     AmbientLight,
     DirectionalLight,
@@ -193,7 +193,7 @@ function showModel(container, stl, onZoomChange) {
     };
 }
 
-function Model3dViewer({stl, label, dimensionsMm = null, zoomSlot = null}) {
+function Model3dViewer({stl, label, dimensionsMm = null, zoomSlot = null, onFullScreen = null}) {
     const containerRef = useRef(null);
     const viewerRef = useRef(null);
     const [zoom, setZoom] = useState(null);
@@ -250,6 +250,11 @@ function Model3dViewer({stl, label, dimensionsMm = null, zoomSlot = null}) {
             >
                 <ArrowPathIcon/>
             </button>
+            {onFullScreen && (
+                <button type="button" aria-label="Full screen" title="Full screen" onClick={onFullScreen}>
+                    <ArrowsPointingOutIcon/>
+                </button>
+            )}
         </div>
     );
 
@@ -266,6 +271,7 @@ Model3dViewer.propTypes = {
     label: PropTypes.string.isRequired,
     dimensionsMm: PropTypes.arrayOf(PropTypes.number),
     zoomSlot: PropTypes.instanceOf(Element),
+    onFullScreen: PropTypes.func,
 };
 
 export default Model3dViewer;

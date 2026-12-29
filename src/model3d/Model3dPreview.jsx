@@ -2,6 +2,8 @@ import {lazy, Suspense, useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
 import log from 'loglevel';
 import {fetchModel3dFile, fetchModel3dFileAdmin} from '../service/Model3dService.js';
+import useIsMobile from '../hooks/useIsMobile.js';
+import Model3dFullScreen from './Model3dFullScreen.jsx';
 import './Generated3dModel.css';
 
 const Model3dViewer = lazy(() => import('./Model3dViewer.jsx'));
@@ -20,6 +22,8 @@ function Model3dPreview({modelId, label, dimensionsMm = null, admin = false, zoo
     const [stl, setStl] = useState(/** @type {ArrayBuffer | null} */ (null));
     const [loadError, setLoadError] = useState(false);
     const [showDimensions, setShowDimensions] = useState(true);
+    const [isFullScreen, setIsFullScreen] = useState(false);
+    const isMobile = useIsMobile();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -56,14 +60,15 @@ function Model3dPreview({modelId, label, dimensionsMm = null, admin = false, zoo
         return <Model3dSpinner/>;
     }
 
-    return (
+    const viewer = (slot, onFullScreen = null) => (
         <>
             <Suspense fallback={<Model3dSpinner/>}>
                 <Model3dViewer
                     stl={stl}
                     label={label}
                     dimensionsMm={showDimensions ? dimensionsMm : null}
-                    zoomSlot={zoomSlot}
+                    zoomSlot={slot}
+                    onFullScreen={onFullScreen}
                 />
             </Suspense>
             {dimensionsMm && (
@@ -77,6 +82,17 @@ function Model3dPreview({modelId, label, dimensionsMm = null, admin = false, zoo
                     Dimensions
                     <span className="generated-3d-model-dimensions-track" aria-hidden="true"/>
                 </button>
+            )}
+        </>
+    );
+
+    return (
+        <>
+            {viewer(zoomSlot, isMobile ? () => setIsFullScreen(true) : null)}
+            {isFullScreen && (
+                <Model3dFullScreen label={label} onClose={() => setIsFullScreen(false)}>
+                    {(slot) => viewer(slot)}
+                </Model3dFullScreen>
             )}
         </>
     );
