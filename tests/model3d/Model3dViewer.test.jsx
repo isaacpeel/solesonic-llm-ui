@@ -48,8 +48,10 @@ const isDisabled = (name) => button(name).getAttribute('aria-disabled') === 'tru
 
 describe('Model3dViewer zoom', () => {
     let resize;
+    let slot;
 
     beforeEach(() => {
+        slot = document.body.appendChild(document.createElement('div'));
         vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
         vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
         vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({left: 0, top: 0, width: 400, height: 300});
@@ -63,12 +65,13 @@ describe('Model3dViewer zoom', () => {
     });
 
     afterEach(() => {
+        slot.remove();
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
     });
 
     it('starts on the whole model and zooms in up to a limit outside the model', () => {
-        render(<Model3dViewer stl={STL} label="Model"/>);
+        render(<Model3dViewer stl={STL} label="Model" zoomSlot={slot}/>);
         const whole = cameraDistance();
         expect(isDisabled('Zoom out')).toBe(true);
         expect(isDisabled('Reset zoom')).toBe(true);
@@ -84,7 +87,7 @@ describe('Model3dViewer zoom', () => {
     });
 
     it('goes back to the whole model without changing the angle', () => {
-        render(<Model3dViewer stl={STL} label="Model"/>);
+        render(<Model3dViewer stl={STL} label="Model" zoomSlot={slot}/>);
         const start = drawn.camera.position.clone();
 
         fireEvent.click(button('Zoom in'));
@@ -95,8 +98,8 @@ describe('Model3dViewer zoom', () => {
         expect(isDisabled('Reset zoom')).toBe(true);
     });
 
-    it('zooms with the wheel and never scrolls the page, also at the limits and over the buttons', () => {
-        render(<Model3dViewer stl={STL} label="Model"/>);
+    it('zooms with the wheel and never scrolls the page, also at the limits and over the dimensions switch', () => {
+        render(<Model3dViewer stl={STL} label="Model" zoomSlot={slot}/>);
         const canvas = screen.getByRole('img').querySelector('canvas');
         const whole = cameraDistance();
 
@@ -104,12 +107,12 @@ describe('Model3dViewer zoom', () => {
         expect(cameraDistance()).toBeCloseTo(whole);
         expect(fireEvent.wheel(canvas, {deltaY: -100})).toBe(false);
         expect(cameraDistance()).toBeLessThan(whole);
-        expect(fireEvent.wheel(button('Zoom in'), {deltaY: 100})).toBe(false);
+        expect(fireEvent.wheel(screen.getByRole('img').parentElement, {deltaY: 100})).toBe(false);
         expect(canvas.style.touchAction).toBe('none');
     });
 
     it('ends centred on the model after zooming in on a corner and out again', () => {
-        render(<Model3dViewer stl={STL} label="Model"/>);
+        render(<Model3dViewer stl={STL} label="Model" zoomSlot={slot}/>);
         const canvas = screen.getByRole('img').querySelector('canvas');
         const whole = cameraDistance();
         const offCentre = () => {
@@ -129,7 +132,7 @@ describe('Model3dViewer zoom', () => {
     });
 
     it('keeps the zoom when the frame is resized or the dimensions are switched', () => {
-        const {rerender} = render(<Model3dViewer stl={STL} label="Model" dimensionsMm={SIZE}/>);
+        const {rerender} = render(<Model3dViewer stl={STL} label="Model" zoomSlot={slot} dimensionsMm={SIZE}/>);
         fireEvent.click(button('Zoom in'));
         fireEvent.click(button('Zoom in'));
         fireEvent.click(button('Zoom in'));
@@ -138,7 +141,7 @@ describe('Model3dViewer zoom', () => {
         act(() => resize());
         expect(cameraDistance()).toBeCloseTo(zoomed);
 
-        rerender(<Model3dViewer stl={STL} label="Model" dimensionsMm={null}/>);
+        rerender(<Model3dViewer stl={STL} label="Model" zoomSlot={slot} dimensionsMm={null}/>);
         expect(cameraDistance()).toBeCloseTo(zoomed);
     });
 });

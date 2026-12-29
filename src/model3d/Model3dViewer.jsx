@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import PropTypes from 'prop-types';
 import log from 'loglevel';
 import {ArrowPathIcon, MinusIcon, PlusIcon} from '@heroicons/react/20/solid';
@@ -192,7 +193,7 @@ function showModel(container, stl, onZoomChange) {
     };
 }
 
-function Model3dViewer({stl, label, dimensionsMm = null}) {
+function Model3dViewer({stl, label, dimensionsMm = null, zoomSlot = null}) {
     const containerRef = useRef(null);
     const viewerRef = useRef(null);
     const [zoom, setZoom] = useState(null);
@@ -220,40 +221,42 @@ function Model3dViewer({stl, label, dimensionsMm = null}) {
         viewerRef.current?.showDimensions(dimensionsMm);
     }, [stl, dimensionsMm]);
 
+    const zoomButtons = zoom && (
+        <div className="generated-3d-model-zoom" role="group" aria-label="Zoom">
+            <button
+                type="button"
+                aria-label="Zoom out"
+                title="Zoom out"
+                aria-disabled={zoom === ZOOM_WHOLE}
+                onClick={() => viewerRef.current?.zoomOut()}
+            >
+                <MinusIcon/>
+            </button>
+            <button
+                type="button"
+                aria-label="Zoom in"
+                title="Zoom in"
+                aria-disabled={zoom === ZOOM_CLOSEST}
+                onClick={() => viewerRef.current?.zoomIn()}
+            >
+                <PlusIcon/>
+            </button>
+            <button
+                type="button"
+                aria-label="Reset zoom"
+                title="Reset zoom"
+                aria-disabled={zoom === ZOOM_WHOLE}
+                onClick={() => viewerRef.current?.reset()}
+            >
+                <ArrowPathIcon/>
+            </button>
+        </div>
+    );
+
     return (
         <>
             <div className="generated-3d-model-viewer" ref={containerRef} role="img" aria-label={label}/>
-            {zoom && (
-                <div className="generated-3d-model-zoom" role="group" aria-label="Zoom">
-                    <button
-                        type="button"
-                        aria-label="Zoom out"
-                        title="Zoom out"
-                        aria-disabled={zoom === ZOOM_WHOLE}
-                        onClick={() => viewerRef.current?.zoomOut()}
-                    >
-                        <MinusIcon/>
-                    </button>
-                    <button
-                        type="button"
-                        aria-label="Zoom in"
-                        title="Zoom in"
-                        aria-disabled={zoom === ZOOM_CLOSEST}
-                        onClick={() => viewerRef.current?.zoomIn()}
-                    >
-                        <PlusIcon/>
-                    </button>
-                    <button
-                        type="button"
-                        aria-label="Reset zoom"
-                        title="Reset zoom"
-                        aria-disabled={zoom === ZOOM_WHOLE}
-                        onClick={() => viewerRef.current?.reset()}
-                    >
-                        <ArrowPathIcon/>
-                    </button>
-                </div>
-            )}
+            {zoomSlot && createPortal(zoomButtons, zoomSlot)}
         </>
     );
 }
@@ -262,6 +265,7 @@ Model3dViewer.propTypes = {
     stl: PropTypes.instanceOf(ArrayBuffer).isRequired,
     label: PropTypes.string.isRequired,
     dimensionsMm: PropTypes.arrayOf(PropTypes.number),
+    zoomSlot: PropTypes.instanceOf(Element),
 };
 
 export default Model3dViewer;

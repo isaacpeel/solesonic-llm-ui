@@ -1,4 +1,5 @@
 import {describe, it, expect, vi, beforeEach} from 'vitest';
+import {createPortal} from 'react-dom';
 import {render, screen, waitFor, fireEvent} from '@testing-library/react';
 
 vi.mock('../../src/service/Model3dService.js', async (importOriginal) => {
@@ -7,8 +8,11 @@ vi.mock('../../src/service/Model3dService.js', async (importOriginal) => {
 });
 
 vi.mock('../../src/model3d/Model3dViewer.jsx', () => ({
-    default: ({stl, label, dimensionsMm}) => (
-        <div role="img" aria-label={label} data-bytes={stl.byteLength} data-dimensions={dimensionsMm?.join(' ') ?? 'none'}/>
+    default: ({stl, label, dimensionsMm, zoomSlot}) => (
+        <>
+            <div role="img" aria-label={label} data-bytes={stl.byteLength} data-dimensions={dimensionsMm?.join(' ') ?? 'none'}/>
+            {zoomSlot && createPortal(<button type="button">Zoom in</button>, zoomSlot)}
+        </>
     ),
 }));
 
@@ -75,6 +79,15 @@ describe('Generated3dModel', () => {
 
         fireEvent.click(toggle);
         expect(viewer.dataset.dimensions).toBe('60 40.04 5.55');
+    });
+
+    it('puts the zoom buttons left of the downloads', async () => {
+        render(<Generated3dModel model={PART}/>);
+        await screen.findByRole('button', {name: 'Zoom in'});
+
+        const footer = screen.getByRole('button', {name: 'Download STL'}).parentElement;
+        const names = [...footer.querySelectorAll('button')].map((button) => button.textContent);
+        expect(names.slice(0, 2)).toEqual(['Zoom in', 'STL']);
     });
 
     it('offers no dimensions for a model without a measured size', async () => {

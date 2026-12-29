@@ -115,10 +115,9 @@
 }
 
 .generated-3d-model-zoom {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
+    box-sizing: border-box;
     display: flex;
+    height: 100%;
     overflow: hidden;
     background-color: var(--primary-color);
     border: 1px solid var(--border-color);
@@ -127,10 +126,11 @@
 
 .generated-3d-model-zoom button {
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 30px;
+    min-width: 34px;
+    min-height: 26px;
     margin: 0;
     padding: 0;
     color: var(--text-color);
@@ -143,6 +143,10 @@
 
 .generated-3d-model-zoom button + button {
     border-left: 1px solid var(--border-color);
+}
+
+.generated-3d-model-zoom button:hover:not([aria-disabled='true']) {
+    background-color: var(--icon-hover-bg);
 }
 
 .generated-3d-model-zoom button[aria-disabled='true'] {
@@ -161,13 +165,6 @@
 .generated-3d-model-zoom svg {
     width: 16px;
     height: 16px;
-}
-
-@media (pointer: coarse) {
-    .generated-3d-model-zoom button {
-        width: 44px;
-        height: 44px;
-    }
 }
 
 [aria-checked='true'] > .generated-3d-model-dimensions-track {

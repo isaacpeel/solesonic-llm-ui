@@ -16,7 +16,7 @@ export function Model3dSpinner() {
     );
 }
 
-function Model3dPreview({modelId, label, dimensionsMm = null, admin = false}) {
+function Model3dPreview({modelId, label, dimensionsMm = null, admin = false, zoomSlot = null}) {
     const [stl, setStl] = useState(/** @type {ArrayBuffer | null} */ (null));
     const [loadError, setLoadError] = useState(false);
     const [showDimensions, setShowDimensions] = useState(true);
@@ -59,7 +59,12 @@ function Model3dPreview({modelId, label, dimensionsMm = null, admin = false}) {
     return (
         <>
             <Suspense fallback={<Model3dSpinner/>}>
-                <Model3dViewer stl={stl} label={label} dimensionsMm={showDimensions ? dimensionsMm : null}/>
+                <Model3dViewer
+                    stl={stl}
+                    label={label}
+                    dimensionsMm={showDimensions ? dimensionsMm : null}
+                    zoomSlot={zoomSlot}
+                />
             </Suspense>
             {dimensionsMm && (
                 <button
@@ -82,6 +87,7 @@ Model3dPreview.propTypes = {
     label: PropTypes.string.isRequired,
     dimensionsMm: PropTypes.arrayOf(PropTypes.number),
     admin: PropTypes.bool,
+    zoomSlot: PropTypes.instanceOf(Element),
 };
 
 export default Model3dPreview;

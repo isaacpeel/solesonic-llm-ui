@@ -1,6 +1,7 @@
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {createPortal} from 'react-dom';
 
 import MediaGallery from '../../../src/settings/gallery/MediaGallery.jsx';
 import {useKeycloak} from '../../../src/providers/KeycloakProvider.jsx';
@@ -65,7 +66,12 @@ vi.mock('../../../src/service/Model3dService.js', async (importOriginal) => ({
 }));
 
 vi.mock('../../../src/model3d/Model3dViewer.jsx', () => ({
-    default: ({label}) => <div role="img" aria-label={label}/>,
+    default: ({label, zoomSlot}) => (
+        <>
+            <div role="img" aria-label={label}/>
+            {zoomSlot && createPortal(<button type="button">Zoom in</button>, zoomSlot)}
+        </>
+    ),
 }));
 
 const paged = (content) => ({content, page: {totalPages: content.length > 0 ? 1 : 0}});
@@ -486,6 +492,15 @@ describe('MediaGallery 3D models', () => {
 
         await waitFor(() => expect(click.names).toEqual(['a-bracket-12345678.step']));
         click.mockRestore();
+    });
+
+    it('puts the zoom buttons left of the downloads', async () => {
+        const viewer = await openModel();
+        await within(viewer).findByRole('button', {name: 'Zoom in'});
+
+        const actions = within(viewer).getByRole('button', {name: 'Download STL'}).parentElement;
+        const names = [...actions.querySelectorAll('button')].map((button) => button.textContent.trim());
+        expect(names.slice(0, 2)).toEqual(['Zoom in', 'STL']);
     });
 
     it('says why a model failed, and offers no files', async () => {
