@@ -18,6 +18,7 @@ config.attachmentsUri = `${config.apiBaseUri}/attachments`;
 config.imagesUri = `${config.apiBaseUri}/images`;
 config.videosUri = `${config.apiBaseUri}/videos`;
 config.models3dUri = `${config.apiBaseUri}/3d-models`;
+config.pipelineRunsUri = `${config.apiBaseUri}/pipeline-runs`;
 config.mediaSharesUri = `${config.apiBaseUri}/media/shares`;
 config.soundsUri = `${config.apiBaseUri}/sounds`;
 config.speechUri = `${config.apiBaseUri}/speech`;

@@ -17,6 +17,7 @@ import {
     videoErrorMessage,
 } from '../service/VideoGenerationService.js';
 import ProgressBar from '../common/ProgressBar.jsx';
+import {elapsedText} from '../util/elapsedText.js';
 import './GeneratedVideo.css';
 
 function downloadFileName(prompt, videoId) {
@@ -28,18 +29,6 @@ function downloadFileName(prompt, videoId) {
     const idSuffix = (videoId || '').slice(0, 8);
 
     return promptSlug ? `${promptSlug}-${idSuffix}.mp4` : `generated-video-${idSuffix}.mp4`;
-}
-
-function elapsedText(createdIso) {
-    const created = createdIso ? Date.parse(createdIso) : NaN;
-
-    if (!Number.isFinite(created)) {
-        return null;
-    }
-
-    const minutes = Math.max(0, Math.floor((Date.now() - created) / 60000));
-
-    return minutes < 1 ? 'started just now' : `started ${minutes} min ago`;
 }
 
 /**

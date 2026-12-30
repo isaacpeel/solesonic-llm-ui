@@ -11,6 +11,7 @@ import {traceUrlFor} from "../../util/traceLink.js";
 import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
 import MessageGeneratedVideos from "./MessageGeneratedVideos.jsx";
 import MessageGenerated3dModels from "./MessageGenerated3dModels.jsx";
+import MessagePipelineRuns from "./MessagePipelineRuns.jsx";
 import MessageFooter from "./MessageFooter.jsx";
 import CodeBlockCopyButton from "./CodeBlockCopyButton.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
@@ -127,6 +128,11 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
         <MessageGenerated3dModels models={generated3dModelList}/>
     ) : null;
 
+    const pipelineRunList = Array.isArray(message.pipelineRuns) ? message.pipelineRuns : [];
+    const pipelineRunFooter = isAIMessage && pipelineRunList.length > 0 ? (
+        <MessagePipelineRuns pipelineRuns={pipelineRunList}/>
+    ) : null;
+
     const containerType = isElicitation ? SYSTEM : message.type;
     const cardClassName = isElicitation ? `${containerType} elicitation-resolved` : containerType;
     const isInfo = containerType === SYSTEM;
@@ -194,6 +200,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
                 {generatedImageFooter}
                 {generatedVideoFooter}
                 {generated3dModelFooter}
+                {pipelineRunFooter}
                 {footer}
             </div>
         </div>

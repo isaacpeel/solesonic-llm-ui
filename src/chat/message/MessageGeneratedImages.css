@@ -12,7 +12,8 @@
 }
 
 .message-generated-videos,
-.message-generated-3d-models {
+.message-generated-3d-models,
+.message-pipeline-runs {
     display: flex;
     flex-direction: column;
     gap: 12px;

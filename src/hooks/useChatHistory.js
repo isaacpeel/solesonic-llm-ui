@@ -4,6 +4,7 @@ import chatService from '../service/ChatService.js';
 import {normalizeGeneratedImage} from '../service/ImageGenerationService.js';
 import {normalizeGeneratedVideo} from '../service/VideoGenerationService.js';
 import {normalizeGenerated3dModel} from '../service/Model3dService.js';
+import {normalizePipelineRun} from '../service/PipelineRunService.js';
 import {
     appendProgressNotificationText,
     formatProgressNotificationText
@@ -240,6 +241,9 @@ function formatChatMessages(chatId, response) {
                 : [],
             generated3dModels: Array.isArray(message.generated3dModels)
                 ? message.generated3dModels.map((generated3dModel) => normalizeGenerated3dModel(generated3dModel))
+                : [],
+            pipelineRuns: Array.isArray(message.pipelineRuns)
+                ? message.pipelineRuns.map((pipelineRun) => normalizePipelineRun(pipelineRun))
                 : [],
             _key: message.id ?? `${chatId || 'new'}-${index}`,
         };

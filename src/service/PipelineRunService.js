@@ -1,0 +1,49 @@
+import apiClient from '../client/ApiClient.js';
+import config from '../properties/ApplicationProperties';
+
+export const PIPELINE_SUCCESS = 'success';
+
+const PENDING_STATUSES = new Set(['created', 'pending', 'running', 'blocked']);
+
+const AGENT_STATUS_LABELS = {
+    created: 'Waiting',
+    pending: 'Waiting',
+    running: 'Deploying',
+    blocked: 'Needs approval',
+    success: 'Deployed',
+    failure: 'Failed',
+    error: 'Failed',
+    killed: 'Stopped',
+    canceled: 'Canceled',
+    skipped: 'Skipped',
+    declined: 'Declined',
+};
+
+export function normalizePipelineRun(payload) {
+    return {
+        pipelineRunId: payload?.pipelineRunId ?? null,
+        name: payload?.name ?? '',
+        run: payload?.run ?? null,
+        status: payload?.state ?? 'pending',
+        progress: Number.isFinite(payload?.progress) ? payload.progress : 0,
+        progressMessage: payload?.activity ?? null,
+        agents: Array.isArray(payload?.agents) ? payload.agents : [],
+        branch: payload?.branch ?? null,
+        commit: payload?.commit ?? null,
+        url: payload?.url ?? null,
+        started: payload?.started ?? null,
+        finished: payload?.finished ?? null,
+    };
+}
+
+export function isPipelineRunPending(pipelineRun) {
+    return PENDING_STATUSES.has(pipelineRun?.status);
+}
+
+export function agentStatusLabel(status) {
+    return AGENT_STATUS_LABELS[status] ?? status;
+}
+
+export async function getPipelineRunMetadata(pipelineRunId) {
+    return normalizePipelineRun(await apiClient.get(`${config.pipelineRunsUri}/${pipelineRunId}/metadata`));
+}

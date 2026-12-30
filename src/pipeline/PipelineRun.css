@@ -1,0 +1,87 @@
+.pipeline-run {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 512px;
+    width: 100%;
+}
+
+.pipeline-run-frame {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 24px 16px;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+}
+
+.pipeline-run-status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+}
+
+.pipeline-run-status-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pipeline-run-progress {
+    width: min(100%, 360px);
+    text-align: left;
+}
+
+.pipeline-run-status-detail {
+    font-size: 0.85em;
+    opacity: 0.8;
+}
+
+.pipeline-run-status--error {
+    color: var(--error-color, #ffb4b4);
+}
+
+.pipeline-run-agents {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    column-gap: 24px;
+    row-gap: 6px;
+    margin: 16px 0 0;
+    padding: 12px 0 0;
+    list-style: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.pipeline-run-agent {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pipeline-run-agent-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pipeline-run-agent-status {
+    flex-shrink: 0;
+    opacity: 0.8;
+}
+
+.pipeline-run-agent[data-status='running'] .pipeline-run-agent-status {
+    font-weight: 600;
+    opacity: 1;
+}
+
+.pipeline-run-agent[data-status='failure'] .pipeline-run-agent-status,
+.pipeline-run-agent[data-status='error'] .pipeline-run-agent-status {
+    color: var(--error-color, #ffb4b4);
+    opacity: 1;
+}
