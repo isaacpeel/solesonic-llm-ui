@@ -6,19 +6,24 @@ vi.mock('../../src/service/PipelineRunService.js', async (importOriginal) => {
     return {...actual, getPipelineRunMetadata: vi.fn()};
 });
 
-vi.mock('../../src/context/useFeatureFlags.jsx', () => ({useFeatureFlags: () => ({mediaDetails: true})}));
-
 import PipelineRun from '../../src/pipeline/PipelineRun.jsx';
 import {getPipelineRunMetadata, normalizePipelineRun} from '../../src/service/PipelineRunService.js';
+import ChatCard from '../../src/chat/message/ChatCard.jsx';
+import {hasSettledTurn} from '../../src/hooks/useStreamRecovery.js';
 import useChatHistoryMutations from '../../src/hooks/useChatHistoryMutations.js';
 import {AI, USER} from '../../src/chat/message/ChatMessage.jsx';
 import chatService, {CUSTOM_PIPELINE, RUN_FINISHED} from '../../src/service/ChatService.js';
 
 const run = (values) => normalizePipelineRun({
-    pipelineRunId: 'p1', name: 'solesonic-agents', run: 19, state: 'running', progress: 40, activity: 'Testing',
+    pipelineRunId: 'p1', repositoryId: 1, name: 'solesonic-agents', run: 19, state: 'running', progress: 40, activity: 'Testing',
     agents: [{name: 'nba-agent', state: 'running'}], branch: 'main', commit: '0123456789abcdef', url: 'https://ci.test/1',
     ...values,
 });
+
+const at = (iso) => new Date(iso).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+
+const facts = () => Object.fromEntries(Array.from(document.querySelectorAll('.pipeline-run-facts > div'))
+    .map((fact) => [fact.querySelector('dt').textContent, fact.querySelector('dd').textContent]));
 
 describe('PipelineRun', () => {
     beforeEach(() => {
@@ -34,10 +39,17 @@ describe('PipelineRun', () => {
         const status = screen.getByRole('status').textContent;
         expect(status).toContain('Deploying nba-agent…');
         expect(status).toContain('Testing');
-        expect(status).toContain('Run 19 · started 3 min ago');
         expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
         expect(screen.queryByRole('list')).toBeNull();
         expect(screen.getByRole('link', {name: 'Open in Woodpecker'}).getAttribute('href')).toBe('https://ci.test/1');
+    });
+
+    it('holds everything about the run', () => {
+        render(<PipelineRun pipelineRun={run({started: '2026-12-30T12:00:00Z'})}/>);
+
+        expect(facts()).toEqual({
+            Run: '19', ID: '1', Branch: 'main', Commit: '0123456', Started: `${at('2026-12-30T12:00:00Z')} · 3 min ago`,
+        });
     });
 
     it('follows the run until it ends, then stops asking', async () => {
@@ -56,8 +68,8 @@ describe('PipelineRun', () => {
         expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('80');
 
         await act(() => vi.advanceTimersByTimeAsync(2000));
-        const finishedAt = new Date('2026-12-30T12:04:00Z').toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
-        expect(screen.getByRole('status').textContent).toBe(`Deployed nba-agentFinished100%Run 19 · took 4 min · finished ${finishedAt}`);
+        expect(screen.getByRole('status').textContent).toBe('Deployed nba-agentFinished100%');
+        expect(facts().Finished).toBe(`${at('2026-12-30T12:04:00Z')} · took 4 min`);
         expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100');
 
         await act(() => vi.advanceTimersByTimeAsync(20000));
@@ -83,7 +95,7 @@ describe('PipelineRun', () => {
     ])('says how a run ended: %s', (state, title) => {
         render(<PipelineRun pipelineRun={run({state})}/>);
 
-        expect(screen.getByRole('alert').textContent).toBe(`${title}Stopped while testing · Run 19`);
+        expect(screen.getByRole('alert').textContent).toBe(`${title}Stopped while testing`);
         expect(screen.queryByRole('progressbar')).toBeNull();
     });
 
@@ -123,6 +135,23 @@ describe('deploy runs in a chat', () => {
             setActiveElicitation: vi.fn(), setElicitationSubmitting: vi.fn()});
         expect(attachPipelineRuns).toHaveBeenCalledTimes(2);
         expect(attachPipelineRuns).toHaveBeenLastCalledWith(expected);
+    });
+
+    it('shows the card above any text, and nothing but the card without text', () => {
+        const {container, rerender} = render(<ChatCard message={{type: AI, text: 'Run 19 is going well.', pipelineRuns: [run()]}}/>);
+        const [card, text] = ['.pipeline-run', '.markdown-body'].map((selector) => container.querySelector(selector));
+        expect(card.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        rerender(<ChatCard message={{type: AI, text: '', pipelineRuns: [run()]}}/>);
+        expect(container.querySelector('.markdown-body')).toBeNull();
+        expect(screen.queryByText('Thinking')).toBeNull();
+    });
+
+    it('counts a reply that is only a card as an answer', () => {
+        const chat = (pipelineRuns) => ({chatMessages: [{id: 'u1', messageType: USER, message: 'deploy'}, {messageType: AI, message: '', pipelineRuns}]});
+
+        expect(hasSettledTurn(chat([payload]), 'u1')).toBe(true);
+        expect(hasSettledTurn(chat([]), 'u1')).toBe(false);
     });
 
     it('updates a known run where it is instead of adding a second card', () => {

@@ -1,11 +1,11 @@
-import {useState} from 'react';
 import PropTypes from 'prop-types';
 import {ArrowTopRightOnSquareIcon, CheckCircleIcon, XCircleIcon} from '@heroicons/react/20/solid';
-import {MediaAction, MediaActions, MediaDetails, MediaDetailsToggle} from '../media/MediaActions.jsx';
+import {MediaAction, MediaActions} from '../media/MediaActions.jsx';
 import usePipelineRunStatus from '../hooks/usePipelineRunStatus.js';
 import {PIPELINE_SUCCESS, agentStatusLabel, isPipelineRunPending} from '../service/PipelineRunService.js';
 import ProgressBar from '../common/ProgressBar.jsx';
-import {durationText, elapsedText, finishedText} from '../util/elapsedText.js';
+import MessageCopyButton from '../chat/message/MessageCopyButton.jsx';
+import {clockTime, durationText, elapsedText} from '../util/elapsedText.js';
 import './PipelineRun.css';
 
 function targetOf({agents, name}) {
@@ -36,9 +36,12 @@ function stoppedText(progressMessage) {
     return progressMessage ? `Stopped while ${progressMessage.charAt(0).toLowerCase()}${progressMessage.slice(1)}` : null;
 }
 
+function timeWith(iso, note) {
+    return [clockTime(iso), note].filter(Boolean).join(' · ') || null;
+}
+
 function PipelineRun({pipelineRun}) {
     const current = usePipelineRunStatus(pipelineRun);
-    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
     if (!current?.pipelineRunId) {
         return null;
@@ -48,17 +51,15 @@ function PipelineRun({pipelineRun}) {
     const succeeded = current.status === PIPELINE_SUCCESS;
     const target = targetOf(current);
     const ResultIcon = succeeded ? CheckCircleIcon : XCircleIcon;
-    const runText = `Run ${current.run}`;
-    const detailsId = `pipeline-run-details-${current.pipelineRunId}`;
-    const detailText = (pending
-        ? [runText, elapsedText(current.started)]
-        : [!succeeded && stoppedText(current.progressMessage), runText, durationText(current.started, current.finished), finishedText(current.finished)]
-    ).filter(Boolean).join(' · ');
-    const detailRows = [
-        {label: 'Pipeline', value: current.name},
-        current.branch && {label: 'Branch', value: current.branch},
-        current.commit && {label: 'Commit', value: current.commit.slice(0, 12), copyText: current.commit},
-    ].filter(Boolean);
+    const stopped = !pending && !succeeded ? stoppedText(current.progressMessage) : null;
+    const facts = [
+        {label: 'Run', value: current.run},
+        {label: 'ID', value: current.repositoryId},
+        {label: 'Branch', value: current.branch},
+        {label: 'Commit', value: current.commit?.slice(0, 7), copyText: current.commit},
+        {label: 'Started', value: timeWith(current.started, pending ? elapsedText(current.started)?.replace('started ', '') : null)},
+        !pending && {label: 'Finished', value: timeWith(current.finished, durationText(current.started, current.finished))},
+    ].filter((fact) => fact && fact.value !== null && fact.value !== undefined && fact.value !== '');
 
     return (
         <div className="pipeline-run" data-status={current.status}>
@@ -70,13 +71,22 @@ function PipelineRun({pipelineRun}) {
                         {pending ? `Deploying ${target}…` : endedTitle(current.status, target)}
                     </span>
                     {(pending || succeeded) && (
-                        <div className="pipeline-run-progress">
-                            <ProgressBar percent={succeeded ? 100 : current.progress}
-                                         label={succeeded ? 'Finished' : current.progressMessage || 'Waiting to start'}/>
-                        </div>
+                        <ProgressBar percent={succeeded ? 100 : current.progress}
+                                     label={succeeded ? 'Finished' : current.progressMessage || 'Waiting to start'}/>
                     )}
-                    <span className="pipeline-run-status-detail">{detailText}</span>
+                    {stopped && <span>{stopped}</span>}
                 </div>
+                <dl className="pipeline-run-facts">
+                    {facts.map(({label, value, copyText}) => (
+                        <div key={label}>
+                            <dt>{label}</dt>
+                            <dd>
+                                {value}
+                                {copyText && <MessageCopyButton text={copyText}/>}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
                 {current.agents.length > 1 && (
                     <ul className="pipeline-run-agents" aria-label="Agents">
                         {current.agents.map((agent) => (
@@ -88,18 +98,12 @@ function PipelineRun({pipelineRun}) {
                     </ul>
                 )}
             </div>
-            <MediaActions>
-                {current.url && (
+            {current.url && (
+                <MediaActions>
                     <MediaAction icon={ArrowTopRightOnSquareIcon} label="Open in Woodpecker" href={current.url}
                                  target="_blank" rel="noopener noreferrer"/>
-                )}
-                <MediaDetailsToggle
-                    open={isDetailsOpen}
-                    onToggle={() => setIsDetailsOpen((previousValue) => !previousValue)}
-                    controls={detailsId}
-                />
-            </MediaActions>
-            {isDetailsOpen && <MediaDetails id={detailsId} rows={detailRows}/>}
+                </MediaActions>
+            )}
         </div>
     );
 }
@@ -107,6 +111,7 @@ function PipelineRun({pipelineRun}) {
 PipelineRun.propTypes = {
     pipelineRun: PropTypes.shape({
         pipelineRunId: PropTypes.string,
+        repositoryId: PropTypes.number,
         name: PropTypes.string,
         run: PropTypes.number,
         status: PropTypes.string,

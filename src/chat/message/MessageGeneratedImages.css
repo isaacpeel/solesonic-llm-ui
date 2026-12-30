@@ -12,10 +12,16 @@
 }
 
 .message-generated-videos,
-.message-generated-3d-models,
-.message-pipeline-runs {
+.message-generated-3d-models {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding-top: 8px;
+}
+
+.message-pipeline-runs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 0;
 }

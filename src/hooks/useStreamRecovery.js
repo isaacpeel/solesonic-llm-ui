@@ -27,7 +27,7 @@ export function isUnansweredElicitation(chatMessage) {
 
 /*
  * True once the server holds the outcome of this turn: an assistant reply with text or a
- * generated image, the system message a cancelled turn writes, or a stored failure (progress data
+ * generated image or deploy card, the system message a cancelled turn writes, or a stored failure (progress data
  * with a code). An answered elicitation and a progress row are also system messages, but they land
  * mid-turn, so they settle nothing. Neither does anything said before a question that is still
  * unanswered: an expert's reply is stored just before its approval card. Anchored on the user message id
@@ -77,7 +77,9 @@ export function hasSettledTurn(chatDetails, userMessageId) {
         const hasText = typeof chatMessage.message === 'string' && chatMessage.message.trim().length > 0;
         const hasGeneratedImages = Array.isArray(chatMessage.generatedImages) && chatMessage.generatedImages.length > 0;
 
-        return hasText || hasGeneratedImages;
+        const hasPipelineRuns = Array.isArray(chatMessage.pipelineRuns) && chatMessage.pipelineRuns.length > 0;
+
+        return hasText || hasGeneratedImages || hasPipelineRuns;
     });
 }
 

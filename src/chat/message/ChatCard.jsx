@@ -129,7 +129,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
     ) : null;
 
     const pipelineRunList = Array.isArray(message.pipelineRuns) ? message.pipelineRuns : [];
-    const pipelineRunFooter = isAIMessage && pipelineRunList.length > 0 ? (
+    const pipelineRunCards = isAIMessage && pipelineRunList.length > 0 ? (
         <MessagePipelineRuns pipelineRuns={pipelineRunList}/>
     ) : null;
 
@@ -140,7 +140,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
 
     const text = isElicitation ? '' : message.text;
     const hasText = text && text.trim() !== '';
-    const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !isElicitation;
+    const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !pipelineRunCards && !isElicitation;
     const isSettledMessage = !isElicitation && !isStreaming && !message.ephemeral;
     const hasReplyFooter = isAIMessage && isSettledMessage && hasText;
     const mayBeSpoken = !!onToggleSpeech && hasReplyFooter && !isError && !message.systemGenerated;
@@ -184,6 +184,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
             <div className="message-text">
                 {errorHeader}
                 {children}
+                {pipelineRunCards}
                 {displayText && (
                     <div className="markdown-body">
                         <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
@@ -200,7 +201,6 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
                 {generatedImageFooter}
                 {generatedVideoFooter}
                 {generated3dModelFooter}
-                {pipelineRunFooter}
                 {footer}
             </div>
         </div>

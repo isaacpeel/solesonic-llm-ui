@@ -22,6 +22,7 @@ const AGENT_STATUS_LABELS = {
 export function normalizePipelineRun(payload) {
     return {
         pipelineRunId: payload?.pipelineRunId ?? null,
+        repositoryId: payload?.repositoryId ?? null,
         name: payload?.name ?? '',
         run: payload?.run ?? null,
         status: payload?.state ?? 'pending',

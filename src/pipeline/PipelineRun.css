@@ -2,14 +2,13 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-width: 512px;
     width: 100%;
 }
 
 .pipeline-run-frame {
     box-sizing: border-box;
     width: 100%;
-    padding: 24px 16px;
+    padding: 16px;
     border-radius: var(--border-radius);
     overflow: hidden;
     background-color: var(--secondary-color);
@@ -19,9 +18,8 @@
 .pipeline-run-status {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    text-align: center;
+    align-items: flex-start;
+    gap: 8px;
 }
 
 .pipeline-run-status-title {
@@ -46,14 +44,25 @@
     background-color: #3fb950;
 }
 
-.pipeline-run-progress {
-    width: min(100%, 360px);
-    text-align: left;
+.pipeline-run-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px 16px;
+    margin: 16px 0 0;
+    font-size: 13px;
+    line-height: 1.35;
 }
 
-.pipeline-run-status-detail {
-    font-size: 0.85em;
-    opacity: 0.8;
+.pipeline-run-facts dt {
+    opacity: 0.7;
+}
+
+.pipeline-run-facts dd {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
 }
 
 .pipeline-run-status--error {
