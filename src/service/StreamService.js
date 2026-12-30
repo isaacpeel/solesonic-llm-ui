@@ -1,3 +1,4 @@
+import {apiFetch} from '../connection/connectionStatus.js';
 import authService from './AuthService.js';
 import config from "../properties/ApplicationProperties";
 import { parseSseStream } from '../client/parseSseStream.js';
@@ -71,7 +72,7 @@ const streamService = {
                 requestHeaders.Authorization = `Bearer ${token}`;
             }
 
-            const response = await fetch(uri, {
+            const response = await apiFetch(uri, {
                 method: 'POST',
                 body: JSON.stringify(payload),
                 signal: controller.signal,

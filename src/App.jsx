@@ -36,6 +36,7 @@ import AuthenticationWrapper from "./authorizer/AuthenticationWrapper.jsx";
 import PushSubscriptionSync from "./push/PushSubscriptionSync.jsx";
 import usePushNavigation from "./push/usePushNavigation.js";
 import ReloadOnNewBuild from "./update/ReloadOnNewBuild.jsx";
+import ConnectionBanner from "./connection/ConnectionBanner.jsx";
 
 const Layout = () => (
     <div>
@@ -117,6 +118,7 @@ const App = () => {
                     <FeatureFlagsProvider>
                         <ChatTurnProvider>
                             <ReloadOnNewBuild/>
+                            <ConnectionBanner/>
                             <RouterProvider router={router}/>
                         </ChatTurnProvider>
                     </FeatureFlagsProvider>

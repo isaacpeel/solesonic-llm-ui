@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import slashCommandService from '../service/SlashCommandService.js';
+import {LOGS_COMMAND} from '../util/analyzeRequest.js';
 
 function extractCommandToken(inputValue) {
     return inputValue.slice(1).split(/\s+/)[0] || '';
@@ -53,7 +54,7 @@ function useSlashCommands({inputValue, setInputValue, fetchCommands = slashComma
             const fetchedCommands = await fetchCommandsRef.current(partialCommandText);
 
             if (activeRequest) {
-                setCommandCandidates(fetchedCommands);
+                setCommandCandidates(fetchedCommands.filter(({command}) => command !== LOGS_COMMAND));
             }
         }, 250);
 

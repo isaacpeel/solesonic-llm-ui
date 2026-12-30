@@ -1,6 +1,7 @@
 import apiClient, {ApiError, readApiErrorBody} from '../client/ApiClient.js';
 import { parseSseStream } from '../client/parseSseStream.js';
 import authService from './AuthService.js';
+import {apiFetch} from '../connection/connectionStatus.js';
 import config from "../properties/ApplicationProperties";
 import {getProgressNotificationText} from './ProgressNotificationService.js';
 import {normalizeGeneratedImage} from './ImageGenerationService.js';
@@ -570,7 +571,7 @@ const chatService = {
         }
 
         await withIdleWatchdog(signal, async (idleWatchdog) => {
-            const response = await fetch(uri, {
+            const response = await apiFetch(uri, {
                 method,
                 body: JSON.stringify(normalizePayload(payload)),
                 signal: idleWatchdog.signal,
@@ -612,7 +613,7 @@ const chatService = {
             const requestResume = async ({forceRefresh = false} = {}) => {
                 const token = await authService.getAccessToken({forceRefresh});
 
-                return await fetch(uri, {
+                return await apiFetch(uri, {
                     method: 'GET',
                     signal: idleWatchdog.signal,
                     headers: buildResumeHeaders(token, lastEventId),

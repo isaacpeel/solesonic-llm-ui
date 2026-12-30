@@ -49,6 +49,16 @@ describe('useSlashCommands', () => {
         vi.clearAllMocks();
     });
 
+    it('leaves out the command behind the Analyze button', async () => {
+        slashCommandService.fetchCommands.mockResolvedValue([{command: 'logs', name: 'logs'}, {command: 'ask', name: 'ask'}]);
+        const {result, setInputAndRerender} = createHook('');
+
+        setInputAndRerender('/a');
+        await waitForDebounce();
+
+        expect(result.current.commandCandidates.map(({command}) => command)).toEqual(['ask']);
+    });
+
     it('clears commandCandidates when input does not start with /', () => {
         const {result} = createHook('hello');
 

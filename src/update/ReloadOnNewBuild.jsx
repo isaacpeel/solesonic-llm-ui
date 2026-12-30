@@ -1,9 +1,19 @@
 import useReloadOnNewBuild from './useReloadOnNewBuild.js';
+import '../connection/ConnectionBanner.css';
 
 function ReloadOnNewBuild() {
-    useReloadOnNewBuild();
+    const {updateReady, reloadNow} = useReloadOnNewBuild();
 
-    return null;
+    if (!updateReady) {
+        return null;
+    }
+
+    return (
+        <div className="connection-banner" role="status">
+            A new version is ready.
+            <button type="button" onClick={reloadNow}>Reload</button>
+        </div>
+    );
 }
 
 export default ReloadOnNewBuild;
