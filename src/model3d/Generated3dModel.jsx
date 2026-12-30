@@ -108,6 +108,11 @@ function Generated3dModel({model}) {
                     {isPart && ' · Check the measurements before printing.'}
                 </div>
             )}
+            {completed && current.notes?.length > 0 && (
+                <ul className="generated-3d-model-notes">
+                    {current.notes.map((note) => <li key={note}>{note}</li>)}
+                </ul>
+            )}
             {completed && (
                 <MediaActions>
                     <div ref={setZoomSlot}/>
@@ -145,6 +150,7 @@ Generated3dModel.propTypes = {
         status: PropTypes.string,
         formats: PropTypes.arrayOf(PropTypes.string),
         dimensionsMm: PropTypes.arrayOf(PropTypes.number),
+        notes: PropTypes.arrayOf(PropTypes.string),
     }).isRequired,
 };
 

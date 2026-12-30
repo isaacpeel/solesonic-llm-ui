@@ -13,7 +13,7 @@ export function normalizeGenerated3dModel(payload) {
         userId: payload?.userId ?? null,
         username: payload?.username ?? null,
         name: payload?.name ?? null,
-        chatMessageId: payload?.chatMessageId ?? null,
+        chatId: payload?.chatId ?? null,
         kind: payload?.kind ?? null,
         edited: payload?.edited === true,
         prompt: payload?.prompt || '',
@@ -24,6 +24,7 @@ export function normalizeGenerated3dModel(payload) {
         errorCode: payload?.errorCode ?? null,
         formats: Array.isArray(payload?.formats) ? payload.formats : [],
         dimensionsMm: Array.isArray(payload?.dimensionsMm) ? payload.dimensionsMm : null,
+        notes: Array.isArray(payload?.notes) ? payload.notes : [],
         created: payload?.created ?? null,
     };
 }

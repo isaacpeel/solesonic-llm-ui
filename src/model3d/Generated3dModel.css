@@ -263,6 +263,14 @@
     opacity: 0.85;
 }
 
+.generated-3d-model-notes {
+    margin: 0;
+    padding-left: 1.2em;
+    list-style: disc;
+    font-size: 0.9em;
+    opacity: 0.85;
+}
+
 .generated-3d-model-status {
     position: absolute;
     inset: 0;

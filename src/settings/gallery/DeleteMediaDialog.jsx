@@ -71,7 +71,7 @@ function DeleteMediaDialog({item, admin, onCancel, onDeleted}) {
                 <p className="delete-media-dialog-body">
                     <span className="delete-media-dialog-label">{`"${mediaLabel(item)}"`}</span>
                     will be permanently deleted. This cannot be undone.
-                    {item.chatMessageId && (
+                    {(item.chatMessageId || item.chatId) && (
                         ` It was shown in a conversation — the next time that chat is loaded, the ${noun} will be gone from it too.`
                     )}
                 </p>
@@ -110,7 +110,8 @@ DeleteMediaDialog.propTypes = {
     item: PropTypes.shape({
         key: PropTypes.string.isRequired,
         kind: PropTypes.string.isRequired,
-        chatMessageId: PropTypes.string
+        chatMessageId: PropTypes.string,
+        chatId: PropTypes.string
     }).isRequired,
     admin: PropTypes.bool,
     onCancel: PropTypes.func.isRequired,

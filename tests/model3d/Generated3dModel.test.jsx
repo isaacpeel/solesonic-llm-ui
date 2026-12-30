@@ -67,6 +67,15 @@ describe('Generated3dModel', () => {
         expect(screen.queryByText(/60 × 40 × 5.5 mm · Check the measurements/)).not.toBeNull();
     });
 
+    it('shows what to check before printing, once it is made', () => {
+        const notes = ['Check this before printing: it runs into the box.'];
+        const {rerender} = render(<Generated3dModel model={{...PART, notes}}/>);
+        expect(screen.queryByText(notes[0])).not.toBeNull();
+
+        rerender(<Generated3dModel model={{...PART, notes, modelId: '1', status: 'in_progress'}}/>);
+        expect(screen.queryByText(notes[0])).toBeNull();
+    });
+
     it('draws the dimensions until they are switched off', async () => {
         render(<Generated3dModel model={PART}/>);
 
