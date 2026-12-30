@@ -30,6 +30,10 @@
     overflow-wrap: anywhere;
 }
 
+.pipeline-run-status + .pipeline-stages {
+    margin-top: 12px;
+}
+
 .pipeline-run-result-icon {
     flex-shrink: 0;
     width: 20px;

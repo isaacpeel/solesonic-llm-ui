@@ -99,6 +99,33 @@ describe('PipelineRun', () => {
         expect(screen.queryByRole('progressbar')).toBeNull();
     });
 
+    const stage = (name, state, values) => ({name, state, done: state === 'success' ? 1 : 0, total: 1, startedAt: null, finishedAt: null, ...values});
+    const stageTexts = () => Array.from(document.querySelectorAll('.pipeline-stage')).map((item) => item.textContent);
+    const phases = () => Array.from(document.querySelectorAll('.pipeline-stages-segment')).map((segment) => segment.dataset.phase);
+
+    it('shows every stage with its state and time, and a segment of the bar for each', () => {
+        render(<PipelineRun pipelineRun={run({stages: [
+            stage('git', 'success', {startedAt: '2026-12-30T12:00:00Z', finishedAt: '2026-12-30T12:00:04Z'}),
+            stage('build', 'success', {startedAt: '2026-12-30T12:00:04Z', finishedAt: '2026-12-30T12:01:34Z'}),
+            stage('test', 'running', {startedAt: '2026-12-30T12:02:20Z', done: 1, total: 3}),
+            stage('deploy', 'pending'),
+        ]})}/>);
+
+        expect(stageTexts()).toEqual(['CloneDone · 4s', 'BuildDone · 1m 30s', 'Test1 of 3 · 40s', 'DeployWaiting']);
+        expect(phases()).toEqual(['done', 'done', 'running', 'waiting']);
+        expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
+        expect(document.querySelector('[aria-current="step"]').textContent).toContain('Test');
+    });
+
+    it('keeps the stages of a failed run, to show where it stopped', () => {
+        render(<PipelineRun pipelineRun={run({state: 'failure', stages: [
+            stage('build', 'success'), stage('test', 'failure'), stage('deploy', 'skipped'), stage('verify', 'pending')]})}/>);
+
+        expect(screen.getByRole('alert').textContent).toBe('The deploy of nba-agent failedStopped while testing');
+        expect(stageTexts()).toEqual(['BuildDone', 'TestFailed', 'DeployNot run', 'VerifyNot run']);
+        expect(screen.queryByRole('progressbar')).toBeNull();
+    });
+
     it('names the pipeline when it has no agents', () => {
         render(<PipelineRun pipelineRun={run({name: 'solesonic-llm-api', agents: null, state: 'pending', activity: null})}/>);
 

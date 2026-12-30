@@ -3,6 +3,7 @@ import {ArrowTopRightOnSquareIcon, CheckCircleIcon, XCircleIcon} from '@heroicon
 import {MediaAction, MediaActions} from '../media/MediaActions.jsx';
 import usePipelineRunStatus from '../hooks/usePipelineRunStatus.js';
 import {PIPELINE_SUCCESS, agentStatusLabel, isPipelineRunPending} from '../service/PipelineRunService.js';
+import PipelineStages from './PipelineStages.jsx';
 import ProgressBar from '../common/ProgressBar.jsx';
 import MessageCopyButton from '../chat/message/MessageCopyButton.jsx';
 import {clockTime, durationText, elapsedText} from '../util/elapsedText.js';
@@ -50,6 +51,9 @@ function PipelineRun({pipelineRun}) {
     const pending = isPipelineRunPending(current);
     const succeeded = current.status === PIPELINE_SUCCESS;
     const target = targetOf(current);
+    const percent = succeeded ? 100 : current.progress;
+    const label = succeeded ? 'Finished' : current.progressMessage || 'Waiting to start';
+    const hasStages = current.stages.length > 0;
     const ResultIcon = succeeded ? CheckCircleIcon : XCircleIcon;
     const stopped = !pending && !succeeded ? stoppedText(current.progressMessage) : null;
     const facts = [
@@ -68,12 +72,13 @@ function PipelineRun({pipelineRun}) {
                         {!pending && <ResultIcon className="pipeline-run-result-icon" aria-hidden="true"/>}
                         {pending ? `Deploying ${target}…` : endedTitle(current.status, target)}
                     </span>
-                    {(pending || succeeded) && (
-                        <ProgressBar percent={succeeded ? 100 : current.progress}
-                                     label={succeeded ? 'Finished' : current.progressMessage || 'Waiting to start'}/>
-                    )}
+                    {!hasStages && (pending || succeeded) && <ProgressBar percent={percent} label={label}/>}
                     {stopped && <span>{stopped}</span>}
                 </div>
+                {hasStages && (
+                    <PipelineStages stages={current.stages} percent={percent} pending={pending}
+                                    label={pending || succeeded ? label : null}/>
+                )}
                 <dl className="pipeline-run-facts">
                     {facts.map(({label, value, copyText}) => (
                         <div key={label}>
@@ -114,6 +119,7 @@ PipelineRun.propTypes = {
         progress: PropTypes.number,
         progressMessage: PropTypes.string,
         agents: PropTypes.arrayOf(PropTypes.shape({name: PropTypes.string, state: PropTypes.string})),
+        stages: PropTypes.arrayOf(PropTypes.shape({name: PropTypes.string, state: PropTypes.string})),
     }).isRequired,
 };
 

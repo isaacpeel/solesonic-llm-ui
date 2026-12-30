@@ -27,3 +27,16 @@ export function durationText(startedIso, finishedIso) {
 
     return milliseconds < 60000 ? 'took less than a minute' : `took ${Math.round(milliseconds / 60000)} min`;
 }
+
+export function stageDuration(startedIso, finishedIso, running) {
+    const started = Date.parse(startedIso ?? '');
+    const finished = running ? Date.now() : Date.parse(finishedIso ?? '');
+
+    if (!Number.isFinite(started) || !Number.isFinite(finished)) {
+        return null;
+    }
+
+    const seconds = Math.max(0, Math.round((finished - started) / 1000));
+
+    return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}

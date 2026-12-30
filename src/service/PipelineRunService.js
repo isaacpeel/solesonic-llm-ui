@@ -29,6 +29,7 @@ export function normalizePipelineRun(payload) {
         progress: Number.isFinite(payload?.progress) ? payload.progress : 0,
         progressMessage: payload?.activity ?? null,
         agents: Array.isArray(payload?.agents) ? payload.agents : [],
+        stages: Array.isArray(payload?.stages) ? payload.stages : [],
         branch: payload?.branch ?? null,
         commit: payload?.commit ?? null,
         url: payload?.url ?? null,
