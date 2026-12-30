@@ -45,9 +45,9 @@
 }
 
 .pipeline-run-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 32px;
     margin: 16px 0 0;
     font-size: 13px;
     line-height: 1.35;
