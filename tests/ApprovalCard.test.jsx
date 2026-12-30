@@ -182,6 +182,7 @@ describe('ApprovalCard', () => {
     });
 
     it.each([
+        ['github.pull_request.create', 'Create PR', 'Cancel', null],
         ['github.pull_request.approve', 'Approve PR', 'Cancel', null],
         ['github.pull_request.comment', 'Post comment', 'Cancel', null],
         ['github.pull_request.merge', 'Merge', 'Cancel', "A merge can't be undone from here."],

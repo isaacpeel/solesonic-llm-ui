@@ -36,6 +36,7 @@ const ACTIONS = {
         reject: 'Keep it',
         warning: "Jira can't bring a removed file back.",
     },
+    'github.pull_request.create': { approve: 'Create PR', reject: 'Cancel' },
     'github.pull_request.approve': { approve: 'Approve PR', reject: 'Cancel' },
     'github.pull_request.comment': { approve: 'Post comment', reject: 'Cancel' },
     'github.pull_request.merge': {
