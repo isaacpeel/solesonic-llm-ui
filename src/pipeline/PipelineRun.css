@@ -25,8 +25,25 @@
 }
 
 .pipeline-run-status-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.pipeline-run-result-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+}
+
+.pipeline-run[data-status='success'] .pipeline-run-result-icon {
+    color: #3fb950;
+}
+
+.pipeline-run[data-status='success'] .progress-bar-fill {
+    background-color: #3fb950;
 }
 
 .pipeline-run-progress {

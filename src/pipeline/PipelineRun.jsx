@@ -1,11 +1,11 @@
 import {useState} from 'react';
 import PropTypes from 'prop-types';
-import {ArrowTopRightOnSquareIcon} from '@heroicons/react/20/solid';
+import {ArrowTopRightOnSquareIcon, CheckCircleIcon, XCircleIcon} from '@heroicons/react/20/solid';
 import {MediaAction, MediaActions, MediaDetails, MediaDetailsToggle} from '../media/MediaActions.jsx';
 import usePipelineRunStatus from '../hooks/usePipelineRunStatus.js';
 import {PIPELINE_SUCCESS, agentStatusLabel, isPipelineRunPending} from '../service/PipelineRunService.js';
 import ProgressBar from '../common/ProgressBar.jsx';
-import {durationText, elapsedText} from '../util/elapsedText.js';
+import {durationText, elapsedText, finishedText} from '../util/elapsedText.js';
 import './PipelineRun.css';
 
 function targetOf({agents, name}) {
@@ -47,11 +47,12 @@ function PipelineRun({pipelineRun}) {
     const pending = isPipelineRunPending(current);
     const succeeded = current.status === PIPELINE_SUCCESS;
     const target = targetOf(current);
+    const ResultIcon = succeeded ? CheckCircleIcon : XCircleIcon;
     const runText = `Run ${current.run}`;
     const detailsId = `pipeline-run-details-${current.pipelineRunId}`;
     const detailText = (pending
         ? [runText, elapsedText(current.started)]
-        : [!succeeded && stoppedText(current.progressMessage), runText, durationText(current.started, current.finished)]
+        : [!succeeded && stoppedText(current.progressMessage), runText, durationText(current.started, current.finished), finishedText(current.finished)]
     ).filter(Boolean).join(' · ');
     const detailRows = [
         {label: 'Pipeline', value: current.name},
@@ -65,11 +66,13 @@ function PipelineRun({pipelineRun}) {
                 <div className={`pipeline-run-status${pending || succeeded ? '' : ' pipeline-run-status--error'}`}
                      role={pending || succeeded ? 'status' : 'alert'}>
                     <span className="pipeline-run-status-title">
+                        {!pending && <ResultIcon className="pipeline-run-result-icon" aria-hidden="true"/>}
                         {pending ? `Deploying ${target}…` : endedTitle(current.status, target)}
                     </span>
-                    {pending && (
+                    {(pending || succeeded) && (
                         <div className="pipeline-run-progress">
-                            <ProgressBar percent={current.progress} label={current.progressMessage || 'Waiting to start'}/>
+                            <ProgressBar percent={succeeded ? 100 : current.progress}
+                                         label={succeeded ? 'Finished' : current.progressMessage || 'Waiting to start'}/>
                         </div>
                     )}
                     <span className="pipeline-run-status-detail">{detailText}</span>

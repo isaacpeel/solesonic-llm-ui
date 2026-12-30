@@ -56,8 +56,9 @@ describe('PipelineRun', () => {
         expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('80');
 
         await act(() => vi.advanceTimersByTimeAsync(2000));
-        expect(screen.getByRole('status').textContent).toBe('Deployed nba-agentRun 19 · took 4 min');
-        expect(screen.queryByRole('progressbar')).toBeNull();
+        const finishedAt = new Date('2026-12-30T12:04:00Z').toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+        expect(screen.getByRole('status').textContent).toBe(`Deployed nba-agentFinished100%Run 19 · took 4 min · finished ${finishedAt}`);
+        expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100');
 
         await act(() => vi.advanceTimersByTimeAsync(20000));
         expect(getPipelineRunMetadata).toHaveBeenCalledTimes(3);
@@ -83,12 +84,27 @@ describe('PipelineRun', () => {
         render(<PipelineRun pipelineRun={run({state})}/>);
 
         expect(screen.getByRole('alert').textContent).toBe(`${title}Stopped while testing · Run 19`);
+        expect(screen.queryByRole('progressbar')).toBeNull();
     });
 
     it('names the pipeline when it has no agents', () => {
         render(<PipelineRun pipelineRun={run({name: 'solesonic-llm-api', agents: null, state: 'pending', activity: null})}/>);
 
         expect(screen.getByRole('status').textContent).toContain('Deploying solesonic-llm-api…Waiting to start');
+    });
+});
+
+describe('getPipelineRunMetadata', () => {
+    it('refuses an answer that is not a run, so the card keeps what it had', async () => {
+        const {default: apiClient} = await import('../../src/client/ApiClient.js');
+        const {getPipelineRunMetadata: actual} = await vi.importActual('../../src/service/PipelineRunService.js');
+        const get = vi.spyOn(apiClient, 'get');
+
+        get.mockResolvedValueOnce({message: {message: "I've encountered an unknown exception."}});
+        await expect(actual('p1')).rejects.toThrow('p1');
+
+        get.mockResolvedValueOnce({pipelineRunId: 'p1', state: 'success'});
+        expect((await actual('p1')).status).toBe('success');
     });
 });
 

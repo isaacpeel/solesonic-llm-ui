@@ -10,6 +10,14 @@ export function elapsedText(startedIso) {
     return minutes < 1 ? 'started just now' : `started ${minutes} min ago`;
 }
 
+export function finishedText(finishedIso) {
+    const finished = finishedIso ? new Date(finishedIso) : null;
+
+    return finished && !Number.isNaN(finished.getTime())
+        ? `finished ${finished.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`
+        : null;
+}
+
 export function durationText(startedIso, finishedIso) {
     const milliseconds = Date.parse(finishedIso ?? '') - Date.parse(startedIso ?? '');
 

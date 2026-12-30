@@ -45,5 +45,11 @@ export function agentStatusLabel(status) {
 }
 
 export async function getPipelineRunMetadata(pipelineRunId) {
-    return normalizePipelineRun(await apiClient.get(`${config.pipelineRunsUri}/${pipelineRunId}/metadata`));
+    const pipelineRun = normalizePipelineRun(await apiClient.get(`${config.pipelineRunsUri}/${pipelineRunId}/metadata`));
+
+    if (!pipelineRun.pipelineRunId) {
+        throw new Error(`The status of deploy run ${pipelineRunId} could not be read.`);
+    }
+
+    return pipelineRun;
 }
