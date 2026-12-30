@@ -48,7 +48,7 @@ describe('PipelineRun', () => {
         render(<PipelineRun pipelineRun={run({started: '2026-12-30T12:00:00Z'})}/>);
 
         expect(facts()).toEqual({
-            Run: '19', ID: '1', Branch: 'main', Commit: '0123456', Started: `${at('2026-12-30T12:00:00Z')} · 3 min ago`,
+            Branch: 'main', Commit: '0123456', Started: `${at('2026-12-30T12:00:00Z')} · 3 min ago`,
         });
     });
 

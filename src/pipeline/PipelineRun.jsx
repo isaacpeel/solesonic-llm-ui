@@ -53,8 +53,6 @@ function PipelineRun({pipelineRun}) {
     const ResultIcon = succeeded ? CheckCircleIcon : XCircleIcon;
     const stopped = !pending && !succeeded ? stoppedText(current.progressMessage) : null;
     const facts = [
-        {label: 'Run', value: current.run},
-        {label: 'ID', value: current.repositoryId},
         {label: 'Branch', value: current.branch},
         {label: 'Commit', value: current.commit?.slice(0, 7), copyText: current.commit},
         {label: 'Started', value: timeWith(current.started, pending ? elapsedText(current.started)?.replace('started ', '') : null)},
@@ -111,9 +109,7 @@ function PipelineRun({pipelineRun}) {
 PipelineRun.propTypes = {
     pipelineRun: PropTypes.shape({
         pipelineRunId: PropTypes.string,
-        repositoryId: PropTypes.number,
         name: PropTypes.string,
-        run: PropTypes.number,
         status: PropTypes.string,
         progress: PropTypes.number,
         progressMessage: PropTypes.string,
