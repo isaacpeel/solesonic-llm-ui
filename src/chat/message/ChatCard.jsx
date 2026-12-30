@@ -11,6 +11,7 @@ import {traceUrlFor} from "../../util/traceLink.js";
 import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
 import MessageGeneratedVideos from "./MessageGeneratedVideos.jsx";
 import MessageGenerated3dModels from "./MessageGenerated3dModels.jsx";
+import MessagePipelineRuns from "./MessagePipelineRuns.jsx";
 import MessageFooter from "./MessageFooter.jsx";
 import CodeBlockCopyButton from "./CodeBlockCopyButton.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
@@ -127,6 +128,11 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
         <MessageGenerated3dModels models={generated3dModelList}/>
     ) : null;
 
+    const pipelineRunList = Array.isArray(message.pipelineRuns) ? message.pipelineRuns : [];
+    const pipelineRunCards = isAIMessage && pipelineRunList.length > 0 ? (
+        <MessagePipelineRuns pipelineRuns={pipelineRunList}/>
+    ) : null;
+
     const containerType = isElicitation ? SYSTEM : message.type;
     const cardClassName = isElicitation ? `${containerType} elicitation-resolved` : containerType;
     const isInfo = containerType === SYSTEM;
@@ -134,7 +140,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
 
     const text = isElicitation ? '' : message.text;
     const hasText = text && text.trim() !== '';
-    const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !isElicitation;
+    const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !pipelineRunCards && !isElicitation;
     const isSettledMessage = !isElicitation && !isStreaming && !message.ephemeral;
     const hasReplyFooter = isAIMessage && isSettledMessage && hasText;
     const mayBeSpoken = !!onToggleSpeech && hasReplyFooter && !isError && !message.systemGenerated;
@@ -178,6 +184,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
             <div className="message-text">
                 {errorHeader}
                 {children}
+                {pipelineRunCards}
                 {displayText && (
                     <div className="markdown-body">
                         <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>

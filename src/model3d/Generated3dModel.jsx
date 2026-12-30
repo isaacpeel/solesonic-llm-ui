@@ -23,6 +23,7 @@ function Generated3dModel({model}) {
     const [downloading, setDownloading] = useState(null);
     const [downloadError, setDownloadError] = useState(false);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+    const [zoomSlot, setZoomSlot] = useState(null);
     const frameRef = useRef(null);
 
     const modelId = current?.modelId;
@@ -97,6 +98,7 @@ function Generated3dModel({model}) {
                         modelId={modelId}
                         label={current.prompt || 'Generated 3D model'}
                         dimensionsMm={current.dimensionsMm}
+                        zoomSlot={zoomSlot}
                     />
                 ) : <Model3dSpinner/>)}
             </div>
@@ -108,6 +110,7 @@ function Generated3dModel({model}) {
             )}
             {completed && (
                 <MediaActions>
+                    <div ref={setZoomSlot}/>
                     {current.formats.map((format) => (
                         <MediaAction
                             key={format}

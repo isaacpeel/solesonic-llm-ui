@@ -114,6 +114,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
     const [infoOpen, setInfoOpen] = useState(true);
     const [downloadingFormat, setDownloadingFormat] = useState(null);
     const [downloadErrorKey, setDownloadErrorKey] = useState(null);
+    const [zoomSlot, setZoomSlot] = useState(null);
     const viewerRef = useRef(null);
     const closeButtonRef = useRef(null);
 
@@ -329,6 +330,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                                         label={label}
                                         dimensionsMm={item.dimensionsMm}
                                         admin={admin}
+                                        zoomSlot={zoomSlot}
                                     />
                                 </div>
                             )}
@@ -415,6 +417,7 @@ function MediaViewer({items, index, admin, hasMore, loadingMore, onIndexChange, 
                         </div>
 
                         <div className="media-viewer-actions">
+                            {modelCompleted && <div ref={setZoomSlot}/>}
                             {modelCompleted && item.formats.map((format) => (
                                 <button
                                     key={format}

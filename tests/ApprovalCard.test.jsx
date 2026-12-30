@@ -181,6 +181,48 @@ describe('ApprovalCard', () => {
         expect(onSubmit.mock.calls.map(([fields]) => fields.decision)).toEqual(['reject', 'approve']);
     });
 
+    it.each([
+        ['github.pull_request.create', 'Create PR', 'Cancel', null],
+        ['github.pull_request.approve', 'Approve PR', 'Cancel', null],
+        ['github.pull_request.comment', 'Post comment', 'Cancel', null],
+        ['github.pull_request.merge', 'Merge', 'Cancel', "A merge can't be undone from here."],
+        ['github.branch.create', 'Create', 'Cancel', null],
+        ['github.tag.create', 'Create', 'Cancel', null],
+        ['github.release.create', 'Publish', 'Cancel', null],
+        ['github.branch.delete', 'Delete', 'Keep it', "Izzy-bot can't bring it back."],
+        ['github.tag.delete', 'Delete', 'Keep it', "Izzy-bot can't bring it back."],
+        ['github.release.delete', 'Delete', 'Keep it', "Izzy-bot can't bring it back."],
+    ])('names the buttons of a %s card', (type, approve, reject, warning) => {
+        const onSubmit = vi.fn();
+        const elicitation = approvalElicitation({ fields: { repository: 'octo/app' }, editable: [] });
+        elicitation._meta['solesonic/interrupt'].proposal.type = type;
+        render(<Harness elicitation={elicitation} onSubmit={onSubmit} />);
+
+        expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([reject, approve]);
+        expect(document.querySelector('.approval-card-warning')?.textContent ?? null).toBe(warning);
+        fireEvent.click(screen.getByRole('button', { name: reject }));
+        fireEvent.click(screen.getByRole('button', { name: approve }));
+
+        expect(onSubmit.mock.calls.map(([fields]) => fields.decision)).toEqual(['reject', 'approve']);
+    });
+
+    it('merges only once a method is chosen', () => {
+        const elicitation = approvalElicitation({ fields: { repository: 'octo/app', method: '(choose)' }, editable: ['method'] });
+        elicitation._meta['solesonic/interrupt'].proposal.type = 'github.pull_request.merge';
+        elicitation.requestedSchema.properties = {
+            decision: elicitation.requestedSchema.properties.decision,
+            method: { type: 'string', title: 'Method', default: '', oneOf: [
+                { const: 'merge', title: 'Merge commit' }, { const: 'squash', title: 'Squash' }, { const: 'rebase', title: 'Rebase' },
+            ] },
+        };
+        render(<Harness elicitation={elicitation} onSubmit={vi.fn()} initialValues={{ decision: '', method: '' }} />);
+
+        const merge = screen.getByRole('button', { name: 'Merge' });
+        expect(merge.disabled).toBe(true);
+        fireEvent.change(screen.getByLabelText('Method'), { target: { value: 'squash' } });
+        expect(merge.disabled).toBe(false);
+    });
+
     it('says until when it is open relative to today', () => {
         const now = new Date(2026, 11, 31, 22, 0);
 

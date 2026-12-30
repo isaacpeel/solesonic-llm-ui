@@ -148,6 +148,7 @@ describe('useChatHistory', () => {
                     generatedImages: [],
                     generatedVideos: [],
                     generated3dModels: [],
+                    pipelineRuns: [],
                     _key: 'msg-1'
                 },
             ]);
@@ -321,6 +322,7 @@ describe('useChatHistory', () => {
                 generatedImages: [],
                 generatedVideos: [],
                 generated3dModels: [],
+                pipelineRuns: [],
                 _key: 'msg-1'
             },
             {
@@ -334,6 +336,7 @@ describe('useChatHistory', () => {
                 generatedImages: [],
                 generatedVideos: [],
                 generated3dModels: [],
+                pipelineRuns: [],
                 _key: 'msg-2',
                 notifications: ['Jira workflow started'],
             },
@@ -617,6 +620,7 @@ describe('mergeFetchedChatHistoryWithLocalNotifications', () => {
                 generatedImages: [],
                 generatedVideos: [],
                 generated3dModels: [],
+                pipelineRuns: [],
                 _key: 'msg-1'
             },
         ]);

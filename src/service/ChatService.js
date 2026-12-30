@@ -1,11 +1,13 @@
 import apiClient, {ApiError, readApiErrorBody} from '../client/ApiClient.js';
 import { parseSseStream } from '../client/parseSseStream.js';
 import authService from './AuthService.js';
+import {apiFetch} from '../connection/connectionStatus.js';
 import config from "../properties/ApplicationProperties";
 import {getProgressNotificationText} from './ProgressNotificationService.js';
 import {normalizeGeneratedImage} from './ImageGenerationService.js';
 import {normalizeGeneratedVideo} from './VideoGenerationService.js';
 import {normalizeGenerated3dModel} from './Model3dService.js';
+import {normalizePipelineRun} from './PipelineRunService.js';
 import {SYSTEM as SYSTEM_MESSAGE_TYPE} from '../chat/message/ChatMessage.jsx';
 import {isAnalyzableCode} from '../util/analyzeRequest.js';
 import {TOOL_ACTIVITY_EVENT} from '../chat/activity/toolActivity.js';
@@ -27,6 +29,7 @@ export const CUSTOM_ATTACHMENT = "attachment";
 export const CUSTOM_IMAGE = "image";
 export const CUSTOM_VIDEO = "video";
 export const CUSTOM_MODEL_3D = "model3d";
+export const CUSTOM_PIPELINE = "pipeline";
 export const CUSTOM_FAILURE = "failure";
 export const CUSTOM_CANCEL = "cancel";
 export const CUSTOM_INTEREST_OFFER = "interest_offer";
@@ -145,6 +148,16 @@ export function extractGenerated3dModels(payload) {
     return candidates
         .map((candidate) => normalizeGenerated3dModel(candidate))
         .filter((generated3dModel) => !!generated3dModel.modelId);
+}
+
+export function extractPipelineRuns(payload) {
+    const candidates = Array.isArray(payload?.pipelineRuns)
+        ? payload.pipelineRuns
+        : payload?.pipelineRunId ? [payload] : [];
+
+    return candidates
+        .map((candidate) => normalizePipelineRun(candidate))
+        .filter((pipelineRun) => !!pipelineRun.pipelineRunId);
 }
 
 /*
@@ -371,6 +384,7 @@ function handleRunFinished(runFinishedData, {
     attachGeneratedImages,
     attachGeneratedVideos,
     attachGenerated3dModels,
+    attachPipelineRuns,
     setActiveElicitation,
     setElicitationSubmitting,
 }) {
@@ -394,6 +408,12 @@ function handleRunFinished(runFinishedData, {
 
         if (finished3dModels.length > 0) {
             attachGenerated3dModels?.(finished3dModels);
+        }
+
+        const finishedPipelineRuns = extractPipelineRuns(result?.message ?? result);
+
+        if (finishedPipelineRuns.length > 0) {
+            attachPipelineRuns?.(finishedPipelineRuns);
         }
 
         /*
@@ -422,7 +442,7 @@ function handleRunError(runErrorData, {appendErrorMessage, stopStreamingLastAIMe
     setElicitationSubmitting(false);
 }
 
-function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, attachGenerated3dModels, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
+function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, attachGeneratedImages, attachGeneratedVideos, attachGenerated3dModels, attachPipelineRuns, updateAttachmentStatus, appendErrorMessage, recordToolActivity}) {
     const customValue = customEventData?.value;
 
     switch (customEventData?.name) {
@@ -458,6 +478,15 @@ function handleCustomEvent(customEventData, {chatId, appendNotificationMessage, 
 
             if (streamed3dModels.length > 0) {
                 attachGenerated3dModels?.(streamed3dModels);
+            }
+
+            break;
+        }
+        case CUSTOM_PIPELINE: {
+            const streamedPipelineRuns = extractPipelineRuns(customValue);
+
+            if (streamedPipelineRuns.length > 0) {
+                attachPipelineRuns?.(streamedPipelineRuns);
             }
 
             break;
@@ -542,7 +571,7 @@ const chatService = {
         }
 
         await withIdleWatchdog(signal, async (idleWatchdog) => {
-            const response = await fetch(uri, {
+            const response = await apiFetch(uri, {
                 method,
                 body: JSON.stringify(normalizePayload(payload)),
                 signal: idleWatchdog.signal,
@@ -584,7 +613,7 @@ const chatService = {
             const requestResume = async ({forceRefresh = false} = {}) => {
                 const token = await authService.getAccessToken({forceRefresh});
 
-                return await fetch(uri, {
+                return await apiFetch(uri, {
                     method: 'GET',
                     signal: idleWatchdog.signal,
                     headers: buildResumeHeaders(token, lastEventId),

@@ -1,3 +1,4 @@
+import {apiFetch} from '../connection/connectionStatus.js';
 import {SYSTEM} from "../chat/message/ChatMessage.jsx";
 import authService from '../service/AuthService.js';
 
@@ -56,7 +57,7 @@ async function executeRequest(method, uri, data, noOp) {
     let response;
 
     try {
-        response = await fetch(uri, init);
+        response = await apiFetch(uri, init);
     } catch (networkError) {
         if (noOp) {
             return undefined;
@@ -77,7 +78,7 @@ async function executeRequest(method, uri, data, noOp) {
             init.headers['Authorization'] = `Bearer ${freshToken}`;
 
             try {
-                response = await fetch(uri, init);
+                response = await apiFetch(uri, init);
             } catch (retryNetworkError) {
                 if (noOp) {
                     return undefined;

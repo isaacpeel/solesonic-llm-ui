@@ -30,6 +30,14 @@ vi.mock('../../src/service/GoogleAuthService.js', () => ({
     },
 }));
 
+vi.mock('../../src/service/GithubAuthService.js', () => ({
+    default: {
+        authUri: vi.fn().mockResolvedValue({uri: 'https://github.com/login/oauth/authorize'}),
+        connection: vi.fn().mockResolvedValue({connected: false, login: null}),
+        revoke: vi.fn().mockResolvedValue({}),
+    },
+}));
+
 vi.mock('../../src/service/UserPreferencesService.js', () => ({
     default: {
         get: vi.fn().mockResolvedValue({}),

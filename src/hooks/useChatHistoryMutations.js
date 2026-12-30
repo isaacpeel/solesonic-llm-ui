@@ -221,6 +221,10 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         upsertIntoHistory(setChatHistory, 'generatedVideos', 'videoId', generatedVideos);
     }, [setChatHistory]);
 
+    const upsertPipelineRuns = useCallback((pipelineRuns) => {
+        upsertIntoHistory(setChatHistory, 'pipelineRuns', 'pipelineRunId', pipelineRuns);
+    }, [setChatHistory]);
+
     const upsertGenerated3dModels = useCallback((generated3dModels) => {
         upsertIntoHistory(setChatHistory, 'generated3dModels', 'modelId', generated3dModels);
     }, [setChatHistory]);
@@ -447,6 +451,7 @@ function useChatHistoryMutations({setChatHistory, setChatId, adoptedChatIdRef}) 
         attachGeneratedImagesToLastAIMessage,
         upsertGeneratedVideos,
         upsertGenerated3dModels,
+        upsertPipelineRuns,
         mergeMetadataIntoLastAIMessage,
         stopStreamingLastAIMessage,
         appendSystemMessage,

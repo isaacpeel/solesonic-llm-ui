@@ -5,6 +5,8 @@ vi.mock('../../src/hooks/useGeneratedImageUrl.js', () => ({
     default: vi.fn(),
 }));
 
+vi.mock('../../src/context/useFeatureFlags.jsx', () => ({useFeatureFlags: () => ({mediaDetails: true})}));
+
 import GeneratedImage from '../../src/image/GeneratedImage.jsx';
 import useGeneratedImageUrl from '../../src/hooks/useGeneratedImageUrl.js';
 

@@ -309,6 +309,22 @@
     cursor: default;
 }
 
+.media-viewer-actions .generated-3d-model-zoom {
+    background-color: var(--viewer-surface-raised);
+    border-color: var(--viewer-border);
+    border-radius: 8px;
+}
+
+.media-viewer-actions .generated-3d-model-zoom button {
+    min-width: 0;
+    color: var(--viewer-text);
+    border-color: var(--viewer-border);
+}
+
+.media-viewer-actions .generated-3d-model-zoom button:hover:not([aria-disabled='true']) {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
 .media-viewer-button--primary {
     background-color: var(--viewer-accent);
     border-color: var(--viewer-accent);

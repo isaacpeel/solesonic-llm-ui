@@ -10,6 +10,8 @@ vi.mock('../../src/hooks/useSignedInUserId.js', () => ({
     default: () => 'user-1',
 }));
 
+vi.mock('../../src/context/useFeatureFlags.jsx', () => ({useFeatureFlags: () => ({mediaDetails: true})}));
+
 import GeneratedVideo from '../../src/video/GeneratedVideo.jsx';
 import {fetchVideoBlob} from '../../src/service/VideoGenerationService.js';
 

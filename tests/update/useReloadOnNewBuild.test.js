@@ -51,6 +51,35 @@ async function resume() {
     });
 }
 
+it('offers the reload to someone looking at the page, but not during a turn', async () => {
+    const {result, rerender, reload} = renderReloader();
+    expect(result.current.updateReady).toBe(false);
+
+    await runIntervalCheck();
+    expect(result.current.updateReady).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+
+    const idleTurn = chatTurn;
+    chatTurn = {...idleTurn, turnInProgress: true};
+    rerender();
+    expect(result.current.updateReady).toBe(false);
+
+    chatTurn = idleTurn;
+    rerender();
+    act(() => result.current.reloadNow());
+    expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it('checks at once when a part of the page no longer loads', async () => {
+    const {result} = renderReloader();
+
+    await act(async () => {
+        window.dispatchEvent(new Event('vite:preloadError'));
+    });
+
+    expect(result.current.updateReady).toBe(true);
+});
+
 function hide() {
     isPageHidden.mockReturnValue(true);
     act(() => hiddenCallback());

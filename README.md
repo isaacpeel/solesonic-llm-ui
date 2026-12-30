@@ -289,7 +289,9 @@ Example elicitation answer (`content` is a JSON string; only `action` reaches th
 
 - `fetchCommands(command)` — fetches available slash command suggestions, optionally filtered by partial command text
 
-The catalog includes built-ins alongside MCP-sourced commands. A selected command is sent as `commands: ["<name>"]` with the text after it as `chatMessage`, which may be empty, and its user bubble renders a `/<name>` badge both live and after a reload.
+The API offers no slash commands at present: it lists only the ones named in its `solesonic.llm.slash-commands.names`, so the list stays closed until one is added there. `logs` is listed for the "Analyze" button on error messages, and `useSlashCommands` leaves it out.
+
+The catalog can include built-ins alongside MCP-sourced commands. A selected command is sent as `commands: ["<name>"]` with the text after it as `chatMessage`, which may be empty, and its user bubble renders a `/<name>` badge both live and after a reload.
 
 `/model` is the exception: its `commandType` is `model`, which `src/chat/command/settingCommands.js` treats as a *setting* command. Selecting it never becomes a chip or a send — it opens `ModelPicker` above the composer (state in `src/hooks/useChatModel.js`). In an existing chat a pick is applied at once; in a new chat it is held and sent as `model` on the first message only. Nothing about `/model` is added to the transcript; a status line under it confirms the change.
 

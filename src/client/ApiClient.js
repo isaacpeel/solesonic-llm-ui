@@ -1,4 +1,5 @@
 import authService from '../service/AuthService.js';
+import {apiFetch} from '../connection/connectionStatus.js';
 
 export class ApiError extends Error {
     constructor({ message, status, method, uri, code, serverMessage, usernames }) {
@@ -48,13 +49,13 @@ async function request(method, uri, { body, headers = {}, noOp = false, response
         ...(keepalive ? { keepalive } : {}),
     };
 
-    let response = await fetch(uri, init);
+    let response = await apiFetch(uri, init);
 
     if (response.status === 401) {
         const refreshedToken = await authService.getAccessToken();
         if (refreshedToken) {
             init.headers = { ...init.headers, Authorization: `Bearer ${refreshedToken}` };
-            response = await fetch(uri, init);
+            response = await apiFetch(uri, init);
         }
     }
 

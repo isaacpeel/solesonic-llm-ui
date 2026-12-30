@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import {useFeatureFlags} from '../context/useFeatureFlags.jsx';
 import MessageCopyButton from '../chat/message/MessageCopyButton.jsx';
 import './MediaActions.css';
 
@@ -41,6 +42,12 @@ MediaAction.propTypes = {
 };
 
 export function MediaDetailsToggle({open, onToggle, controls}) {
+    const {mediaDetails} = useFeatureFlags();
+
+    if (!mediaDetails) {
+        return null;
+    }
+
     return (
         <MediaAction label="Details" onClick={onToggle} aria-expanded={open} aria-controls={controls}>
             <span className={`media-action-chevron${open ? ' media-action-chevron--expanded' : ''}`} aria-hidden="true">
@@ -57,6 +64,12 @@ MediaDetailsToggle.propTypes = {
 };
 
 export function MediaDetails({id, rows}) {
+    const {mediaDetails} = useFeatureFlags();
+
+    if (!mediaDetails) {
+        return null;
+    }
+
     return (
         <dl className="media-details" id={id}>
             {rows.map((row) => (

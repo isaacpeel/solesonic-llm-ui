@@ -25,15 +25,18 @@ import AdminSettings from "./admin/AdminSettings.jsx";
 import AdminIndex from "./admin/AdminIndex.jsx";
 import {SETTINGS_SECTIONS} from "./settings/settingsSections.js";
 import GoogleAuthCallback from "./settings/connections/GoogleAuthCallback.jsx";
+import GithubAuthCallback from "./settings/connections/GithubAuthCallback.jsx";
 import AtlassianAuthCallback from "./settings/connections/AtlassianAuthCallback.jsx";
 import Header from "./common/Header.jsx";
 import {SharedDataProvider} from "./context/SharedDataContext.jsx";
 import {SpeechPreferencesProvider} from "./context/SpeechPreferencesContext.jsx";
+import {FeatureFlagsProvider} from "./context/FeatureFlagsContext.jsx";
 import {ChatTurnProvider} from "./context/ChatTurnContext.jsx";
 import AuthenticationWrapper from "./authorizer/AuthenticationWrapper.jsx";
 import PushSubscriptionSync from "./push/PushSubscriptionSync.jsx";
 import usePushNavigation from "./push/usePushNavigation.js";
 import ReloadOnNewBuild from "./update/ReloadOnNewBuild.jsx";
+import ConnectionBanner from "./connection/ConnectionBanner.jsx";
 
 const Layout = () => (
     <div>
@@ -94,6 +97,7 @@ export const routes = [
                 ]
             },
             {path: "google/auth/callback", element: <GoogleAuthCallback/>},
+            {path: "github/auth/callback", element: <GithubAuthCallback/>},
             {path: "atlassian/auth/callback", element: <AtlassianAuthCallback/>},
         ]
     }
@@ -111,10 +115,13 @@ const App = () => {
             <PushSubscriptionSync/>
             <SharedDataProvider>
                 <SpeechPreferencesProvider>
-                    <ChatTurnProvider>
-                        <ReloadOnNewBuild/>
-                        <RouterProvider router={router}/>
-                    </ChatTurnProvider>
+                    <FeatureFlagsProvider>
+                        <ChatTurnProvider>
+                            <ReloadOnNewBuild/>
+                            <ConnectionBanner/>
+                            <RouterProvider router={router}/>
+                        </ChatTurnProvider>
+                    </FeatureFlagsProvider>
                 </SpeechPreferencesProvider>
             </SharedDataProvider>
         </AuthenticationWrapper>
