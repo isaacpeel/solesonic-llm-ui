@@ -33,3 +33,18 @@
     outline: 2px solid var(--text-color);
     outline-offset: 2px;
 }
+
+@media (hover: none) and (pointer: coarse) {
+    .message-delete-button:not(:focus-visible) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .message-actions:has(> .message-actions-buttons > .message-delete-button:only-child:not(:focus-visible)) {
+        min-height: 0;
+        padding: 0;
+    }
+}

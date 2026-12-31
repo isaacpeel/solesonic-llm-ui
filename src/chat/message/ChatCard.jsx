@@ -1,9 +1,9 @@
 import PropTypes from "prop-types";
-import {useMemo} from "react";
+import {useMemo, useState} from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
-import {ExclamationTriangleIcon} from "@heroicons/react/20/solid";
+import {ExclamationTriangleIcon, TrashIcon} from "@heroicons/react/20/solid";
 import {buildStreamingMarkdownDisplay} from "../../util/streamingMarkdown.js";
 import {speechSegments} from "../../util/speechText.js";
 import {renderLatexArrows} from "../../util/latexArrows.js";
@@ -14,9 +14,12 @@ import MessageGenerated3dModels from "./MessageGenerated3dModels.jsx";
 import MessagePipelineRuns from "./MessagePipelineRuns.jsx";
 import MessageActivities from "./MessageActivities.jsx";
 import MessageFooter from "./MessageFooter.jsx";
+import MessageDeleteConfirmation from "./MessageDeleteConfirmation.jsx";
+import useSwipeLeft from "../../hooks/useSwipeLeft.js";
 import CodeBlockCopyButton from "./CodeBlockCopyButton.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
 import "./ChatMessage.css";
+import "./MessageSwipe.css";
 
 const CITATION_TEXT_PATTERN = /^\[\d+]$/;
 
@@ -62,7 +65,7 @@ const codeChildLanguage = (children) => {
 
 const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
 
-function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, showResponseMetadata = true, showTraceLink = false, speaking = false, onToggleSpeech}) {
+function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, deleteConfirmation, showResponseMetadata = true, showTraceLink = false, speaking = false, onToggleSpeech}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
     const components = useMemo(() => ({
@@ -153,6 +156,19 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
     );
     const isDeletable = !!onDelete && !!message.messageId && isSettledMessage && !isError
         && !message.systemGenerated && (isAIMessage || message.type === USER);
+    const [askedBySwipe, setAskedBySwipe] = useState(false);
+    const canDelete = isDeletable && !deleteBusy;
+    const {surfaceRef, swipeHandlers} = useSwipeLeft({
+        enabled: canDelete && !deleteConfirmation,
+        onSwipeLeft: () => {
+            setAskedBySwipe(true);
+            onDelete(message);
+        },
+    });
+    const handleDeleteButton = (deletedMessage) => {
+        setAskedBySwipe(false);
+        onDelete(deletedMessage);
+    };
     const isTraceable = showTraceLink && isSettledMessage && !message.systemGenerated
         && (isAIMessage || message.type === ERROR);
     const traceUrl = isTraceable ? traceUrlFor(message) : null;
@@ -215,17 +231,24 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
     }
 
     return (
-        <div className="message-with-actions">
-            {card}
-            <MessageFooter
-                message={message}
-                showResponseMetadata={showResponseMetadata && hasReplyFooter}
-                showCopy={hasReplyFooter}
-                traceUrl={traceUrl}
-                onDelete={isDeletable && !deleteBusy ? onDelete : undefined}
-                speaking={speaking}
-                onToggleSpeech={isSpeakable ? onToggleSpeech : undefined}
-            />
+        <div className={joinClassNames("message-with-actions", isDeletable && "message-with-actions--swipeable")} {...swipeHandlers}>
+            <div className="message-swipe" ref={surfaceRef}>
+                {isDeletable && <span className="message-swipe-hint" aria-hidden="true"><TrashIcon/></span>}
+                {card}
+            </div>
+            {deleteConfirmation ? (
+                <MessageDeleteConfirmation {...deleteConfirmation} busy={deleteBusy} takeFocus={!askedBySwipe}/>
+            ) : (
+                <MessageFooter
+                    message={message}
+                    showResponseMetadata={showResponseMetadata && hasReplyFooter}
+                    showCopy={hasReplyFooter}
+                    traceUrl={traceUrl}
+                    onDelete={canDelete ? handleDeleteButton : undefined}
+                    speaking={speaking}
+                    onToggleSpeech={isSpeakable ? onToggleSpeech : undefined}
+                />
+            )}
         </div>
     );
 }
@@ -237,6 +260,11 @@ ChatCard.propTypes = {
     onExpandImage: PropTypes.func,
     onDelete: PropTypes.func,
     deleteBusy: PropTypes.bool,
+    deleteConfirmation: PropTypes.shape({
+        deleting: PropTypes.bool,
+        onCancel: PropTypes.func.isRequired,
+        onConfirm: PropTypes.func.isRequired,
+    }),
     showResponseMetadata: PropTypes.bool,
     showTraceLink: PropTypes.bool,
     speaking: PropTypes.bool,

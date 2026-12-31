@@ -1,0 +1,54 @@
+.message-with-actions--swipeable {
+    touch-action: pan-y;
+}
+
+.message-swipe {
+    position: relative;
+}
+
+.message-swipe > .message {
+    transform: translateX(var(--swipe-offset, 0));
+    transition: transform 0.2s ease-out;
+}
+
+.message-swipe:not(.message-swipe--dragging) > .message {
+    transform: none;
+}
+
+.message-swipe--dragging > .message {
+    transition: none;
+}
+
+.message-swipe-hint {
+    position: absolute;
+    top: 0;
+    right: 12px;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    color: var(--text-color);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.message-swipe-hint svg {
+    position: sticky;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+}
+
+.message-swipe--dragging .message-swipe-hint {
+    opacity: 0.5;
+}
+
+.message-swipe--armed .message-swipe-hint {
+    color: #eb5757;
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .message-swipe > .message {
+        transition: none;
+    }
+}

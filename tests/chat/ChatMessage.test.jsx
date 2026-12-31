@@ -478,7 +478,7 @@ describe('ChatMessage', () => {
             expect(wrapper).not.toBeNull();
             expect(wrapper.querySelector('.message-actions .message-copy-button')).not.toBeNull();
             /* The row must follow the card, not precede it. */
-            expect(wrapper.children[0].classList.contains('message')).toBe(true);
+            expect(wrapper.children[0].querySelector(':scope > .message')).not.toBeNull();
             expect(wrapper.children[1].classList.contains('message-actions')).toBe(true);
         });
 
@@ -789,5 +789,54 @@ describe('Delete message', () => {
         render(<ChatMessage message={buildMessage({text: 'Hello', messageId: 'message-1', ...overrides})} onDelete={vi.fn()}/>);
 
         expect(deleteButton()).toBeNull();
+    });
+});
+
+describe('Swiping a message left', () => {
+    const swipe = (element, points) => {
+        const [start, ...moves] = points.map(([clientX, clientY]) => ({touches: [{clientX, clientY}]}));
+        fireEvent.touchStart(element, start);
+        moves.forEach((move) => fireEvent.touchMove(element, move));
+        fireEvent.touchEnd(element, {touches: []});
+    };
+
+    const renderDeletable = (props = {}) => {
+        const onDelete = vi.fn();
+        const message = buildMessage({text: 'Hello', messageId: 'message-1'});
+        render(<ChatMessage message={message} onDelete={onDelete} {...props}/>);
+
+        return {onDelete, message, text: screen.getByText('Hello')};
+    };
+
+    it('asks to delete that message', () => {
+        const {onDelete, message, text} = renderDeletable();
+        swipe(text, [[300, 100], [270, 102], [200, 105]]);
+        expect(onDelete).toHaveBeenCalledExactlyOnceWith(message);
+    });
+
+    it.each([
+        ['is too short', [[300, 100], [250, 100]]],
+        ['goes right', [[200, 100], [300, 100]]],
+        ['starts as a scroll', [[300, 100], [295, 130], [180, 140]]],
+        ['is taken back', [[300, 100], [200, 100], [290, 100]]],
+    ])('does nothing when the swipe %s', (_description, points) => {
+        const {onDelete, text} = renderDeletable();
+        swipe(text, points);
+        expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    it('does nothing while a turn is running', () => {
+        const {onDelete, text} = renderDeletable({deleteBusy: true});
+        swipe(text, [[300, 100], [200, 100]]);
+        expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    it('leaves a sideways scroll inside the message alone', () => {
+        const {onDelete, text} = renderDeletable();
+        text.style.overflowX = 'auto';
+        Object.defineProperty(text, 'scrollWidth', {value: 500});
+        Object.defineProperty(text, 'clientWidth', {value: 200});
+        swipe(text, [[300, 100], [200, 100]]);
+        expect(onDelete).not.toHaveBeenCalled();
     });
 });

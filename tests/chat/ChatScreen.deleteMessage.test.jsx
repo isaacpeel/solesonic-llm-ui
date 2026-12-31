@@ -86,15 +86,15 @@ async function renderScreen() {
     return view;
 }
 
-function openDialogFor(text) {
+function askToDelete(text) {
     const container = screen.getByText(text).closest('.chat-message-container');
     fireEvent.click(within(container).getByRole('button', {name: 'Delete message'}));
 
-    return screen.getByRole('dialog');
+    return screen.getByRole('group', {name: 'Delete message?'});
 }
 
 function confirmDeleting(text) {
-    fireEvent.click(within(openDialogFor(text)).getByRole('button', {name: 'Delete'}));
+    fireEvent.click(within(askToDelete(text)).getByRole('button', {name: 'Delete'}));
 }
 
 describe('deleting a message from the chat screen', () => {
@@ -107,15 +107,40 @@ describe('deleting a message from the chat screen', () => {
 
     it('asks first, opens on Cancel, and deletes nothing when cancelled', async () => {
         await renderScreen();
-        const dialog = openDialogFor('What is a lighthouse?');
-        const cancel = within(dialog).getByRole('button', {name: 'Cancel'});
+        const confirmation = askToDelete('What is a lighthouse?');
+        const cancel = within(confirmation).getByRole('button', {name: 'Cancel'});
 
+        expect(screen.getByText('What is a lighthouse?').closest('.message-with-actions').contains(confirmation)).toBe(true);
         expect(document.activeElement).toBe(cancel);
         fireEvent.click(cancel);
 
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
         expect(chatService.deleteChatMessage).not.toHaveBeenCalled();
         expect(screen.getByText('What is a lighthouse?')).toBeTruthy();
+    });
+
+    it('asks below the message that was swiped left', async () => {
+        await renderScreen();
+        const text = screen.getByText('A tower with a light.');
+
+        fireEvent.touchStart(text, {touches: [{clientX: 300, clientY: 100}]});
+        fireEvent.touchMove(text, {touches: [{clientX: 200, clientY: 104}]});
+        fireEvent.touchEnd(text, {touches: []});
+
+        const confirmation = screen.getByRole('group', {name: 'Delete message?'});
+        expect(text.closest('.message-with-actions').contains(confirmation)).toBe(true);
+        expect(document.activeElement).toBe(document.body);
+        expect(chatService.deleteChatMessage).not.toHaveBeenCalled();
+    });
+
+    it('cancels on Escape and hands focus back to the message', async () => {
+        await renderScreen();
+        const confirmation = askToDelete('What is a lighthouse?');
+
+        fireEvent.keyDown(confirmation, {key: 'Escape'});
+
+        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
+        expect(document.activeElement).toBe(screen.getAllByRole('button', {name: 'Delete message'})[0]);
     });
 
     it('removes only that message and says so on a 204', async () => {
@@ -127,7 +152,7 @@ describe('deleting a message from the chat screen', () => {
         await waitFor(() => expect(screen.queryByText('What is a lighthouse?')).toBeNull());
         expect(chatService.deleteChatMessage).toHaveBeenCalledWith('chat-1', 'message-1');
         expect(screen.getByText('A tower with a light.')).toBeTruthy();
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
         expect(toast.success).toHaveBeenCalledWith('Message deleted');
         expect(document.activeElement).not.toBe(screen.getByLabelText('Composer'));
     });
@@ -154,7 +179,7 @@ describe('deleting a message from the chat screen', () => {
 
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith(notice));
         expect(screen.getByText('A tower with a light.')).toBeTruthy();
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
         expect(toast.success).not.toHaveBeenCalled();
     });
 
@@ -162,9 +187,9 @@ describe('deleting a message from the chat screen', () => {
         chatService.deleteChatMessage.mockReturnValue(new Promise(() => {}));
         await renderScreen();
 
-        const dialog = openDialogFor('What is a lighthouse?');
-        fireEvent.click(within(dialog).getByRole('button', {name: 'Delete'}));
-        fireEvent.click(within(dialog).getByRole('button', {name: 'Deleting…'}));
+        const confirmation = askToDelete('What is a lighthouse?');
+        fireEvent.click(within(confirmation).getByRole('button', {name: 'Delete'}));
+        fireEvent.click(within(confirmation).getByRole('button', {name: 'Deleting…'}));
 
         expect(chatService.deleteChatMessage).toHaveBeenCalledTimes(1);
     });
@@ -179,26 +204,26 @@ describe('deleting a message from the chat screen', () => {
 
         act(() => openChat('chat-2'));
         await screen.findByText('Another conversation');
-        expect(screen.queryByRole('dialog')).toBeNull();
-        const dialog = openDialogFor('Another conversation');
+        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
+        const confirmation = askToDelete('Another conversation');
 
         await act(async () => finishDelete(null));
 
-        expect(within(dialog).getByRole('button', {name: 'Delete'}).disabled).toBe(false);
-        expect(screen.getByRole('dialog')).toBe(dialog);
+        expect(within(confirmation).getByRole('button', {name: 'Delete'}).disabled).toBe(false);
+        expect(screen.getByRole('group', {name: 'Delete message?'})).toBe(confirmation);
         expect(screen.getAllByText('Another conversation').length).toBeGreaterThan(0);
     });
 
     it('does not ask again on returning to a chat left with the question open', async () => {
         await renderScreen();
-        openDialogFor('What is a lighthouse?');
+        askToDelete('What is a lighthouse?');
 
         act(() => openChat('chat-2'));
         await screen.findByText('Another conversation');
         act(() => openChat('chat-1'));
         await screen.findByText('What is a lighthouse?');
 
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
     });
 
     it('offers no delete while a turn is running', async () => {
@@ -210,11 +235,11 @@ describe('deleting a message from the chat screen', () => {
 
     it('will not confirm once a turn has started', async () => {
         const {rerender} = await renderScreen();
-        const dialog = openDialogFor('What is a lighthouse?');
+        const confirmation = askToDelete('What is a lighthouse?');
 
         turn.inProgress = true;
         rerender(<ChatScreen/>);
 
-        expect(within(dialog).getByRole('button', {name: 'Delete'}).disabled).toBe(true);
+        expect(within(confirmation).getByRole('button', {name: 'Delete'}).disabled).toBe(true);
     });
 });

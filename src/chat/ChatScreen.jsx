@@ -9,7 +9,6 @@ import {GROUPS} from "../authorizer/roles.js";
 import './ChatScreen.css';
 
 import ChatMessage, {USER} from "./message/ChatMessage.jsx";
-import DeleteMessageDialog from "./message/DeleteMessageDialog.jsx";
 import ChatHeader from "./header/ChatHeader.jsx";
 import {ASSISTANT_NAME, latestModelName, latestResponseKey, latestResponseStats} from "./message/messageIdentity.js";
 import ChatInput from "./composer/ChatInput.jsx";
@@ -289,6 +288,11 @@ function ChatScreen() {
                             analyzeBusy={loading}
                             onDelete={messageDeletion.requestDelete}
                             deleteBusy={loading}
+                            deleteConfirmation={entry.messageId && entry.messageId === messageDeletion.messageToDelete?.messageId ? {
+                                deleting: messageDeletion.deleting,
+                                onCancel: messageDeletion.cancelDelete,
+                                onConfirm: messageDeletion.confirmDelete,
+                            } : undefined}
                             showTraceLink={showTraceLink}
                             speaking={speechPlayer.activeKey === entry._key}
                             onToggleSpeech={handleToggleSpeech}
@@ -337,17 +341,6 @@ function ChatScreen() {
                     <AttachmentLightbox
                         attachment={lightboxAttachment}
                         onClose={closeLightbox}
-                    />
-                )}
-
-                {messageDeletion.messageToDelete && (
-                    <DeleteMessageDialog
-                        key={messageDeletion.messageToDelete.messageId}
-                        text={messageDeletion.messageToDelete.text}
-                        streaming={loading}
-                        deleting={messageDeletion.deleting}
-                        onCancel={messageDeletion.cancelDelete}
-                        onConfirm={messageDeletion.confirmDelete}
                     />
                 )}
 
