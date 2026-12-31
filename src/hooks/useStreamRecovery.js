@@ -79,7 +79,9 @@ export function hasSettledTurn(chatDetails, userMessageId) {
 
         const hasPipelineRuns = Array.isArray(chatMessage.pipelineRuns) && chatMessage.pipelineRuns.length > 0;
 
-        return hasText || hasGeneratedImages || hasPipelineRuns;
+        const hasActivities = Array.isArray(chatMessage.activities) && chatMessage.activities.length > 0;
+
+        return hasText || hasGeneratedImages || hasPipelineRuns || hasActivities;
     });
 }
 

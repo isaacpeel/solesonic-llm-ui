@@ -3,6 +3,7 @@ import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {useState} from 'react';
 
 import CalendarCard from '../../src/calendar/CalendarCard.jsx';
+import ChatMessage from '../../src/chat/message/ChatMessage.jsx';
 import MessageActivities from '../../src/chat/message/MessageActivities.jsx';
 import chatService from '../../src/service/ChatService.js';
 import useChatHistoryMutations from '../../src/hooks/useChatHistoryMutations.js';
@@ -84,6 +85,14 @@ describe('CalendarCard', () => {
 });
 
 describe('the calendar in a turn', () => {
+    it('can be the whole reply', () => {
+        const {container} = render(<ChatMessage message={{type: 'ASSISTANT', messageId: 'm1', text: '', activities: [activity]}}/>);
+
+        expect(screen.getByTestId('calendar-card')).not.toBeNull();
+        expect(screen.queryByText('Thinking')).toBeNull();
+        expect(container.querySelector('.markdown-body')).toBeNull();
+    });
+
     it('takes a card from the stream and again from the finished message', () => {
         const attachActivities = vi.fn();
 
