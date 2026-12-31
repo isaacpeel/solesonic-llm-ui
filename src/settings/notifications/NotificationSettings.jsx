@@ -29,6 +29,7 @@ const PREFERENCE_TOGGLES = [
     {key: "sessionInvites", label: "Invitations to a shared session"},
     {key: "sessionTurns", label: "Shared sessions activity"},
     {key: "jobUpdates", label: "Job alerts"},
+    {key: "scheduledActions", label: "Reminders and scheduled actions"},
 ];
 
 const DEFAULT_PREFERENCES = {
@@ -39,6 +40,7 @@ const DEFAULT_PREFERENCES = {
     sessionInvites: true,
     sessionTurns: true,
     jobUpdates: true,
+    scheduledActions: true,
 };
 
 const LOAD_FAILED_MESSAGE = "Could not load your notification settings.";

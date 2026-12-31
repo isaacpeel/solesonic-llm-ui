@@ -8,6 +8,7 @@ const FIELD_LABELS = {
     issueType: 'Type',
     startDate: 'Start',
     endDate: 'End',
+    firstRun: 'First run',
 };
 
 function fieldLabel(name) {
@@ -50,6 +51,12 @@ const ACTIONS = {
     'github.branch.delete': GITHUB_DELETE,
     'github.tag.delete': GITHUB_DELETE,
     'github.release.delete': GITHUB_DELETE,
+    'google.event.create': { approve: 'Approve', reject: 'Cancel' },
+    'google.event.update': { approve: 'Approve', reject: 'Cancel' },
+    'google.event.delete': { approve: 'Delete', reject: 'Keep it' },
+    'google.task.create': { approve: 'Approve', reject: 'Cancel' },
+    'google.task.update': { approve: 'Approve', reject: 'Cancel' },
+    'google.task.delete': { approve: 'Delete', reject: 'Keep it' },
 };
 
 const DEFAULT_ACTIONS = { approve: 'Approve', reject: 'Reject' };

@@ -122,7 +122,7 @@ describe('UserSettings navigation', () => {
     it('offers one merged Connections entry rather than per-provider entries', () => {
         renderSettings('/settings/general');
 
-        expect(navLabels()).toEqual(['General', 'Security', 'Notifications', 'Connections', 'RAG', 'Memory', 'Interests']);
+        expect(navLabels()).toEqual(['General', 'Security', 'Notifications', 'Connections', 'RAG', 'Memory', 'Interests', 'Scheduled']);
     });
 
     it('hides the Administration group from a user without an admin role', () => {

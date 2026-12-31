@@ -145,7 +145,7 @@ describe('ConnectionsSettings', () => {
         expect(await card('Google').findByText('Connected as someone@example.com')).toBeTruthy();
         fireEvent.click(card('Google').getByRole('button', {name: 'Disconnect'}));
         const confirmation = within(document.querySelector('.connections-confirm'));
-        expect(confirmation.getByText(/Gmail on your behalf/)).toBeTruthy();
+        expect(confirmation.getByText(/Gmail, Calendar or Tasks on your behalf/)).toBeTruthy();
         fireEvent.click(confirmation.getByRole('button', {name: 'Disconnect'}));
 
         expect(await card('Google').findByText('Not connected')).toBeTruthy();

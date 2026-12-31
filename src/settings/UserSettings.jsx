@@ -1,6 +1,7 @@
 import {
     UserCircleIcon,
     BellIcon,
+    ClockIcon,
     ArrowsRightLeftIcon,
     CubeTransparentIcon,
     LightBulbIcon,
@@ -29,7 +30,8 @@ const SETTINGS_NAV_GROUPS = [
         items: [
             {to: "/settings/rag", label: "RAG", Icon: CubeTransparentIcon},
             {to: "/settings/memory", label: "Memory", Icon: LightBulbIcon},
-            {to: "/settings/interests", label: "Interests", Icon: NewspaperIcon}
+            {to: "/settings/interests", label: "Interests", Icon: NewspaperIcon},
+            {to: "/settings/scheduled", label: "Scheduled", Icon: ClockIcon}
         ]
     }
 ];

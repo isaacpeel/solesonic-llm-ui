@@ -339,7 +339,7 @@ const pushSubscriptionService = {
         return await apiClient.get(await preferencesUri());
     },
 
-    updatePreferences: async ({turnComplete, elicitation, interestOffers, interestUpdates, sessionInvites, sessionTurns, jobUpdates}) => {
+    updatePreferences: async ({turnComplete, elicitation, interestOffers, interestUpdates, sessionInvites, sessionTurns, jobUpdates, scheduledActions}) => {
         const preferences = {turnComplete, elicitation};
 
         if (interestOffers !== undefined) {
@@ -360,6 +360,10 @@ const pushSubscriptionService = {
 
         if (jobUpdates !== undefined) {
             preferences.jobUpdates = jobUpdates;
+        }
+
+        if (scheduledActions !== undefined) {
+            preferences.scheduledActions = scheduledActions;
         }
 
         return await apiClient.put(await preferencesUri(), preferences);

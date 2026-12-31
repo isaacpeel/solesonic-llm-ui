@@ -90,6 +90,7 @@ describe('NotificationSettings job alerts', () => {
                 sessionInvites: true,
                 sessionTurns: true,
                 jobUpdates: false,
+                scheduledActions: true,
             });
         });
         expect(screen.getByLabelText('Job alerts').checked).toBe(false);
@@ -242,6 +243,7 @@ describe('NotificationSettings preferences', () => {
                 sessionInvites: true,
                 sessionTurns: true,
                 jobUpdates: true,
+                scheduledActions: true,
             });
         });
     });
@@ -281,6 +283,7 @@ describe('NotificationSettings preferences', () => {
                 sessionInvites: true,
                 sessionTurns: true,
                 jobUpdates: true,
+                scheduledActions: true,
             });
         });
         expect(screen.getByLabelText('News on interests I follow').checked).toBe(false);

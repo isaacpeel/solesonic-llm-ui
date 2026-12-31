@@ -502,9 +502,9 @@ describe('PushSubscriptionService endpoints', () => {
     });
 
     it('writes job alerts only when defined', async () => {
-        await pushSubscriptionService.updatePreferences({turnComplete: true, elicitation: true, jobUpdates: false});
+        await pushSubscriptionService.updatePreferences({turnComplete: true, elicitation: true, jobUpdates: false, scheduledActions: false});
 
-        expect(apiClient.put.mock.calls[0][1]).toStrictEqual({turnComplete: true, elicitation: true, jobUpdates: false});
+        expect(apiClient.put.mock.calls[0][1]).toStrictEqual({turnComplete: true, elicitation: true, jobUpdates: false, scheduledActions: false});
     });
 });
 

@@ -20,6 +20,7 @@ import SharedSessionScreen from "./sharedsessions/SharedSessionScreen.jsx";
 import SharedSessionInviteScreen from "./sharedsessions/SharedSessionInviteScreen.jsx";
 import SharedMediaScreen from "./mediashare/SharedMediaScreen.jsx";
 import InterestSettings from "./settings/interests/InterestSettings.jsx";
+import ScheduledActionSettings from "./settings/scheduled/ScheduledActionSettings.jsx";
 import ModelAccessSettings from "./settings/modelaccess/ModelAccessSettings.jsx";
 import AdminSettings from "./admin/AdminSettings.jsx";
 import AdminIndex from "./admin/AdminIndex.jsx";
@@ -80,6 +81,7 @@ export const routes = [
                     {path: "memory", element: <Navigate to={DEFAULT_MEMORY_LEVEL} replace/>},
                     {path: "memory/:level", element: <MemoryManagement/>},
                     {path: "interests", element: <InterestSettings/>},
+                    {path: "scheduled", element: <ScheduledActionSettings/>},
                 ]
             },
             {

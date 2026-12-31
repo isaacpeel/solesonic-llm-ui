@@ -31,7 +31,7 @@ const CONNECTION_PROVIDERS = [
         authService: googleAuthService,
         supportsRevoke: true,
         disconnectWarning: 'Disconnecting revokes access at Google and removes the stored token. Anything using '
-            + 'Gmail on your behalf will stop working until you connect again.'
+            + 'Gmail, Calendar or Tasks on your behalf will stop working until you connect again.'
     },
     {
         id: 'github',

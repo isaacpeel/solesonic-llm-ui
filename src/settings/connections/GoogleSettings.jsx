@@ -170,7 +170,7 @@ const GoogleSettings = () => {
                 <div className="google-settings-confirm">
                     <div className="google-settings-confirm-text">
                         Disconnecting revokes access at Google and removes the stored token. Anything using
-                        Gmail on your behalf will stop working until you connect again.
+                        Gmail, Calendar or Tasks on your behalf will stop working until you connect again.
                     </div>
                     <div className="google-settings-confirm-actions">
                         <button
