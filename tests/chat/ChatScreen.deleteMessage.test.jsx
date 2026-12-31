@@ -86,15 +86,24 @@ async function renderScreen() {
     return view;
 }
 
-function askToDelete(text) {
+const revealedTrash = () => screen.queryByRole('button', {name: 'Permanently delete message'});
+
+function revealTrashFor(text) {
     const container = screen.getByText(text).closest('.chat-message-container');
     fireEvent.click(within(container).getByRole('button', {name: 'Delete message'}));
 
-    return screen.getByRole('group', {name: 'Delete message?'});
+    return within(container).getByRole('button', {name: 'Permanently delete message'});
+}
+
+function swipe(text, fromX, toX) {
+    const element = screen.getByText(text);
+    fireEvent.touchStart(element, {touches: [{clientX: fromX, clientY: 100}]});
+    fireEvent.touchMove(element, {touches: [{clientX: toX, clientY: 104}]});
+    fireEvent.touchEnd(element, {touches: []});
 }
 
 function confirmDeleting(text) {
-    fireEvent.click(within(askToDelete(text)).getByRole('button', {name: 'Delete'}));
+    fireEvent.click(revealTrashFor(text));
 }
 
 describe('deleting a message from the chat screen', () => {
@@ -105,42 +114,55 @@ describe('deleting a message from the chat screen', () => {
         chatService.findChatDetails.mockImplementation(async (chatId) => ({chatMessages: chats[chatId]}));
     });
 
-    it('asks first, opens on Cancel, and deletes nothing when cancelled', async () => {
+    it('locks open on a left swipe and deletes only when the trash is pressed', async () => {
+        chatService.deleteChatMessage.mockResolvedValue(null);
         await renderScreen();
-        const confirmation = askToDelete('What is a lighthouse?');
-        const cancel = within(confirmation).getByRole('button', {name: 'Cancel'});
 
-        expect(screen.getByText('What is a lighthouse?').closest('.message-with-actions').contains(confirmation)).toBe(true);
-        expect(document.activeElement).toBe(cancel);
-        fireEvent.click(cancel);
+        swipe('A tower with a light.', 300, 200);
 
-        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
+        const trash = revealedTrash();
+        expect(screen.getByText('A tower with a light.').closest('.message-swipe--open').contains(trash)).toBe(true);
         expect(chatService.deleteChatMessage).not.toHaveBeenCalled();
-        expect(screen.getByText('What is a lighthouse?')).toBeTruthy();
+
+        fireEvent.click(trash);
+
+        await waitFor(() => expect(screen.queryByText('A tower with a light.')).toBeNull());
+        expect(chatService.deleteChatMessage).toHaveBeenCalledWith('chat-1', 'message-2');
     });
 
-    it('asks below the message that was swiped left', async () => {
+    it('is voided by swiping back to the right', async () => {
         await renderScreen();
-        const text = screen.getByText('A tower with a light.');
+        swipe('A tower with a light.', 300, 200);
 
-        fireEvent.touchStart(text, {touches: [{clientX: 300, clientY: 100}]});
-        fireEvent.touchMove(text, {touches: [{clientX: 200, clientY: 104}]});
-        fireEvent.touchEnd(text, {touches: []});
+        swipe('A tower with a light.', 200, 280);
 
-        const confirmation = screen.getByRole('group', {name: 'Delete message?'});
-        expect(text.closest('.message-with-actions').contains(confirmation)).toBe(true);
-        expect(document.activeElement).toBe(document.body);
+        expect(revealedTrash()).toBeNull();
         expect(chatService.deleteChatMessage).not.toHaveBeenCalled();
     });
 
-    it('cancels on Escape and hands focus back to the message', async () => {
+    it('opens one message at a time', async () => {
         await renderScreen();
-        const confirmation = askToDelete('What is a lighthouse?');
+        swipe('A tower with a light.', 300, 200);
+        swipe('What is a lighthouse?', 300, 200);
 
-        fireEvent.keyDown(confirmation, {key: 'Escape'});
+        expect(screen.getByText('What is a lighthouse?').closest('.message-swipe--open').contains(revealedTrash())).toBe(true);
+    });
 
-        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
-        expect(document.activeElement).toBe(screen.getAllByRole('button', {name: 'Delete message'})[0]);
+    it('is voided by the footer button', async () => {
+        await renderScreen();
+        revealTrashFor('What is a lighthouse?');
+
+        fireEvent.click(screen.getByRole('button', {name: 'Keep message'}));
+
+        expect(revealedTrash()).toBeNull();
+        expect(chatService.deleteChatMessage).not.toHaveBeenCalled();
+    });
+
+    it('is voided by Escape', async () => {
+        await renderScreen();
+        fireEvent.keyDown(revealTrashFor('What is a lighthouse?'), {key: 'Escape'});
+
+        expect(revealedTrash()).toBeNull();
     });
 
     it('removes only that message and says so on a 204', async () => {
@@ -152,7 +174,7 @@ describe('deleting a message from the chat screen', () => {
         await waitFor(() => expect(screen.queryByText('What is a lighthouse?')).toBeNull());
         expect(chatService.deleteChatMessage).toHaveBeenCalledWith('chat-1', 'message-1');
         expect(screen.getByText('A tower with a light.')).toBeTruthy();
-        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
+        expect(revealedTrash()).toBeNull();
         expect(toast.success).toHaveBeenCalledWith('Message deleted');
         expect(document.activeElement).not.toBe(screen.getByLabelText('Composer'));
     });
@@ -179,7 +201,7 @@ describe('deleting a message from the chat screen', () => {
 
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith(notice));
         expect(screen.getByText('A tower with a light.')).toBeTruthy();
-        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
+        expect(revealedTrash()).toBeNull();
         expect(toast.success).not.toHaveBeenCalled();
     });
 
@@ -187,9 +209,9 @@ describe('deleting a message from the chat screen', () => {
         chatService.deleteChatMessage.mockReturnValue(new Promise(() => {}));
         await renderScreen();
 
-        const confirmation = askToDelete('What is a lighthouse?');
-        fireEvent.click(within(confirmation).getByRole('button', {name: 'Delete'}));
-        fireEvent.click(within(confirmation).getByRole('button', {name: 'Deleting…'}));
+        const trash = revealTrashFor('What is a lighthouse?');
+        fireEvent.click(trash);
+        fireEvent.click(trash);
 
         expect(chatService.deleteChatMessage).toHaveBeenCalledTimes(1);
     });
@@ -204,26 +226,26 @@ describe('deleting a message from the chat screen', () => {
 
         act(() => openChat('chat-2'));
         await screen.findByText('Another conversation');
-        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
-        const confirmation = askToDelete('Another conversation');
+        expect(revealedTrash()).toBeNull();
+        const trash = revealTrashFor('Another conversation');
 
         await act(async () => finishDelete(null));
 
-        expect(within(confirmation).getByRole('button', {name: 'Delete'}).disabled).toBe(false);
-        expect(screen.getByRole('group', {name: 'Delete message?'})).toBe(confirmation);
+        expect(trash.disabled).toBe(false);
+        expect(revealedTrash()).toBe(trash);
         expect(screen.getAllByText('Another conversation').length).toBeGreaterThan(0);
     });
 
     it('does not ask again on returning to a chat left with the question open', async () => {
         await renderScreen();
-        askToDelete('What is a lighthouse?');
+        revealTrashFor('What is a lighthouse?');
 
         act(() => openChat('chat-2'));
         await screen.findByText('Another conversation');
         act(() => openChat('chat-1'));
         await screen.findByText('What is a lighthouse?');
 
-        expect(screen.queryByRole('group', {name: 'Delete message?'})).toBeNull();
+        expect(revealedTrash()).toBeNull();
     });
 
     it('offers no delete while a turn is running', async () => {
@@ -235,11 +257,11 @@ describe('deleting a message from the chat screen', () => {
 
     it('will not confirm once a turn has started', async () => {
         const {rerender} = await renderScreen();
-        const confirmation = askToDelete('What is a lighthouse?');
+        const trash = revealTrashFor('What is a lighthouse?');
 
         turn.inProgress = true;
         rerender(<ChatScreen/>);
 
-        expect(within(confirmation).getByRole('button', {name: 'Delete'}).disabled).toBe(true);
+        expect(trash.disabled).toBe(true);
     });
 });

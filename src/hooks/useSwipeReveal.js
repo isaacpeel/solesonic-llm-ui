@@ -1,8 +1,9 @@
 import {useRef} from 'react';
 
 const DIRECTION_LOCK_PIXELS = 10;
-const TRIGGER_PIXELS = 72;
+const OPEN_OFFSET_PIXELS = 72;
 const MAX_OFFSET_PIXELS = 96;
+const TOGGLE_OFFSET_PIXELS = 48;
 const OWN_GESTURE_SELECTOR = 'canvas, video, audio, input, textarea, select';
 
 function hasOwnHorizontalGesture(target, boundary) {
@@ -19,32 +20,21 @@ function hasOwnHorizontalGesture(target, boundary) {
     return false;
 }
 
-function useSwipeLeft({enabled, onSwipeLeft}) {
+function useSwipeReveal({enabled, open, onOpen, onClose}) {
     const surfaceRef = useRef(null);
     const gestureRef = useRef(null);
 
-    const moveSurface = (offset) => {
-        const surface = surfaceRef.current;
-
-        if (!surface) {
-            return;
-        }
-
-        surface.classList.toggle('message-swipe--dragging', offset > 0);
-        surface.classList.toggle('message-swipe--armed', offset >= TRIGGER_PIXELS);
-        surface.style.setProperty('--swipe-offset', `${-offset}px`);
-    };
-
     const reset = () => {
         gestureRef.current = null;
-        moveSurface(0);
+        surfaceRef.current?.removeAttribute('data-dragging');
+        surfaceRef.current?.style.removeProperty('--swipe-offset');
     };
 
     const handleTouchStart = (event) => {
         reset();
 
         if (!enabled || event.touches.length !== 1 || !event.currentTarget.contains(event.target)
-            || hasOwnHorizontalGesture(event.target, event.currentTarget)) {
+            || (!open && hasOwnHorizontalGesture(event.target, event.currentTarget))) {
             return;
         }
 
@@ -54,8 +44,9 @@ function useSwipeLeft({enabled, onSwipeLeft}) {
 
     const handleTouchMove = (event) => {
         const gesture = gestureRef.current;
+        const surface = surfaceRef.current;
 
-        if (!gesture) {
+        if (!gesture || !surface) {
             return;
         }
 
@@ -68,28 +59,44 @@ function useSwipeLeft({enabled, onSwipeLeft}) {
         const vertical = Math.abs(event.touches[0].clientY - gesture.startY);
 
         if (!gesture.swiping) {
-            if (Math.max(Math.abs(leftward), vertical) < DIRECTION_LOCK_PIXELS) {
+            const horizontal = Math.abs(leftward);
+
+            if (Math.max(horizontal, vertical) < DIRECTION_LOCK_PIXELS) {
                 return;
             }
 
-            if (leftward <= vertical) {
+            if (horizontal <= vertical || (!open && leftward < 0)) {
                 reset();
                 return;
             }
 
             gesture.swiping = true;
+            surface.setAttribute('data-dragging', '');
+
+            if (!open) {
+                surface.style.setProperty('--swipe-y', `${gesture.startY - surface.getBoundingClientRect().top}px`);
+            }
         }
 
-        gesture.offset = Math.min(Math.max(leftward, 0), MAX_OFFSET_PIXELS);
-        moveSurface(gesture.offset);
+        const startOffset = open ? OPEN_OFFSET_PIXELS : 0;
+        gesture.offset = Math.min(Math.max(startOffset + leftward, 0), MAX_OFFSET_PIXELS);
+        surface.style.setProperty('--swipe-offset', `${-gesture.offset}px`);
     };
 
     const handleTouchEnd = () => {
-        const triggered = enabled && gestureRef.current?.offset >= TRIGGER_PIXELS;
+        const gesture = gestureRef.current;
         reset();
 
-        if (triggered) {
-            onSwipeLeft();
+        if (!enabled || !gesture?.swiping) {
+            return;
+        }
+
+        const staysOpen = gesture.offset >= TOGGLE_OFFSET_PIXELS;
+
+        if (staysOpen && !open) {
+            onOpen();
+        } else if (!staysOpen && open) {
+            onClose();
         }
     };
 
@@ -104,4 +111,4 @@ function useSwipeLeft({enabled, onSwipeLeft}) {
     };
 }
 
-export default useSwipeLeft;
+export default useSwipeReveal;

@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import {useMemo, useState} from "react";
+import {useMemo} from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
@@ -14,12 +14,13 @@ import MessageGenerated3dModels from "./MessageGenerated3dModels.jsx";
 import MessagePipelineRuns from "./MessagePipelineRuns.jsx";
 import MessageActivities from "./MessageActivities.jsx";
 import MessageFooter from "./MessageFooter.jsx";
-import MessageDeleteConfirmation from "./MessageDeleteConfirmation.jsx";
-import useSwipeLeft from "../../hooks/useSwipeLeft.js";
+import useSwipeReveal from "../../hooks/useSwipeReveal.js";
 import CodeBlockCopyButton from "./CodeBlockCopyButton.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
 import "./ChatMessage.css";
 import "./MessageSwipe.css";
+
+const STREAMING_REFUSAL = "Wait for the response to finish.";
 
 const CITATION_TEXT_PATTERN = /^\[\d+]$/;
 
@@ -156,18 +157,29 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
     );
     const isDeletable = !!onDelete && !!message.messageId && isSettledMessage && !isError
         && !message.systemGenerated && (isAIMessage || message.type === USER);
-    const [askedBySwipe, setAskedBySwipe] = useState(false);
+    const deleteOpen = isDeletable && !!deleteConfirmation;
+    const deleting = !!deleteConfirmation?.deleting;
     const canDelete = isDeletable && !deleteBusy;
-    const {surfaceRef, swipeHandlers} = useSwipeLeft({
-        enabled: canDelete && !deleteConfirmation,
-        onSwipeLeft: () => {
-            setAskedBySwipe(true);
-            onDelete(message);
-        },
+    const {surfaceRef, swipeHandlers} = useSwipeReveal({
+        enabled: deleteOpen ? !deleting : canDelete,
+        open: deleteOpen,
+        onOpen: () => onDelete(message),
+        onClose: () => deleteConfirmation.onCancel(),
     });
-    const handleDeleteButton = (deletedMessage) => {
-        setAskedBySwipe(false);
-        onDelete(deletedMessage);
+    const handleDeleteButton = () => {
+        if (deleteOpen) {
+            deleteConfirmation.onCancel();
+            return;
+        }
+
+        surfaceRef.current?.style.removeProperty('--swipe-y');
+        onDelete(message);
+    };
+    const handleDeleteKeyDown = (event) => {
+        if (event.key === 'Escape' && deleteOpen && !deleting) {
+            event.stopPropagation();
+            deleteConfirmation.onCancel();
+        }
     };
     const isTraceable = showTraceLink && isSettledMessage && !message.systemGenerated
         && (isAIMessage || message.type === ERROR);
@@ -231,24 +243,38 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
     }
 
     return (
-        <div className={joinClassNames("message-with-actions", isDeletable && "message-with-actions--swipeable")} {...swipeHandlers}>
-            <div className="message-swipe" ref={surfaceRef}>
-                {isDeletable && <span className="message-swipe-hint" aria-hidden="true"><TrashIcon/></span>}
+        <div
+            className={joinClassNames("message-with-actions", isDeletable && "message-with-actions--swipeable")}
+            onKeyDown={handleDeleteKeyDown}
+            {...swipeHandlers}
+        >
+            <div className={joinClassNames("message-swipe", deleteOpen && "message-swipe--open")} ref={surfaceRef}>
+                {isDeletable && (
+                    <button
+                        type="button"
+                        className="message-swipe-delete"
+                        aria-label="Permanently delete message"
+                        title={deleteBusy ? STREAMING_REFUSAL : "Permanently delete message"}
+                        aria-hidden={!deleteOpen}
+                        tabIndex={deleteOpen ? 0 : -1}
+                        disabled={!deleteOpen || deleting || deleteBusy}
+                        onClick={() => deleteConfirmation.onConfirm()}
+                    >
+                        <TrashIcon/>
+                    </button>
+                )}
                 {card}
             </div>
-            {deleteConfirmation ? (
-                <MessageDeleteConfirmation {...deleteConfirmation} busy={deleteBusy} takeFocus={!askedBySwipe}/>
-            ) : (
-                <MessageFooter
-                    message={message}
-                    showResponseMetadata={showResponseMetadata && hasReplyFooter}
-                    showCopy={hasReplyFooter}
-                    traceUrl={traceUrl}
-                    onDelete={canDelete ? handleDeleteButton : undefined}
-                    speaking={speaking}
-                    onToggleSpeech={isSpeakable ? onToggleSpeech : undefined}
-                />
-            )}
+            <MessageFooter
+                message={message}
+                showResponseMetadata={showResponseMetadata && hasReplyFooter}
+                showCopy={hasReplyFooter}
+                traceUrl={traceUrl}
+                onDelete={canDelete || deleteOpen ? handleDeleteButton : undefined}
+                deleteOpen={deleteOpen}
+                speaking={speaking}
+                onToggleSpeech={isSpeakable ? onToggleSpeech : undefined}
+            />
         </div>
     );
 }

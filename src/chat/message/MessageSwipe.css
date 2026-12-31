@@ -7,44 +7,60 @@
 }
 
 .message-swipe > .message {
-    transform: translateX(var(--swipe-offset, 0));
     transition: transform 0.2s ease-out;
 }
 
-.message-swipe:not(.message-swipe--dragging) > .message {
-    transform: none;
+.message-swipe--open > .message {
+    transform: translateX(-72px);
 }
 
-.message-swipe--dragging > .message {
+.message-swipe[data-dragging] > .message {
+    transform: translateX(var(--swipe-offset, 0));
     transition: none;
 }
 
-.message-swipe-hint {
+.message-swipe-delete {
     position: absolute;
-    top: 0;
-    right: 12px;
-    bottom: 0;
+    top: max(min(0px, (100% - 44px) / 2), min(var(--swipe-y, 100%) - 22px, 100% - 44px));
+    right: 0;
     display: flex;
     align-items: center;
-    color: var(--text-color);
-    opacity: 0;
-    pointer-events: none;
+    justify-content: center;
+    width: 60px;
+    height: 44px;
+    padding: 0;
+    color: #eb5757;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    visibility: hidden;
 }
 
-.message-swipe-hint svg {
-    position: sticky;
-    top: 50%;
+.message-swipe--open .message-swipe-delete,
+.message-swipe[data-dragging] .message-swipe-delete {
+    visibility: visible;
+}
+
+.message-swipe-delete svg {
     width: 20px;
     height: 20px;
 }
 
-.message-swipe--dragging .message-swipe-hint {
-    opacity: 0.5;
+.message-swipe-delete:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
 }
 
-.message-swipe--armed .message-swipe-hint {
-    color: #eb5757;
-    opacity: 1;
+.message-swipe-delete:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .message-swipe-delete:hover:not(:disabled) {
+        background-color: rgba(235, 87, 87, 0.15);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

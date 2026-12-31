@@ -808,14 +808,14 @@ describe('Swiping a message left', () => {
         return {onDelete, message, text: screen.getByText('Hello')};
     };
 
-    it('asks to delete that message', () => {
+    it('hands back that message', () => {
         const {onDelete, message, text} = renderDeletable();
         swipe(text, [[300, 100], [270, 102], [200, 105]]);
         expect(onDelete).toHaveBeenCalledExactlyOnceWith(message);
     });
 
     it.each([
-        ['is too short', [[300, 100], [250, 100]]],
+        ['is too short', [[300, 100], [260, 100]]],
         ['goes right', [[200, 100], [300, 100]]],
         ['starts as a scroll', [[300, 100], [295, 130], [180, 140]]],
         ['is taken back', [[300, 100], [200, 100], [290, 100]]],

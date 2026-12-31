@@ -6,7 +6,7 @@ import MessageDeleteButton from "./MessageDeleteButton.jsx";
 import MessageTraceLink from "./MessageTraceLink.jsx";
 
 /* The newest reply's speed is shown in the composer instead, so its footer leaves it out. */
-function MessageFooter({message, showResponseMetadata = true, showCopy = true, traceUrl, onDelete, speaking = false, onToggleSpeech}) {
+function MessageFooter({message, showResponseMetadata = true, showCopy = true, traceUrl, onDelete, deleteOpen = false, speaking = false, onToggleSpeech}) {
     return (
         <div className="message-actions">
             {showResponseMetadata && <MessageResponseMetadata responseMetadata={message.responseMetadata}/>}
@@ -14,7 +14,7 @@ function MessageFooter({message, showResponseMetadata = true, showCopy = true, t
                 {onToggleSpeech && <MessageSpeakButton speaking={speaking} onToggle={() => onToggleSpeech(message)}/>}
                 {showCopy && <MessageCopyButton text={message.text}/>}
                 {traceUrl && <MessageTraceLink url={traceUrl}/>}
-                {onDelete && <MessageDeleteButton onDelete={() => onDelete(message)}/>}
+                {onDelete && <MessageDeleteButton open={deleteOpen} onDelete={() => onDelete(message)}/>}
             </div>
         </div>
     );
