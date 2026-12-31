@@ -12,6 +12,7 @@ import {
 import {AI, ERROR, SYSTEM, USER} from '../chat/message/ChatMessage.jsx';
 import {commandsOfLastUserMessage, isAnalyzableCode} from '../util/analyzeRequest.js';
 import useChatHistoryMutations from './useChatHistoryMutations.js';
+import {activitiesOf} from '../chat/activity/activityCards.js';
 import {savedToolCalls} from '../chat/activity/toolActivity.js';
 
 function useChatHistory({onChatIdChangedExternally, onChatNotFound, onHydrated} = {}) {
@@ -245,6 +246,7 @@ function formatChatMessages(chatId, response) {
             pipelineRuns: Array.isArray(message.pipelineRuns)
                 ? message.pipelineRuns.map((pipelineRun) => normalizePipelineRun(pipelineRun))
                 : [],
+            ...(activitiesOf(message.activities).length > 0 ? {activities: activitiesOf(message.activities)} : {}),
             _key: message.id ?? `${chatId || 'new'}-${index}`,
         };
 

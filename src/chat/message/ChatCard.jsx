@@ -12,6 +12,7 @@ import MessageGeneratedImages from "./MessageGeneratedImages.jsx";
 import MessageGeneratedVideos from "./MessageGeneratedVideos.jsx";
 import MessageGenerated3dModels from "./MessageGenerated3dModels.jsx";
 import MessagePipelineRuns from "./MessagePipelineRuns.jsx";
+import MessageActivities from "./MessageActivities.jsx";
 import MessageFooter from "./MessageFooter.jsx";
 import CodeBlockCopyButton from "./CodeBlockCopyButton.jsx";
 import {USER, AI, SYSTEM, ERROR} from "./ChatMessage.jsx";
@@ -133,6 +134,8 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
         <MessagePipelineRuns pipelineRuns={pipelineRunList}/>
     ) : null;
 
+    const activityList = isAIMessage && Array.isArray(message.activities) ? message.activities : [];
+
     const containerType = isElicitation ? SYSTEM : message.type;
     const cardClassName = isElicitation ? `${containerType} elicitation-resolved` : containerType;
     const isInfo = containerType === SYSTEM;
@@ -140,7 +143,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
 
     const text = isElicitation ? '' : message.text;
     const hasText = text && text.trim() !== '';
-    const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !pipelineRunCards && !isElicitation;
+    const showPlaceholder = isAIorSystem && !hasText && notificationLog.length === 0 && toolCallList.length === 0 && !pipelineRunCards && activityList.length === 0 && !isElicitation;
     const isSettledMessage = !isElicitation && !isStreaming && !message.ephemeral;
     const hasReplyFooter = isAIMessage && isSettledMessage && hasText;
     const mayBeSpoken = !!onToggleSpeech && hasReplyFooter && !isError && !message.systemGenerated;
@@ -185,6 +188,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
                 {errorHeader}
                 {children}
                 {pipelineRunCards}
+                <MessageActivities activities={activityList}/>
                 {displayText && (
                     <div className="markdown-body">
                         <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>

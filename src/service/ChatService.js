@@ -10,6 +10,7 @@ import {normalizeGenerated3dModel} from './Model3dService.js';
 import {normalizePipelineRun} from './PipelineRunService.js';
 import {SYSTEM as SYSTEM_MESSAGE_TYPE} from '../chat/message/ChatMessage.jsx';
 import {isAnalyzableCode} from '../util/analyzeRequest.js';
+import {activitiesOf} from '../chat/activity/activityCards.js';
 import {TOOL_ACTIVITY_EVENT} from '../chat/activity/toolActivity.js';
 import interestOfferEvents from '../interests/interestOfferEvents.js';
 
@@ -22,6 +23,7 @@ export const TEXT_MESSAGE_END = "TEXT_MESSAGE_END";
 export const TOOL_CALL_START = "TOOL_CALL_START";
 export const TOOL_CALL_ARGS = "TOOL_CALL_ARGS";
 export const TOOL_CALL_END = "TOOL_CALL_END";
+export const ACTIVITY_SNAPSHOT = "ACTIVITY_SNAPSHOT";
 export const CUSTOM = "CUSTOM";
 
 export const CUSTOM_PROGRESS = "progress";
@@ -226,7 +228,7 @@ async function withIdleWatchdog(callerSignal, streamOperation) {
     }
 }
 
-const ROUTED_EVENTS = new Set([RUN_STARTED, TEXT_MESSAGE_START, TEXT_MESSAGE_CONTENT, TOOL_CALL_ARGS, RUN_FINISHED, RUN_ERROR, CUSTOM]);
+const ROUTED_EVENTS = new Set([RUN_STARTED, TEXT_MESSAGE_START, TEXT_MESSAGE_CONTENT, TOOL_CALL_ARGS, RUN_FINISHED, RUN_ERROR, ACTIVITY_SNAPSHOT, CUSTOM]);
 
 function isSoundSourcePath(sourceValue, soundId) {
     return typeof sourceValue === 'string'
@@ -385,6 +387,7 @@ function handleRunFinished(runFinishedData, {
     attachGeneratedVideos,
     attachGenerated3dModels,
     attachPipelineRuns,
+    attachActivities,
     setActiveElicitation,
     setElicitationSubmitting,
 }) {
@@ -414,6 +417,12 @@ function handleRunFinished(runFinishedData, {
 
         if (finishedPipelineRuns.length > 0) {
             attachPipelineRuns?.(finishedPipelineRuns);
+        }
+
+        const finishedActivities = activitiesOf(result?.message?.activities);
+
+        if (finishedActivities.length > 0) {
+            attachActivities?.(finishedActivities);
         }
 
         /*
@@ -549,6 +558,9 @@ const chatService = {
                 break;
             case TOOL_CALL_ARGS:
                 handleToolCallArgs(eventData, handlers);
+                break;
+            case ACTIVITY_SNAPSHOT:
+                handlers.attachActivities?.(activitiesOf([eventData]));
                 break;
             case CUSTOM:
                 handleCustomEvent(eventData, handlers);
