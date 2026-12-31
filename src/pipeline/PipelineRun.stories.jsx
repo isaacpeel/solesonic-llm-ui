@@ -65,6 +65,15 @@ export const Failed = {
     },
 };
 
+export const WithNextDeploy = {
+    args: {
+        pipelineRun: run({
+            pipelineRunId: 'followed', name: 'solesonic-llm-api', next: {id: 5, name: 'solesonic-llm-ui'},
+            stages: stagesOf(['success', 'success', 'success', 'running', 'pending']),
+        }),
+    },
+};
+
 export const WaitingToStart = {
     args: {pipelineRun: run({pipelineRunId: 'waiting', status: 'pending', progress: 0, progressMessage: null, stages: []})},
 };

@@ -174,6 +174,55 @@ describe('deploy runs in a chat', () => {
         expect(screen.queryByText('Thinking')).toBeNull();
     });
 
+    describe('with a deploy approved to follow', () => {
+        const next = {id: 5, name: 'solesonic-llm-ui', run: null, message: null, pipelineRunId: null};
+        const api = (values) => run({name: 'solesonic-llm-api', agents: null, next, ...values});
+        const cards = () => Array.from(document.querySelectorAll('.pipeline-run-status-title')).map((title) => title.textContent);
+        const show = (pipelineRuns) => render(<ChatCard message={{type: AI, text: '', pipelineRuns}}/>);
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.clearAllMocks();
+        });
+
+        afterEach(() => vi.useRealTimers());
+
+        it('keeps asking after the run has ended until the next one starts, then shows its card', async () => {
+            getPipelineRunMetadata
+                .mockResolvedValueOnce(api({state: 'success'}))
+                .mockResolvedValueOnce(api({state: 'success', next: {...next, run: 35, pipelineRunId: 'p2'}}))
+                .mockResolvedValueOnce(run({pipelineRunId: 'p2', name: 'solesonic-llm-ui', agents: null, state: 'success'}));
+            show([api()]);
+            expect(screen.getByText('Next: solesonic-llm-ui')).toBeTruthy();
+
+            await act(() => vi.advanceTimersByTimeAsync(2000));
+            expect(cards()).toEqual(['Deployed solesonic-llm-api']);
+
+            await act(() => vi.advanceTimersByTimeAsync(2000));
+            expect(cards()).toEqual(['Deployed solesonic-llm-api', 'Deploying solesonic-llm-ui…']);
+            expect(screen.queryByText('Next: solesonic-llm-ui')).toBeNull();
+
+            await act(() => vi.advanceTimersByTimeAsync(20000));
+            expect(cards()).toEqual(['Deployed solesonic-llm-api', 'Deployed solesonic-llm-ui']);
+            expect(getPipelineRunMetadata.mock.calls).toEqual([['p1'], ['p1'], ['p2']]);
+        });
+
+        it('shows a started one once when the chat already has its card', () => {
+            show([api({state: 'success', next: {...next, run: 35, pipelineRunId: 'p2'}}),
+                run({pipelineRunId: 'p2', name: 'solesonic-llm-ui', agents: null, state: 'success'})]);
+
+            expect(cards()).toEqual(['Deployed solesonic-llm-api', 'Deployed solesonic-llm-ui']);
+        });
+
+        it('says why it was not started and stops asking', async () => {
+            show([api({state: 'failure', next: {...next, message: "solesonic-llm-ui wasn't started."}})]);
+
+            expect(screen.getByText("solesonic-llm-ui wasn't started.")).toBeTruthy();
+            await act(() => vi.advanceTimersByTimeAsync(20000));
+            expect(getPipelineRunMetadata).not.toHaveBeenCalled();
+        });
+    });
+
     it('counts a reply that is only a card as an answer', () => {
         const chat = (pipelineRuns) => ({chatMessages: [{id: 'u1', messageType: USER, message: 'deploy'}, {messageType: AI, message: '', pipelineRuns}]});
 

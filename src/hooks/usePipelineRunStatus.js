@@ -1,9 +1,9 @@
 import useJobStatus from './useJobStatus.js';
-import {getPipelineRunMetadata, isPipelineRunPending} from '../service/PipelineRunService.js';
+import {getPipelineRunMetadata, isPipelineRunFollowed} from '../service/PipelineRunService.js';
 
 const PIPELINE_RUN_JOB = {
     idField: 'pipelineRunId',
-    isPending: isPipelineRunPending,
+    isPending: isPipelineRunFollowed,
     fetchStatus: (pipelineRunId) => getPipelineRunMetadata(pipelineRunId),
 };
 

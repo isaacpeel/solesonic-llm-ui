@@ -1,8 +1,9 @@
+import {useEffect} from 'react';
 import PropTypes from 'prop-types';
 import {ArrowTopRightOnSquareIcon, CheckCircleIcon, XCircleIcon} from '@heroicons/react/20/solid';
 import {MediaAction, MediaActions} from '../media/MediaActions.jsx';
 import usePipelineRunStatus from '../hooks/usePipelineRunStatus.js';
-import {PIPELINE_SUCCESS, agentStatusLabel, isPipelineRunPending} from '../service/PipelineRunService.js';
+import {PIPELINE_SUCCESS, agentStatusLabel, isNextDeployWaiting, isPipelineRunPending} from '../service/PipelineRunService.js';
 import PipelineStages from './PipelineStages.jsx';
 import ProgressBar from '../common/ProgressBar.jsx';
 import MessageCopyButton from '../chat/message/MessageCopyButton.jsx';
@@ -41,8 +42,16 @@ function timeWith(iso, note) {
     return [clockTime(iso), note].filter(Boolean).join(' · ') || null;
 }
 
-function PipelineRun({pipelineRun}) {
+function PipelineRun({pipelineRun, onNextStarted}) {
     const current = usePipelineRunStatus(pipelineRun);
+    const nextId = current?.next?.pipelineRunId;
+    const nextName = current?.next?.name;
+
+    useEffect(() => {
+        if (nextId) {
+            onNextStarted?.(nextId, nextName);
+        }
+    }, [nextId, nextName, onNextStarted]);
 
     if (!current?.pipelineRunId) {
         return null;
@@ -100,6 +109,10 @@ function PipelineRun({pipelineRun}) {
                         ))}
                     </ul>
                 )}
+                {isNextDeployWaiting(current) && <p className="pipeline-run-next">Next: {current.next.name}</p>}
+                {current.next?.message && (
+                    <p className="pipeline-run-next pipeline-run-status--error" role="alert">{current.next.message}</p>
+                )}
             </div>
             {current.url && (
                 <MediaActions>
@@ -120,7 +133,14 @@ PipelineRun.propTypes = {
         progressMessage: PropTypes.string,
         agents: PropTypes.arrayOf(PropTypes.shape({name: PropTypes.string, state: PropTypes.string})),
         stages: PropTypes.arrayOf(PropTypes.shape({name: PropTypes.string, state: PropTypes.string})),
+        next: PropTypes.shape({
+            name: PropTypes.string,
+            run: PropTypes.number,
+            message: PropTypes.string,
+            pipelineRunId: PropTypes.string,
+        }),
     }).isRequired,
+    onNextStarted: PropTypes.func,
 };
 
 export default PipelineRun;

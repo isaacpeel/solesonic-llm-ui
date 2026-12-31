@@ -1,11 +1,24 @@
+import {useCallback, useState} from 'react';
 import PropTypes from 'prop-types';
 import PipelineRun from '../../pipeline/PipelineRun.jsx';
+import {normalizePipelineRun} from '../../service/PipelineRunService.js';
 
 function MessagePipelineRuns({pipelineRuns}) {
+    const [startedRuns, setStartedRuns] = useState([]);
+
+    const addStartedRun = useCallback((pipelineRunId, name) => {
+        setStartedRuns((previous) => (previous.some((run) => run.pipelineRunId === pipelineRunId)
+            ? previous
+            : [...previous, normalizePipelineRun({pipelineRunId, name})]));
+    }, []);
+
+    const knownIds = new Set(pipelineRuns.map((pipelineRun) => pipelineRun.pipelineRunId));
+    const allRuns = [...pipelineRuns, ...startedRuns.filter((run) => !knownIds.has(run.pipelineRunId))];
+
     return (
         <div className="message-pipeline-runs">
-            {pipelineRuns.map((pipelineRun) => (
-                <PipelineRun key={pipelineRun.pipelineRunId} pipelineRun={pipelineRun}/>
+            {allRuns.map((pipelineRun) => (
+                <PipelineRun key={pipelineRun.pipelineRunId} pipelineRun={pipelineRun} onNextStarted={addStartedRun}/>
             ))}
         </div>
     );

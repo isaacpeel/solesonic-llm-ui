@@ -35,11 +35,21 @@ export function normalizePipelineRun(payload) {
         url: payload?.url ?? null,
         started: payload?.started ?? null,
         finished: payload?.finished ?? null,
+        next: payload?.next ?? null,
     };
 }
 
 export function isPipelineRunPending(pipelineRun) {
     return PENDING_STATUSES.has(pipelineRun?.status);
+}
+
+export function isNextDeployWaiting(pipelineRun) {
+    const next = pipelineRun?.next;
+    return Boolean(next) && !next.run && !next.message;
+}
+
+export function isPipelineRunFollowed(pipelineRun) {
+    return isPipelineRunPending(pipelineRun) || isNextDeployWaiting(pipelineRun);
 }
 
 export function agentStatusLabel(status) {

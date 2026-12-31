@@ -73,6 +73,13 @@
     color: var(--error-color, #ffb4b4);
 }
 
+.pipeline-run-next {
+    margin: 16px 0 0;
+    font-size: 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
 .pipeline-run-agents {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
