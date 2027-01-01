@@ -24,20 +24,12 @@
     top: 0;
     bottom: 0;
     right: 0;
+    width: 60px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     pointer-events: none;
-}
-
-.message-swipe-track::before {
-    content: "";
-    flex: 0 1 calc(var(--swipe-y, 100%) - 22px);
-}
-
-.message-swipe-track::after {
-    content: "";
-    flex: 1 1 0;
+    container-type: size;
 }
 
 .message-swipe-delete {
@@ -58,6 +50,13 @@
     border-radius: 6px;
     cursor: pointer;
     visibility: hidden;
+}
+
+@container (min-height: 50vh) {
+    .message-swipe-delete {
+        top: calc(50% - 22px);
+        bottom: calc(50% - 22px);
+    }
 }
 
 .message-swipe--open .message-swipe-delete,

@@ -72,10 +72,6 @@ function useSwipeReveal({enabled, open, onOpen, onClose}) {
 
             gesture.swiping = true;
             surface.setAttribute('data-dragging', '');
-
-            if (!open) {
-                surface.style.setProperty('--swipe-y', `${gesture.startY - surface.getBoundingClientRect().top}px`);
-            }
         }
 
         const startOffset = open ? OPEN_OFFSET_PIXELS : 0;

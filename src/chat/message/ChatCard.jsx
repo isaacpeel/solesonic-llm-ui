@@ -172,7 +172,6 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
             return;
         }
 
-        surfaceRef.current?.style.removeProperty('--swipe-y');
         onDelete(message);
     };
     const handleDeleteKeyDown = (event) => {
