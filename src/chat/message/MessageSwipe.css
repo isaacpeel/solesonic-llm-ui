@@ -32,6 +32,9 @@
     justify-content: center;
     pointer-events: none;
     container-type: size;
+    background-color: rgba(235, 87, 87, 0.1);
+    border-radius: 8px;
+    visibility: hidden;
 }
 
 .message-swipe-delete {
@@ -51,7 +54,6 @@
     border: none;
     border-radius: 6px;
     cursor: pointer;
-    visibility: hidden;
 }
 
 @container (min-height: 50vh) {
@@ -61,8 +63,8 @@
     }
 }
 
-.message-swipe--open .message-swipe-delete,
-.message-swipe[data-dragging] .message-swipe-delete {
+.message-swipe--open .message-swipe-track,
+.message-swipe[data-dragging] .message-swipe-track {
     visibility: visible;
 }
 
