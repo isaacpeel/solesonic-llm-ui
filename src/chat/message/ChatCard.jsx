@@ -66,7 +66,7 @@ const codeChildLanguage = (children) => {
 
 const isShellBlock = (children) => SHELL_BLOCK_PATTERN.test(codeChildLanguage(children) ?? "");
 
-function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, deleteConfirmation, showResponseMetadata = true, showTraceLink = false, speaking = false, onToggleSpeech}) {
+function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBusy = false, deleteConfirmation, showResponseMetadata = true, showTraceLink = false, speaking = false, onToggleSpeech, onPreviewGame, previewBusy = false}) {
     const remarkPlugins = useMemo(() => [remarkGfm, remarkBreaks], []);
 
     const components = useMemo(() => ({
@@ -215,7 +215,7 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
                 {errorHeader}
                 {children}
                 {pipelineRunCards}
-                <MessageActivities activities={activityList}/>
+                <MessageActivities activities={activityList} onPreviewGame={onPreviewGame} previewBusy={previewBusy}/>
                 {displayText && (
                     <div className="markdown-body">
                         <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
@@ -296,6 +296,8 @@ ChatCard.propTypes = {
     showTraceLink: PropTypes.bool,
     speaking: PropTypes.bool,
     onToggleSpeech: PropTypes.func,
+    onPreviewGame: PropTypes.func,
+    previewBusy: PropTypes.bool,
 };
 
 export default ChatCard;

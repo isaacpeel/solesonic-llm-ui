@@ -8,13 +8,13 @@ const CARDS = {
     [SCHEDULE_ACTIVITY]: ScheduleCard,
 };
 
-function MessageActivities({activities}) {
+function MessageActivities({activities, onPreviewGame, previewBusy}) {
     return activities
         .filter(({activityType}) => CARDS[activityType])
         .map(({messageId, activityType, content}) => {
             const Card = CARDS[activityType];
 
-            return <Card key={messageId} content={content}/>;
+            return <Card key={messageId} content={content} {...(activityType === SCHEDULE_ACTIVITY ? {onPreviewGame, previewBusy} : {})}/>;
         });
 }
 
@@ -24,6 +24,8 @@ MessageActivities.propTypes = {
         activityType: PropTypes.string.isRequired,
         content: PropTypes.object.isRequired,
     })).isRequired,
+    onPreviewGame: PropTypes.func,
+    previewBusy: PropTypes.bool,
 };
 
 export default MessageActivities;

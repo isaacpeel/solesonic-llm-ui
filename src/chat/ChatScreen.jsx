@@ -40,6 +40,7 @@ import {isDismissibleElicitation} from '../service/ElicitationService.js';
 import slashCommandService from '../service/SlashCommandService.js';
 import chatService from '../service/ChatService.js';
 import useCommandAvailable from '../hooks/useCommandAvailable.js';
+import {NBA_COMMAND} from '../schedule/scheduleGames.js';
 import {buildAnalyzeRequest, LOGS_COMMAND} from '../util/analyzeRequest.js';
 
 
@@ -159,6 +160,9 @@ function ChatScreen() {
         (errorMessage) => chatTurn.sendCommandTurn(LOGS_COMMAND, buildAnalyzeRequest(errorMessage)),
         [chatTurn],
     );
+
+    const nbaAvailable = useCommandAvailable(slashCommandService.fetchCommands, NBA_COMMAND);
+    const previewGame = useCallback((request) => chatTurn.sendCommandTurn(NBA_COMMAND, request), [chatTurn]);
 
     useEffect(attachSoundSurface, [attachSoundSurface]);
 
@@ -296,6 +300,8 @@ function ChatScreen() {
                             showTraceLink={showTraceLink}
                             speaking={speechPlayer.activeKey === entry._key}
                             onToggleSpeech={handleToggleSpeech}
+                            onPreviewGame={nbaAvailable ? previewGame : undefined}
+                            previewBusy={loading}
                         />
                         {interestOffer.offer && interestOffer.anchorKey === entry._key && (
                             <InlineInterestOffer

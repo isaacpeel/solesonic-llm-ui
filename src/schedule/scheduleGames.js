@@ -5,6 +5,8 @@ const COLOR_PATTERN = /^[0-9a-f]{6}$/i;
 const LIVE_FOR_MILLISECONDS = 15 * 60 * 1000;
 const LIGHT_LUMINANCE = 0.25;
 
+export const NBA_COMMAND = 'nba';
+
 export const LIVE = 'live';
 export const OVER = 'over';
 export const UPCOMING = 'upcoming';
@@ -59,6 +61,8 @@ function toTeam(team) {
     };
 }
 
+const phaseOf = (state) => (state === 'in' ? LIVE : state === 'post' ? OVER : UPCOMING);
+
 function toGame(game, timeZone) {
     const start = new Date(textOf(game?.start));
     const away = toTeam(game?.away);
@@ -75,7 +79,7 @@ function toGame(game, timeZone) {
         start,
         day: !timeSet && DAY_PATTERN.test(game.day ?? '') ? game.day : dayIn(start, timeZone),
         time: timeSet ? timeIn(start, timeZone) : 'TBD',
-        phase: game.state === 'in' ? LIVE : game.state === 'post' ? OVER : UPCOMING,
+        phase: phaseOf(game.state),
         status: textOf(game.status),
         away,
         home,
@@ -97,6 +101,7 @@ export function scheduleOf(content, now = new Date()) {
 
     return {
         title: textOf(content?.title) || 'Schedule',
+        timeZone,
         zone: games.length > 0 ? zoneName(games[0].start, timeZone) : '',
         days,
         total: games.length,
@@ -119,3 +124,49 @@ export function firstGames(days, limit) {
         })
         .filter(({games}) => games.length > 0);
 }
+
+const recordsOf = (values, fields) => (Array.isArray(values) ? values : [])
+    .map((value) => Object.fromEntries(fields.map((field) => [field, textOf(value?.[field])])));
+
+const toTeamDetails = (team) => ({
+    abbreviation: textOf(team?.abbreviation),
+    score: textOf(team?.score),
+    winner: team?.winner === true,
+    periods: textsOf(team?.periods),
+    leaders: recordsOf(team?.leaders, ['category', 'player', 'value']),
+    injuries: recordsOf(team?.injuries, ['player', 'status', 'reason']),
+    lastFive: recordsOf(team?.lastFive, ['result', 'score', 'opponent'])
+        .map((result, index) => ({...result, away: team.lastFive[index]?.away === true})),
+});
+
+export function gameDetailsOf(payload) {
+    return {
+        phase: phaseOf(payload?.state),
+        status: textOf(payload?.status),
+        asOf: new Date(textOf(payload?.asOf)),
+        away: toTeamDetails(payload?.away),
+        home: toTeamDetails(payload?.home),
+        series: textOf(payload?.series),
+    };
+}
+
+/* An old card shows the game as it is now once its details are read. */
+export function updatedGame(game, details) {
+    const withScore = (team, {score, winner}) => ({...team, score, winner});
+
+    return details
+        ? {...game, phase: details.phase, status: details.status, away: withScore(game.away, details.away), home: withScore(game.home, details.home)}
+        : game;
+}
+
+export const updatedAt = ({asOf}, timeZone) => (Number.isNaN(asOf.getTime()) ? '' : timeIn(asOf, timeZone));
+
+export function periodLabel(index) {
+    if (index < 4) {
+        return `Q${index + 1}`;
+    }
+
+    return index === 4 ? 'OT' : `${index - 3}OT`;
+}
+
+export const previewRequest = (game) => `Preview the ${game.away.name} at ${game.home.name} game on ${formatLongDay(game.day)}.`;
