@@ -14,7 +14,7 @@
 
 .chat-content {
     flex: 1;
-    overflow-y: auto;
+    overflow-x: clip;
     margin-bottom: calc(var(--composer-clearance, calc(70px + env(safe-area-inset-bottom))) + var(--speech-bar-clearance, 0px) + var(--keyboard-inset, 0px));
     display: flex;
     flex-direction: column;

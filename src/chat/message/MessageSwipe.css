@@ -20,6 +20,8 @@
 }
 
 .message-swipe-track {
+    --visible-top: calc(60px + env(safe-area-inset-top));
+    --visible-bottom: calc(var(--composer-clearance, 0px) + var(--speech-bar-clearance, 0px) + var(--keyboard-inset, 0px));
     position: absolute;
     top: 0;
     bottom: 0;
@@ -34,8 +36,8 @@
 
 .message-swipe-delete {
     position: sticky;
-    top: 0;
-    bottom: 0;
+    top: var(--visible-top);
+    bottom: var(--visible-bottom);
     flex-shrink: 0;
     pointer-events: auto;
     display: flex;
@@ -54,8 +56,8 @@
 
 @container (min-height: 50vh) {
     .message-swipe-delete {
-        top: calc(50% - 22px);
-        bottom: calc(50% - 22px);
+        top: calc(50% + (var(--visible-top) - var(--visible-bottom)) / 2 - 22px);
+        bottom: calc(50% - (var(--visible-top) - var(--visible-bottom)) / 2 - 22px);
     }
 }
 

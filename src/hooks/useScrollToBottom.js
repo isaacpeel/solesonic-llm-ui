@@ -5,10 +5,10 @@ import {useCallback, useEffect, useRef, useState} from 'react';
  * viewport and the user has no idea how far behind they are. Report whether the transcript
  * is parked away from its end so the screen can offer a jump-to-bottom control.
  *
- * The scroller is resolved at measure time rather than assumed. `.chat-content` declares
- * overflow-y: auto, but nothing gives body/#root a height, so in practice the document is
- * what scrolls; the container only takes over if a layout change ever gives it a bounded
- * height. Whichever it is, listening on window catches both — scroll events from the
+ * The scroller is resolved at measure time rather than assumed. Nothing gives body/#root a
+ * height, so the document is what scrolls, and `.chat-content` must not be a scroll container
+ * or the sticky delete button stops following the page; the container only takes over if a
+ * layout change ever makes it scroll. Whichever it is, listening on window catches both — scroll events from the
  * document arrive there, and container scrolls reach it during the capture phase.
  *
  * Because the document is the scroller, `.chat-content`'s margin-bottom (reserved so the
