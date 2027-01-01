@@ -56,6 +56,12 @@
     cursor: pointer;
 }
 
+@container (min-height: 76px) {
+    .message-swipe-delete {
+        margin-block: 16px;
+    }
+}
+
 @container (min-height: 50vh) {
     .message-swipe-delete {
         top: calc(50% + (var(--visible-top) - var(--visible-bottom)) / 2 - 22px);
