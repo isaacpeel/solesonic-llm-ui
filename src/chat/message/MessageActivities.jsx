@@ -1,9 +1,11 @@
 import PropTypes from 'prop-types';
 import CalendarCard from '../../calendar/CalendarCard.jsx';
-import {CALENDAR_ACTIVITY} from '../activity/activityCards.js';
+import ScheduleCard from '../../schedule/ScheduleCard.jsx';
+import {CALENDAR_ACTIVITY, SCHEDULE_ACTIVITY} from '../activity/activityCards.js';
 
 const CARDS = {
     [CALENDAR_ACTIVITY]: CalendarCard,
+    [SCHEDULE_ACTIVITY]: ScheduleCard,
 };
 
 function MessageActivities({activities}) {

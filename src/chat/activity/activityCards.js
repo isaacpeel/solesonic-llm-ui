@@ -1,4 +1,5 @@
 export const CALENDAR_ACTIVITY = 'calendar';
+export const SCHEDULE_ACTIVITY = 'schedule';
 
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
