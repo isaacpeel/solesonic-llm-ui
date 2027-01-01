@@ -250,18 +250,20 @@ function ChatCard({message, children, footer, onExpandImage, onDelete, deleteBus
         >
             <div className={joinClassNames("message-swipe", deleteOpen && "message-swipe--open")} ref={surfaceRef}>
                 {isDeletable && (
-                    <button
-                        type="button"
-                        className="message-swipe-delete"
-                        aria-label="Permanently delete message"
-                        title={deleteBusy ? STREAMING_REFUSAL : "Permanently delete message"}
-                        aria-hidden={!deleteOpen}
-                        tabIndex={deleteOpen ? 0 : -1}
-                        disabled={!deleteOpen || deleting || deleteBusy}
-                        onClick={() => deleteConfirmation.onConfirm()}
-                    >
-                        <TrashIcon/>
-                    </button>
+                    <div className="message-swipe-track">
+                        <button
+                            type="button"
+                            className="message-swipe-delete"
+                            aria-label="Permanently delete message"
+                            title={deleteBusy ? STREAMING_REFUSAL : "Permanently delete message"}
+                            aria-hidden={!deleteOpen}
+                            tabIndex={deleteOpen ? 0 : -1}
+                            disabled={!deleteOpen || deleting || deleteBusy}
+                            onClick={() => deleteConfirmation.onConfirm()}
+                        >
+                            <TrashIcon/>
+                        </button>
+                    </div>
                 )}
                 {card}
             </div>

@@ -4,7 +4,7 @@
     box-sizing: border-box;
     margin: 14px auto 6px;
     width: 45%;
-    overflow: hidden;
+    overflow: clip;
     gap: 6px;
     align-items: stretch;
     word-wrap: break-word;

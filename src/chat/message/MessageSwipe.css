@@ -19,10 +19,33 @@
     transition: none;
 }
 
-.message-swipe-delete {
+.message-swipe-track {
     position: absolute;
-    top: max(min(0px, (100% - 44px) / 2), min(var(--swipe-y, 100%) - 22px, 100% - 44px));
+    top: 0;
+    bottom: 0;
     right: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.message-swipe-track::before {
+    content: "";
+    flex: 0 1 calc(var(--swipe-y, 100%) - 22px);
+}
+
+.message-swipe-track::after {
+    content: "";
+    flex: 1 1 0;
+}
+
+.message-swipe-delete {
+    position: sticky;
+    top: 0;
+    bottom: 0;
+    flex-shrink: 0;
+    pointer-events: auto;
     display: flex;
     align-items: center;
     justify-content: center;
