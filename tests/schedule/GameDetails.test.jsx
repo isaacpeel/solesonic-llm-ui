@@ -5,7 +5,7 @@ vi.mock('../../src/service/GameService.js', () => ({getGameDetails: vi.fn()}));
 
 import ScheduleCard from '../../src/schedule/ScheduleCard.jsx';
 import {getGameDetails} from '../../src/service/GameService.js';
-import {LIVE_REFRESH_MILLISECONDS} from '../../src/hooks/useGameDetails.js';
+import {LIVE_REFRESH_MILLISECONDS} from '../../src/hooks/useGamePolling.js';
 import {periodLabel} from '../../src/schedule/scheduleGames.js';
 
 const team = (abbreviation, name) => ({abbreviation, name, record: '', color: '', score: '', winner: false});

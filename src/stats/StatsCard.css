@@ -278,6 +278,24 @@
     border-radius: 999px;
 }
 
+@keyframes stats-flash {
+    from {
+        color: #fff;
+        background-color: color-mix(in srgb, #ffb300 50%, transparent);
+    }
+
+    to {
+        background-color: transparent;
+    }
+}
+
+.stats-flash {
+    margin: -2px -4px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    animation: stats-flash 2s ease-out;
+}
+
 .box-score-status {
     display: flex;
     flex-wrap: wrap;

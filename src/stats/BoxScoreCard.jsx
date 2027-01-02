@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import PropTypes from 'prop-types';
+import useLiveBoxScore from '../hooks/useLiveBoxScore.js';
 import {formatShortDay} from '../calendar/calendarAgenda.js';
 import {periodLabel} from '../schedule/scheduleGames.js';
 import {StatsCard, Switch, TeamBadge} from './StatsParts.jsx';
@@ -7,7 +8,19 @@ import {boxScoreOf} from './statsContent.js';
 
 const QUARTERS = 4;
 
-function Score({sides}) {
+function Changing({value, flashes}) {
+    const [shown, setShown] = useState(value);
+    const [changes, setChanges] = useState(0);
+
+    if (value !== shown) {
+        setShown(value);
+        setChanges(flashes ? changes + 1 : 0);
+    }
+
+    return <span key={changes} className={changes > 0 ? 'stats-flash' : undefined}>{value}</span>;
+}
+
+function Score({sides, flashes}) {
     const periods = Array.from({length: Math.max(QUARTERS, ...sides.map((side) => side.periods.length))}, (_, index) => index);
 
     return (
@@ -29,9 +42,9 @@ function Score({sides}) {
                                     <span className="box-score-team">{side.name}</span>
                                 </span>
                             </th>
-                            {periods.map((period) => <td key={period}>{side.periods[period] || '–'}</td>)}
+                            {periods.map((period) => <td key={period}><Changing value={side.periods[period] || '–'} flashes={flashes}/></td>)}
                             <td className="box-score-total">
-                                {side.score}
+                                <Changing value={side.score} flashes={flashes}/>
                                 {side.winner && <span className="stats-sr-only"> (won)</span>}
                             </td>
                         </tr>
@@ -42,7 +55,7 @@ function Score({sides}) {
     );
 }
 
-function Players({side, columns}) {
+function Players({side, columns, flashes}) {
     const groups = [['Starters', side.players.filter(({starter}) => starter)], ['Bench', side.players.filter(({starter}) => !starter)]]
         .filter(([, players]) => players.length > 0);
 
@@ -60,7 +73,9 @@ function Players({side, columns}) {
                         {players.map(({name, position, stats}) => (
                             <tr key={name}>
                                 <th scope="row">{name} <span className="box-score-position">{position}</span></th>
-                                {columns.map(({label}, column) => <td key={label} data-stat={label}>{stats[column] || '–'}</td>)}
+                                {columns.map(({label}, column) => (
+                                    <td key={label} data-stat={label}><Changing value={stats[column] || '–'} flashes={flashes}/></td>
+                                ))}
                             </tr>
                         ))}
                     </tbody>
@@ -69,7 +84,7 @@ function Players({side, columns}) {
                     <tfoot>
                         <tr>
                             <th scope="row">Team</th>
-                            {columns.map(({label}, column) => <td key={label}>{side.totals[column]}</td>)}
+                            {columns.map(({label}, column) => <td key={label}><Changing value={side.totals[column] ?? ''} flashes={flashes}/></td>)}
                         </tr>
                     </tfoot>
                 )}
@@ -78,7 +93,8 @@ function Players({side, columns}) {
     );
 }
 
-function BoxScoreCard({content}) {
+function BoxScoreCard({content: shownContent}) {
+    const {content, changing} = useLiveBoxScore(shownContent);
     const {title, status, venue, day, isLive, asOf, columns, sides} = boxScoreOf(content);
     const [chosen, setChosen] = useState(0);
 
@@ -96,10 +112,10 @@ function BoxScoreCard({content}) {
                 <strong>{status}</strong>
                 {where && <span className="stats-muted">{where}</span>}
             </div>
-            <Score sides={sides}/>
+            <Score sides={sides} flashes={changing}/>
             <div className="stats-section">
                 <Switch label="Team" options={sides.map(({name}) => name)} chosen={chosen} onChoose={setChosen}/>
-                <Players key={side.name} side={side} columns={columns}/>
+                <Players key={side.name} side={side} columns={columns} flashes={changing}/>
             </div>
             {side.didNotPlay.length > 0 && <div className="stats-card-footer">{`Did not play: ${side.didNotPlay.join(', ')}`}</div>}
             {asOf && <footer className="stats-card-footer">{`As of ${asOf}`}</footer>}
@@ -115,9 +131,11 @@ const sideShape = PropTypes.shape({
     players: PropTypes.array.isRequired,
 });
 
-Score.propTypes = {sides: PropTypes.arrayOf(sideShape).isRequired};
+Changing.propTypes = {value: PropTypes.string.isRequired, flashes: PropTypes.bool.isRequired};
 
-Players.propTypes = {side: sideShape.isRequired, columns: PropTypes.array.isRequired};
+Score.propTypes = {sides: PropTypes.arrayOf(sideShape).isRequired, flashes: PropTypes.bool.isRequired};
+
+Players.propTypes = {side: sideShape.isRequired, columns: PropTypes.array.isRequired, flashes: PropTypes.bool.isRequired};
 
 BoxScoreCard.propTypes = {
     content: PropTypes.shape({title: PropTypes.string, columns: PropTypes.array, away: PropTypes.object, home: PropTypes.object}).isRequired,
