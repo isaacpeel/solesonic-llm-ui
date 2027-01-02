@@ -125,6 +125,42 @@ describe('BoxScoreCard', () => {
             expect(cellsOf(/Dallas Mavericks/).at(-1)).toBe('90');
         });
 
+        it('is read at once when the user returns to the page, and not again once the game is over', async () => {
+            const hidden = vi.spyOn(document, 'hidden', 'get');
+            const visibility = vi.spyOn(document, 'visibilityState', 'get');
+            const show = (visible) => act(async () => {
+                hidden.mockReturnValue(!visible);
+                visibility.mockReturnValue(visible ? 'visible' : 'hidden');
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+
+            try {
+                getBoxScore.mockResolvedValueOnce(refreshed('82', '8')).mockResolvedValueOnce(refreshed('90', '8'))
+                    .mockResolvedValue(refreshed('99', '20', {state: 'post', status: 'Final'}));
+                render(<BoxScoreCard content={boxScore()}/>);
+                await settle();
+
+                await show(false);
+                await wait(2);
+                expect(getBoxScore).toHaveBeenCalledTimes(1);
+
+                await show(true);
+                expect(getBoxScore).toHaveBeenCalledTimes(2);
+                expect(cellsOf(/Dallas Mavericks/).at(-1)).toBe('90');
+
+                await wait();
+                expect(getBoxScore).toHaveBeenCalledTimes(3);
+                expect(screen.getByText('Final')).not.toBeNull();
+
+                await show(false);
+                await show(true);
+                expect(getBoxScore).toHaveBeenCalledTimes(3);
+            } finally {
+                hidden.mockRestore();
+                visibility.mockRestore();
+            }
+        });
+
         it('is not read for a finished game', async () => {
             render(<BoxScoreCard content={boxScore({state: 'post', status: 'Final'})}/>);
             await wait(2);

@@ -1,10 +1,11 @@
 import {useCallback, useEffect, useState} from 'react';
 import log from 'loglevel';
 import {LIVE} from '../schedule/scheduleGames.js';
+import {observePageResumed} from '../util/pageLifecycle.js';
 
 export const LIVE_REFRESH_MILLISECONDS = 30000;
 
-/* `read` gets a game's id and resolves to an object with the game's `phase`. The game is read again for as long as that is live. */
+/* `read` gets a game's id and resolves to an object with the game's `phase`. The game is read again for as long as that is live, and at once when the user returns to the page. */
 function useGamePolling(gameId, active, read, {startsLive = false} = {}) {
     const [latest, setLatest] = useState(null);
     const [reads, setReads] = useState(0);
@@ -21,6 +22,8 @@ function useGamePolling(gameId, active, read, {startsLive = false} = {}) {
         let live = startsLive;
 
         const refresh = async () => {
+            timer = null;
+
             if (document.hidden && live) {
                 timer = setTimeout(refresh, LIVE_REFRESH_MILLISECONDS);
                 return;
@@ -53,8 +56,16 @@ function useGamePolling(gameId, active, read, {startsLive = false} = {}) {
 
         refresh();
 
+        const stopObservingResumed = observePageResumed(() => {
+            if (timer !== null) {
+                clearTimeout(timer);
+                refresh();
+            }
+        });
+
         return () => {
             mounted = false;
+            stopObservingResumed();
             clearTimeout(timer);
         };
     }, [gameId, active, read, startsLive, attempt]);
