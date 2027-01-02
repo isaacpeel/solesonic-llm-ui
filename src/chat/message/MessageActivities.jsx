@@ -1,11 +1,26 @@
 import PropTypes from 'prop-types';
 import CalendarCard from '../../calendar/CalendarCard.jsx';
 import ScheduleCard from '../../schedule/ScheduleCard.jsx';
-import {CALENDAR_ACTIVITY, SCHEDULE_ACTIVITY} from '../activity/activityCards.js';
+import LeadersCard from '../../stats/LeadersCard.jsx';
+import PlayerCard from '../../stats/PlayerCard.jsx';
+import StandingsCard from '../../stats/StandingsCard.jsx';
+import TeamStatsCard from '../../stats/TeamStatsCard.jsx';
+import {
+    CALENDAR_ACTIVITY,
+    LEADERS_ACTIVITY,
+    PLAYER_ACTIVITY,
+    SCHEDULE_ACTIVITY,
+    STANDINGS_ACTIVITY,
+    TEAM_STATS_ACTIVITY,
+} from '../activity/activityCards.js';
 
 const CARDS = {
     [CALENDAR_ACTIVITY]: CalendarCard,
     [SCHEDULE_ACTIVITY]: ScheduleCard,
+    [STANDINGS_ACTIVITY]: StandingsCard,
+    [PLAYER_ACTIVITY]: PlayerCard,
+    [TEAM_STATS_ACTIVITY]: TeamStatsCard,
+    [LEADERS_ACTIVITY]: LeadersCard,
 };
 
 function MessageActivities({activities, onPreviewGame, previewBusy}) {

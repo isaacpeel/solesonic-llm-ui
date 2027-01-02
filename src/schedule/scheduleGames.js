@@ -47,15 +47,16 @@ function inkOn(color) {
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue > LIGHT_LUMINANCE ? '#111111' : '#ffffff';
 }
 
+export const badgeOf = (color) => (COLOR_PATTERN.test(color ?? '') ? {backgroundColor: `#${color}`, color: inkOn(color)} : undefined);
+
 function toTeam(team) {
     const abbreviation = textOf(team?.abbreviation);
-    const color = COLOR_PATTERN.test(team?.color ?? '') ? team.color : null;
 
     return {
         abbreviation,
         name: textOf(team?.name) || abbreviation,
         record: textOf(team?.record),
-        badge: color ? {backgroundColor: `#${color}`, color: inkOn(color)} : undefined,
+        badge: badgeOf(team?.color),
         score: textOf(team?.score),
         winner: team?.winner === true,
     };
