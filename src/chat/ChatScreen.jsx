@@ -40,6 +40,7 @@ import {isDismissibleElicitation} from '../service/ElicitationService.js';
 import slashCommandService from '../service/SlashCommandService.js';
 import chatService from '../service/ChatService.js';
 import useCommandAvailable from '../hooks/useCommandAvailable.js';
+import {JOBS_COMMAND} from '../cards/JobsCard.jsx';
 import {NBA_COMMAND} from '../schedule/scheduleGames.js';
 import {buildAnalyzeRequest, LOGS_COMMAND} from '../util/analyzeRequest.js';
 
@@ -163,6 +164,9 @@ function ChatScreen() {
 
     const nbaAvailable = useCommandAvailable(slashCommandService.fetchCommands, NBA_COMMAND);
     const previewGame = useCallback((request) => chatTurn.sendCommandTurn(NBA_COMMAND, request), [chatTurn]);
+
+    const jobsAvailable = useCommandAvailable(slashCommandService.fetchCommands, JOBS_COMMAND);
+    const replyToJob = useCallback((reply) => chatTurn.sendCommandTurn(JOBS_COMMAND, reply), [chatTurn]);
 
     useEffect(attachSoundSurface, [attachSoundSurface]);
 
@@ -301,6 +305,7 @@ function ChatScreen() {
                             speaking={speechPlayer.activeKey === entry._key}
                             onToggleSpeech={handleToggleSpeech}
                             onPreviewGame={nbaAvailable ? previewGame : undefined}
+                            onJobReply={jobsAvailable ? replyToJob : undefined}
                             previewBusy={loading}
                         />
                         {interestOffer.offer && interestOffer.anchorKey === entry._key && (

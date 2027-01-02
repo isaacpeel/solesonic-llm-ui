@@ -20,7 +20,7 @@ function toArray(value) {
     return Array.isArray(value) ? value : [];
 }
 
-function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatestResponse = false, onExpandImage, onAnalyzeError, analyzeBusy = false, onDelete, deleteBusy = false, deleteConfirmation, showTraceLink = false, speaking = false, onToggleSpeech, onPreviewGame, previewBusy = false}) {
+function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatestResponse = false, onExpandImage, onAnalyzeError, analyzeBusy = false, onDelete, deleteBusy = false, deleteConfirmation, showTraceLink = false, speaking = false, onToggleSpeech, onPreviewGame, onJobReply, previewBusy = false}) {
     const isElicitation = !!message.elicitationResponse;
     const isAIMessage = message.type === AI;
     /* The newest reply's model and speed are shown in the composer instead. */
@@ -112,6 +112,7 @@ function ChatMessage({message, senderLabel, assistantLabel, modelLabel, isLatest
                 speaking={speaking}
                 onToggleSpeech={onToggleSpeech}
                 onPreviewGame={onPreviewGame}
+                onJobReply={onJobReply}
                 previewBusy={previewBusy}
             >
                 {commandBadgeChildren}
