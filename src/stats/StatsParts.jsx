@@ -23,6 +23,16 @@ export function TeamBadge({team}) {
     return <span className="stats-badge" style={team.badge} title={team.name}>{team.abbreviation}</span>;
 }
 
+export function Switch({label, options, chosen, onChoose}) {
+    return (
+        <div className="stats-switch" role="group" aria-label={label}>
+            {options.map((option, index) => (
+                <button type="button" key={option} aria-pressed={index === chosen} onClick={() => onChoose(index)}>{option}</button>
+            ))}
+        </div>
+    );
+}
+
 export function StatTiles({stats}) {
     return (
         <dl className="stats-tiles">
@@ -113,6 +123,13 @@ StatsCard.propTypes = {
 };
 
 TeamBadge.propTypes = {team: teamShape.isRequired};
+
+Switch.propTypes = {
+    label: PropTypes.string.isRequired,
+    options: PropTypes.arrayOf(PropTypes.string).isRequired,
+    chosen: PropTypes.number.isRequired,
+    onChoose: PropTypes.func.isRequired,
+};
 
 StatTiles.propTypes = {stats: statsShape.isRequired};
 

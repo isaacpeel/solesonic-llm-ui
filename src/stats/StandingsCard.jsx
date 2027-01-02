@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import PropTypes from 'prop-types';
-import {StatsCard, TeamBadge} from './StatsParts.jsx';
+import {StatsCard, Switch, TeamBadge} from './StatsParts.jsx';
 import {standingsOf} from './statsContent.js';
 
 const LAST_PLAYOFF_SEED = '6';
@@ -21,13 +21,12 @@ function StandingsCard({content}) {
     return (
         <StatsCard title={conferences.length === 1 ? shown.name : title || 'Standings'} season={season} testId="standings-card">
             {conferences.length > 1 && (
-                <div className="stats-switch" role="group" aria-label="Conference">
-                    {conferences.map((conference, index) => (
-                        <button type="button" key={conference.name} aria-pressed={conference === shown} onClick={() => setChosen(index)}>
-                            {conference.name.replace(/ Conference$/, '')}
-                        </button>
-                    ))}
-                </div>
+                <Switch
+                    label="Conference"
+                    options={conferences.map(({name}) => name.replace(/ Conference$/, ''))}
+                    chosen={conferences.indexOf(shown)}
+                    onChoose={setChosen}
+                />
             )}
             <table className="stats-table standings-table" aria-label={shown.name}>
                 <thead>

@@ -1,4 +1,4 @@
-import {badgeOf} from '../schedule/scheduleGames.js';
+import {badgeOf, LIVE, LIVE_FOR_MILLISECONDS, phaseOf, zoneOf} from '../schedule/scheduleGames.js';
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -71,4 +71,35 @@ export function leadersOf(content) {
         .filter(({name, leaders}) => name && leaders.length > 0);
 
     return {...headerOf(content), categories};
+}
+
+const AS_OF = {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'};
+
+const textList = (values) => (Array.isArray(values) ? values.map(textOf) : []);
+
+const sideOf = (side) => ({
+    ...teamOf(side),
+    ...textsOf(side, ['record', 'score']),
+    winner: side?.winner === true,
+    periods: textList(side?.periods),
+    totals: textList(side?.totals),
+    didNotPlay: textList(side?.didNotPlay).filter(Boolean),
+    players: listOf(side?.players)
+        .map((player) => ({...textsOf(player, ['name', 'position']), starter: player.starter === true, stats: textList(player.stats)}))
+        .filter(({name}) => name),
+});
+
+export function boxScoreOf(content, now = new Date()) {
+    const isLive = phaseOf(content?.state) === LIVE;
+    const asOf = new Date(textOf(content?.asOf));
+    const hasAsOf = !Number.isNaN(asOf.getTime());
+
+    return {
+        ...textsOf(content, ['title', 'status', 'venue']),
+        day: DAY_PATTERN.test(content?.day ?? '') ? content.day : '',
+        isLive: isLive && hasAsOf && now.getTime() - asOf.getTime() < LIVE_FOR_MILLISECONDS,
+        asOf: isLive && hasAsOf ? asOf.toLocaleString('en-US', {...AS_OF, timeZone: zoneOf(content?.timeZone)}) : '',
+        columns: listOf(content?.columns).map((column) => textsOf(column, ['label', 'name'])),
+        sides: [sideOf(content?.away), sideOf(content?.home)],
+    };
 }

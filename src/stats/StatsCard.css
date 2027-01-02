@@ -269,6 +269,60 @@
     color: var(--stats-accent);
 }
 
+.stats-live {
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ff8a80;
+    background-color: color-mix(in srgb, #ff8a80 16%, transparent);
+    border-radius: 999px;
+}
+
+.box-score-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 12px 16px 4px;
+}
+
+.stats-card .box-score-total {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.stats-card .box-score-periods:has([data-winner]) tr:not([data-winner]) .box-score-total {
+    font-weight: 400;
+    color: var(--stats-muted);
+}
+
+.stats-card .box-score-players th:first-child {
+    position: sticky;
+    left: 0;
+    background-color: var(--primary-color);
+}
+
+.stats-card .box-score-group th {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--stats-muted);
+}
+
+.stats-card .box-score-players td[data-stat='PTS'],
+.stats-card .box-score-players tfoot {
+    font-weight: 700;
+}
+
+.stats-card .box-score-players tfoot tr {
+    border-top: 1px solid var(--border-color);
+}
+
+.box-score-position {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--stats-muted);
+}
+
 .leaders-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -318,7 +372,8 @@
 }
 
 @container (max-width: 480px) {
-    .stats-card .stats-table .stats-wide {
+    .stats-card .stats-table .stats-wide,
+    .box-score-team {
         display: none;
     }
 }

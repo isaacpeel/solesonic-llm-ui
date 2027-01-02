@@ -4,6 +4,7 @@ export const STANDINGS_ACTIVITY = 'standings';
 export const PLAYER_ACTIVITY = 'player';
 export const TEAM_STATS_ACTIVITY = 'team-stats';
 export const LEADERS_ACTIVITY = 'leaders';
+export const BOX_SCORE_ACTIVITY = 'box-score';
 
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 

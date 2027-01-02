@@ -2,7 +2,7 @@ import {formatLongDay} from '../calendar/calendarAgenda.js';
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const COLOR_PATTERN = /^[0-9a-f]{6}$/i;
-const LIVE_FOR_MILLISECONDS = 15 * 60 * 1000;
+export const LIVE_FOR_MILLISECONDS = 15 * 60 * 1000;
 const LIGHT_LUMINANCE = 0.25;
 
 export const NBA_COMMAND = 'nba';
@@ -15,7 +15,7 @@ const textOf = (value) => (typeof value === 'string' ? value.trim() : '');
 
 const textsOf = (values) => (Array.isArray(values) ? values.map(textOf).filter(Boolean) : []);
 
-function zoneOf(timeZone) {
+export function zoneOf(timeZone) {
     try {
         return new Intl.DateTimeFormat('en-US', {timeZone: timeZone || undefined}).resolvedOptions().timeZone;
     } catch {
@@ -62,7 +62,7 @@ function toTeam(team) {
     };
 }
 
-const phaseOf = (state) => (state === 'in' ? LIVE : state === 'post' ? OVER : UPCOMING);
+export const phaseOf = (state) => (state === 'in' ? LIVE : state === 'post' ? OVER : UPCOMING);
 
 function toGame(game, timeZone) {
     const start = new Date(textOf(game?.start));

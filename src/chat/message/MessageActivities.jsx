@@ -1,11 +1,13 @@
 import PropTypes from 'prop-types';
 import CalendarCard from '../../calendar/CalendarCard.jsx';
 import ScheduleCard from '../../schedule/ScheduleCard.jsx';
+import BoxScoreCard from '../../stats/BoxScoreCard.jsx';
 import LeadersCard from '../../stats/LeadersCard.jsx';
 import PlayerCard from '../../stats/PlayerCard.jsx';
 import StandingsCard from '../../stats/StandingsCard.jsx';
 import TeamStatsCard from '../../stats/TeamStatsCard.jsx';
 import {
+    BOX_SCORE_ACTIVITY,
     CALENDAR_ACTIVITY,
     LEADERS_ACTIVITY,
     PLAYER_ACTIVITY,
@@ -21,6 +23,7 @@ const CARDS = {
     [PLAYER_ACTIVITY]: PlayerCard,
     [TEAM_STATS_ACTIVITY]: TeamStatsCard,
     [LEADERS_ACTIVITY]: LeadersCard,
+    [BOX_SCORE_ACTIVITY]: BoxScoreCard,
 };
 
 function MessageActivities({activities, onPreviewGame, previewBusy}) {
